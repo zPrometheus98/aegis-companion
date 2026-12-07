@@ -1,0 +1,946 @@
+import "./styles/main.css";
+import { api, isTauriRuntime, winApi } from "./api";
+import { icons } from "./icons";
+import { CompanionRenderer } from "./renderer/coreRenderer";
+import { MascotCanvasRenderer } from "./renderer/mascotRenderer";
+import type {
+  AppConfig,
+  CoreVariant,
+  DockerListResult,
+  MascotVariant,
+  PaletteOutput,
+  SystemdUnitStatus,
+  TelemetrySnapshot,
+  VisualMode,
+  WatchdogResult,
+} from "./types";
+
+const CORE_VARIANTS: { id: CoreVariant; label: string }[] = [
+  { id: "aegis", label: "Aegis" },
+  { id: "singularity", label: "Singularity" },
+  { id: "prism", label: "Prism" },
+  { id: "pulse", label: "Pulse" },
+  { id: "hextech", label: "LoL Hextech" },
+  { id: "mechanicus", label: "WH40k Cog" },
+  { id: "ender", label: "MC Ender" },
+  { id: "void", label: "WF Void" },
+];
+
+const MASCOT_VARIANTS: { id: MascotVariant; label: string }[] = [
+  { id: "owl", label: "Owl" },
+  { id: "fox", label: "Fox" },
+  { id: "cat", label: "Cat" },
+  { id: "ghost", label: "Ghost" },
+  { id: "poro", label: "LoL Poro" },
+  { id: "blitz", label: "LoL Blitz" },
+  { id: "servoskull", label: "WH40k Skull" },
+  { id: "spacemarine", label: "WH40k Marine" },
+  { id: "allay", label: "MC Allay" },
+  { id: "creeper", label: "MC Creeper" },
+  { id: "ordis", label: "WF Ordis" },
+  { id: "excalibur", label: "WF Excalibur" },
+];
+
+type ActiveTab = "telemetry" | "devops" | "palette";
+type DevOpsSubTab = "docker" | "systemd" | "watchdog";
+
+interface AppStore {
+  config: AppConfig;
+  telemetry: TelemetrySnapshot | null;
+  docker: DockerListResult | null;
+  systemd: SystemdUnitStatus[];
+  watchdog: WatchdogResult[];
+  activeTab: ActiveTab;
+  devopsSub: DevOpsSubTab;
+  paletteOut: PaletteOutput | null;
+  paletteBusy: boolean;
+  logModal: { title: string; content: string } | null;
+  toast: string | null;
+  lastWatchdogState: Map<string, boolean>;
+}
+
+const DEFAULT_CONFIG: AppConfig = {
+  visual_mode: "core",
+  core_variant: "aegis",
+  mascot_variant: "owl",
+  compact_mode: false,
+  always_on_top: true,
+  watched_units: ["docker.service", "NetworkManager.service", "sshd.service", "pipewire.service"],
+  watchdog_targets: [
+    { id: "cf-dns", name: "Cloudflare 1.1.1.1", kind: "tcp", target: "1.1.1.1:443", enabled: true },
+    { id: "gh-api", name: "GitHub API", kind: "http", target: "https://api.github.com", enabled: true },
+  ],
+  quick_snippets: [
+    { id: "disk", name: "Disk usage", command: "df -hT -x tmpfs -x devtmpfs" },
+    { id: "ports", name: "Listening ports", command: "ss -tulnp" },
+    { id: "mem", name: "Memory summary", command: "free -h" },
+  ],
+  alert_cpu_temp_c: 85,
+  alert_cpu_pct: 90,
+};
+
+const store: AppStore = {
+  config: structuredClone(DEFAULT_CONFIG),
+  telemetry: null,
+  docker: null,
+  systemd: [],
+  watchdog: [],
+  activeTab: "telemetry",
+  devopsSub: "docker",
+  paletteOut: null,
+  paletteBusy: false,
+  logModal: null,
+  toast: null,
+  lastWatchdogState: new Map(),
+};
+
+let renderer: CompanionRenderer | null = null;
+let mascotRenderer: MascotCanvasRenderer | null = null;
+let toastTimer = 0;
+
+function esc(s: string): string {
+  return s
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function fmtSpeed(kbps: number): string {
+  if (kbps >= 1024) return `${(kbps / 1024).toFixed(1)} MB/s`;
+  return `${kbps.toFixed(0)} KB/s`;
+}
+
+function fmtUptime(secs: number): string {
+  const d = Math.floor(secs / 86400);
+  const h = Math.floor((secs % 86400) / 3600);
+  const m = Math.floor((secs % 3600) / 60);
+  if (d > 0) return `${d}d ${h}h`;
+  return `${h}h ${m}m`;
+}
+
+function showToast(msg: string): void {
+  store.toast = msg;
+  renderOverlayParts();
+  window.clearTimeout(toastTimer);
+  toastTimer = window.setTimeout(() => {
+    store.toast = null;
+    renderOverlayParts();
+  }, 3200);
+}
+
+async function persistConfig(): Promise<void> {
+  if (!isTauriRuntime()) return;
+  try {
+    store.config = await api.updateConfig(store.config);
+  } catch (err) {
+    showToast(`Config save failed: ${String(err)}`);
+  }
+}
+
+function currentVariantLabel(): string {
+  if (store.config.visual_mode === "core") {
+    return CORE_VARIANTS.find((v) => v.id === store.config.core_variant)?.label ?? "Aegis";
+  }
+  return MASCOT_VARIANTS.find((v) => v.id === store.config.mascot_variant)?.label ?? "Owl";
+}
+
+function syncVisualUI(): void {
+  const stage = document.getElementById("stage");
+  if (stage) stage.dataset.mode = store.config.visual_mode;
+  const mascotLayer = document.getElementById("mascot-layer");
+  if (mascotLayer) mascotLayer.dataset.mascot = store.config.mascot_variant;
+  const vLabel = document.getElementById("variant-label");
+  if (vLabel) vLabel.textContent = currentVariantLabel();
+
+  document.querySelectorAll<HTMLButtonElement>("[data-mode-btn]").forEach((b) => {
+    b.setAttribute("aria-pressed", String(b.dataset.modeBtn === store.config.visual_mode));
+  });
+
+  renderer?.setMode(store.config.visual_mode);
+  renderer?.setVariant(store.config.core_variant);
+  mascotRenderer?.setVariant(store.config.mascot_variant);
+  mascotRenderer?.setActive(store.config.visual_mode === "mascot");
+}
+
+async function setVisualMode(mode: VisualMode): Promise<void> {
+  store.config.visual_mode = mode;
+  syncVisualUI();
+  await persistConfig();
+}
+
+async function setCoreVariant(variant: CoreVariant): Promise<void> {
+  store.config.core_variant = variant;
+  store.config.visual_mode = "core";
+  syncVisualUI();
+  await persistConfig();
+}
+
+async function setMascotVariant(variant: MascotVariant): Promise<void> {
+  store.config.mascot_variant = variant;
+  store.config.visual_mode = "mascot";
+  syncVisualUI();
+  await persistConfig();
+}
+
+async function cycleVariant(delta: number): Promise<void> {
+  if (store.config.visual_mode === "core") {
+    const idx = CORE_VARIANTS.findIndex((v) => v.id === store.config.core_variant);
+    const next = CORE_VARIANTS[(idx + delta + CORE_VARIANTS.length) % CORE_VARIANTS.length];
+    await setCoreVariant(next.id);
+  } else {
+    const idx = MASCOT_VARIANTS.findIndex((v) => v.id === store.config.mascot_variant);
+    const next = MASCOT_VARIANTS[(idx + delta + MASCOT_VARIANTS.length) % MASCOT_VARIANTS.length];
+    await setMascotVariant(next.id);
+  }
+}
+
+async function toggleCompact(): Promise<void> {
+  store.config.compact_mode = !store.config.compact_mode;
+  const shell = document.getElementById("shell");
+  if (shell) shell.classList.toggle("compact", store.config.compact_mode);
+  const btn = document.getElementById("btn-compact");
+  if (btn) {
+    btn.innerHTML = store.config.compact_mode ? icons.expand : icons.minimize;
+    btn.setAttribute("aria-label", store.config.compact_mode ? "Expand HUD" : "Compact mode");
+  }
+  await winApi.setCompact(store.config.compact_mode);
+  await persistConfig();
+}
+
+async function togglePin(): Promise<void> {
+  store.config.always_on_top = !store.config.always_on_top;
+  const btn = document.getElementById("btn-pin");
+  if (btn) btn.setAttribute("aria-pressed", String(store.config.always_on_top));
+  await winApi.setAlwaysOnTop(store.config.always_on_top);
+  await persistConfig();
+}
+
+function mountShell(): void {
+  const root = document.getElementById("app");
+  if (!root) return;
+
+  root.innerHTML = `
+    <div id="shell" class="shell ${store.config.compact_mode ? "compact" : ""}" data-status="nominal">
+      <header class="titlebar" id="titlebar">
+        <div class="brand">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span class="brand-name">Aegis</span>
+          <span class="brand-host" id="brand-host">linux</span>
+        </div>
+        <div class="win-controls">
+          <button id="btn-pin" class="icon-btn" type="button" title="Always on top" aria-label="Always on top" aria-pressed="${store.config.always_on_top}">${icons.pin}</button>
+          <button id="btn-compact" class="icon-btn" type="button" title="Compact mode" aria-label="Compact mode">${store.config.compact_mode ? icons.expand : icons.minimize}</button>
+          <button id="btn-hide" class="icon-btn" type="button" title="Hide to tray" aria-label="Hide to tray">${icons.hide}</button>
+          <button id="btn-close" class="icon-btn danger" type="button" title="Quit" aria-label="Quit">${icons.close}</button>
+        </div>
+      </header>
+
+      <section id="stage" class="stage" data-mode="${store.config.visual_mode}">
+        <canvas id="core-canvas" class="stage-canvas"></canvas>
+        <div id="mascot-layer" class="mascot-layer" data-mascot="${store.config.mascot_variant}">
+          <img id="mascot-img" class="mascot-img" src="/assets/aegis-mascot.png" alt="Aegis Sentinel Mascot" draggable="false" />
+          <canvas id="mascot-canvas" class="mascot-canvas"></canvas>
+        </div>
+        <div class="stage-hud-overlay">
+          <div class="stage-top-row">
+            <span class="hud-pill" id="pill-status">STATE <strong>NOMINAL</strong></span>
+            <div class="stage-controls-right">
+              <div class="variant-switcher" role="group" aria-label="Visual variant">
+                <button id="btn-var-prev" class="variant-btn" type="button" title="Previous variant" aria-label="Previous variant">${icons.chevronLeft}</button>
+                <button id="variant-label" class="variant-label" type="button" title="Cycle variant">${currentVariantLabel()}</button>
+                <button id="btn-var-next" class="variant-btn" type="button" title="Next variant" aria-label="Next variant">${icons.chevronRight}</button>
+              </div>
+              <div class="mode-switch" role="group" aria-label="Visual mode">
+                <button class="mode-btn" type="button" data-mode-btn="core" aria-pressed="${store.config.visual_mode === "core"}">${icons.orbit}<span>Core</span></button>
+                <button class="mode-btn" type="button" data-mode-btn="mascot" aria-pressed="${store.config.visual_mode === "mascot"}">${icons.mascot}<span>Mascot</span></button>
+              </div>
+            </div>
+          </div>
+          <div class="stage-bottom-row">
+            <span class="hud-pill" id="pill-cpu">CPU <strong>--%</strong></span>
+            <span class="hud-pill" id="pill-mem">RAM <strong>--%</strong></span>
+            <span class="hud-pill" id="pill-temp">TEMP <strong>--</strong></span>
+          </div>
+        </div>
+      </section>
+
+      <main class="deck">
+        <nav class="tabs" role="tablist" aria-label="Companion sections">
+          <button class="tab-btn" role="tab" type="button" data-tab="telemetry" aria-selected="true">${icons.cpu}<span>Telemetry</span></button>
+          <button class="tab-btn" role="tab" type="button" data-tab="devops" aria-selected="false">${icons.server}<span>DevOps</span></button>
+          <button class="tab-btn" role="tab" type="button" data-tab="palette" aria-selected="false">${icons.terminal}<span>Palette</span></button>
+        </nav>
+        <div id="panel-body" class="panel-body"></div>
+      </main>
+
+      <div id="overlay-root"></div>
+    </div>
+  `;
+
+  // Window drag on titlebar (ignoring buttons)
+  const titlebar = document.getElementById("titlebar");
+  titlebar?.addEventListener("mousedown", (e) => {
+    if ((e.target as HTMLElement).closest("button")) return;
+    if (e.button === 0) void winApi.startDrag();
+  });
+
+  document.getElementById("btn-pin")?.addEventListener("click", () => void togglePin());
+  document.getElementById("btn-compact")?.addEventListener("click", () => void toggleCompact());
+  document.getElementById("btn-hide")?.addEventListener("click", () => void winApi.hideToTray());
+  document.getElementById("btn-close")?.addEventListener("click", () => void winApi.close());
+
+  document.querySelectorAll<HTMLButtonElement>("[data-mode-btn]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const mode = btn.dataset.modeBtn as VisualMode;
+      void setVisualMode(mode);
+    });
+  });
+
+  document.getElementById("btn-var-prev")?.addEventListener("click", () => void cycleVariant(-1));
+  document.getElementById("btn-var-next")?.addEventListener("click", () => void cycleVariant(1));
+  document.getElementById("variant-label")?.addEventListener("click", () => void cycleVariant(1));
+
+  document.querySelectorAll<HTMLButtonElement>("[data-tab]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      store.activeTab = btn.dataset.tab as ActiveTab;
+      document.querySelectorAll<HTMLButtonElement>("[data-tab]").forEach((t) => {
+        t.setAttribute("aria-selected", String(t.dataset.tab === store.activeTab));
+      });
+      renderPanel();
+      if (store.activeTab === "devops") void refreshDevOps();
+      if (store.activeTab === "palette") {
+        window.setTimeout(() => document.getElementById("palette-input")?.focus(), 20);
+      }
+    });
+  });
+
+  // Pointer parallax on stage (drives both WebGL core and mascot tilt)
+  const stage = document.getElementById("stage");
+  const mascotImg = document.getElementById("mascot-img");
+  stage?.addEventListener("pointermove", (e) => {
+    const rect = stage.getBoundingClientRect();
+    const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    const ny = -(((e.clientY - rect.top) / rect.height) * 2 - 1);
+    renderer?.setPointer(nx, ny);
+    mascotRenderer?.setPointer(nx, ny);
+    if (mascotImg) {
+      mascotImg.style.transform = `perspective(520px) rotateY(${(nx * 11).toFixed(1)}deg) rotateX(${(ny * 9).toFixed(1)}deg)`;
+    }
+  });
+  stage?.addEventListener("pointerleave", () => {
+    renderer?.setPointer(0, 0);
+    mascotRenderer?.setPointer(0, 0);
+    if (mascotImg) mascotImg.style.transform = "";
+  });
+  stage?.addEventListener("click", (e) => {
+    if ((e.target as HTMLElement).closest("button")) return;
+    renderer?.triggerPulse(0.9);
+    mascotRenderer?.triggerPulse(0.9);
+  });
+
+  // Keyboard shortcuts: Ctrl+K -> Palette, Escape -> close modal
+  window.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && store.logModal) {
+      store.logModal = null;
+      renderOverlayParts();
+      return;
+    }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+      e.preventDefault();
+      if (store.config.compact_mode) void toggleCompact();
+      store.activeTab = "palette";
+      document.querySelectorAll<HTMLButtonElement>("[data-tab]").forEach((t) => {
+        t.setAttribute("aria-selected", String(t.dataset.tab === "palette"));
+      });
+      renderPanel();
+      window.setTimeout(() => document.getElementById("palette-input")?.focus(), 20);
+    }
+  });
+
+  const canvas = document.getElementById("core-canvas") as HTMLCanvasElement | null;
+  if (canvas) {
+    renderer = new CompanionRenderer(canvas);
+    renderer.setMode(store.config.visual_mode);
+    renderer.setVariant(store.config.core_variant);
+    renderer.start();
+  }
+
+  const mCanvas = document.getElementById("mascot-canvas") as HTMLCanvasElement | null;
+  if (mCanvas) {
+    mascotRenderer = new MascotCanvasRenderer(mCanvas);
+    mascotRenderer.setVariant(store.config.mascot_variant);
+    mascotRenderer.setActive(store.config.visual_mode === "mascot");
+    mascotRenderer.start();
+  }
+}
+
+function updateStageHud(): void {
+  const t = store.telemetry;
+  if (!t) return;
+  const shell = document.getElementById("shell");
+  if (shell) shell.dataset.status = t.status_level;
+  const hostEl = document.getElementById("brand-host");
+  if (hostEl) hostEl.textContent = t.hostname;
+
+  const statusPill = document.getElementById("pill-status");
+  if (statusPill) {
+    statusPill.innerHTML = `STATE <strong>${t.status_level.toUpperCase()}</strong>`;
+  }
+  const cpuPill = document.getElementById("pill-cpu");
+  if (cpuPill) cpuPill.innerHTML = `CPU <strong>${t.cpu_total.toFixed(0)}%</strong>`;
+  const memPill = document.getElementById("pill-mem");
+  if (memPill) memPill.innerHTML = `RAM <strong>${t.mem_pct.toFixed(0)}%</strong>`;
+  const tempPill = document.getElementById("pill-temp");
+  if (tempPill) {
+    tempPill.innerHTML = `TEMP <strong>${t.max_temp_c !== null ? `${t.max_temp_c.toFixed(0)}C` : "N/A"}</strong>`;
+  }
+
+  renderer?.setMetrics({
+    cpuPct: t.cpu_total,
+    memPct: t.mem_pct,
+    netKbps: t.net_rx_kbps + t.net_tx_kbps,
+    status: t.status_level,
+  });
+  mascotRenderer?.setMetrics(t.cpu_total, t.status_level);
+}
+
+function renderPanel(): void {
+  const body = document.getElementById("panel-body");
+  if (!body) return;
+
+  if (!isTauriRuntime()) {
+    body.innerHTML = `
+      <div class="notice">
+        Native Rust backend is active only inside the Tauri desktop window. Run <code>npm run tauri dev</code> to connect live Linux telemetry, Docker, systemd, and command execution.
+      </div>
+    `;
+    return;
+  }
+
+  if (store.activeTab === "telemetry") {
+    renderTelemetryPanel(body);
+  } else if (store.activeTab === "devops") {
+    renderDevOpsPanel(body);
+  } else {
+    renderPalettePanel(body);
+  }
+}
+
+function renderTelemetryPanel(container: HTMLElement): void {
+  const t = store.telemetry;
+  if (!t) {
+    container.innerHTML = `<div class="item-sub">Collecting live Linux telemetry...</div>`;
+    return;
+  }
+
+  const barsHtml = t.cpu_cores
+    .slice(0, 24)
+    .map((pct) => {
+      const h = Math.max(8, Math.min(100, Math.round(pct)));
+      return `<div class="core-bar" style="height:${h}%" title="${pct.toFixed(0)}%"></div>`;
+    })
+    .join("");
+
+  const procsHtml = t.top_processes
+    .map(
+      (p) => `
+      <div class="list-item">
+        <div class="item-main">
+          <span class="item-title">${esc(p.name)}</span>
+          <span class="item-sub">PID ${p.pid}</span>
+        </div>
+        <div class="item-actions">
+          <span class="badge ${p.cpu_pct > 50 ? "warn" : "up"}">${p.cpu_pct.toFixed(1)}%</span>
+          <span class="item-sub">${p.mem_mb.toFixed(0)} MB</span>
+        </div>
+      </div>`
+    )
+    .join("");
+
+  container.innerHTML = `
+    <div class="lead-metric">
+      <div>
+        <div class="lead-label">CPU Load (${t.cpu_cores.length} threads)</div>
+        <div class="lead-value">${t.cpu_total.toFixed(1)}%</div>
+      </div>
+      <div class="lead-meta">
+        <div>LOAD ${t.load_avg.map((v) => v.toFixed(2)).join(" ")}</div>
+        <div>UP ${fmtUptime(t.uptime_secs)}</div>
+      </div>
+    </div>
+
+    <div class="metric-box">
+      <div class="metric-head"><span>Per-thread utilization</span><span>${t.max_temp_c !== null ? `${t.max_temp_c.toFixed(1)} C max` : "No thermal sensor"}</span></div>
+      <div class="core-bars">${barsHtml}</div>
+    </div>
+
+    <div class="metric-row">
+      <div class="metric-box">
+        <div class="metric-head"><span>Memory</span><span>${t.mem_pct.toFixed(0)}%</span></div>
+        <div class="metric-val">${(t.mem_used_mb / 1024).toFixed(1)} / ${(t.mem_total_mb / 1024).toFixed(1)} GB</div>
+        <div class="progress-track"><div class="progress-fill" style="width:${Math.min(100, t.mem_pct)}%"></div></div>
+      </div>
+      <div class="metric-box">
+        <div class="metric-head"><span>Disk /</span><span>${t.disk_pct.toFixed(0)}%</span></div>
+        <div class="metric-val">${t.disk_used_gb.toFixed(0)} / ${t.disk_total_gb.toFixed(0)} GB</div>
+        <div class="progress-track"><div class="progress-fill" style="width:${Math.min(100, t.disk_pct)}%"></div></div>
+      </div>
+    </div>
+
+    <div class="metric-row">
+      <div class="metric-box">
+        <div class="metric-head"><span>Network RX</span><span>Live</span></div>
+        <div class="metric-val">${fmtSpeed(t.net_rx_kbps)}</div>
+      </div>
+      <div class="metric-box">
+        <div class="metric-head"><span>Network TX</span><span>Live</span></div>
+        <div class="metric-val">${fmtSpeed(t.net_tx_kbps)}</div>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-head"><span class="section-title">Top Processes</span></div>
+      <div class="list">${procsHtml}</div>
+    </div>
+  `;
+}
+
+function renderDevOpsPanel(container: HTMLElement): void {
+  const subtabsHtml = `
+    <div class="section-head">
+      <div class="subtabs">
+        <button class="btn ${store.devopsSub === "docker" ? "active" : ""}" type="button" data-sub="docker">Docker</button>
+        <button class="btn ${store.devopsSub === "systemd" ? "active" : ""}" type="button" data-sub="systemd">systemd</button>
+        <button class="btn ${store.devopsSub === "watchdog" ? "active" : ""}" type="button" data-sub="watchdog">Watchdog</button>
+      </div>
+      <button class="icon-btn" id="btn-devops-refresh" type="button" title="Refresh" aria-label="Refresh DevOps">${icons.refresh}</button>
+    </div>
+  `;
+
+  let contentHtml = "";
+
+  if (store.devopsSub === "docker") {
+    const d = store.docker;
+    if (!d) {
+      contentHtml = `<div class="item-sub">Querying Docker daemon...</div>`;
+    } else if (!d.available) {
+      contentHtml = `<div class="notice">${esc(d.error ?? "Docker unavailable")}</div>`;
+    } else if (d.containers.length === 0) {
+      contentHtml = `<div class="item-sub">No Docker containers found on this host.</div>`;
+    } else {
+      contentHtml = `<div class="list">${d.containers
+        .map((c) => {
+          const running = c.state.toLowerCase() === "running";
+          return `
+            <div class="list-item">
+              <div class="item-main">
+                <span class="item-title">${esc(c.name)}</span>
+                <span class="item-sub">${esc(c.image)} — ${esc(c.status)}</span>
+              </div>
+              <div class="item-actions">
+                <span class="badge ${running ? "up" : "down"}">${esc(c.state)}</span>
+                <button class="icon-btn" type="button" data-docker-act="${running ? "stop" : "start"}" data-cid="${esc(c.id)}" title="${running ? "Stop" : "Start"}" aria-label="${running ? "Stop" : "Start"} ${esc(c.name)}">${running ? icons.stop : icons.play}</button>
+                <button class="icon-btn" type="button" data-docker-act="restart" data-cid="${esc(c.id)}" title="Restart" aria-label="Restart ${esc(c.name)}">${icons.refresh}</button>
+                <button class="icon-btn" type="button" data-docker-logs="${esc(c.id)}" data-cname="${esc(c.name)}" title="Logs" aria-label="Logs for ${esc(c.name)}">${icons.logs}</button>
+              </div>
+            </div>
+          `;
+        })
+        .join("")}</div>`;
+    }
+  } else if (store.devopsSub === "systemd") {
+    const itemsHtml = store.systemd
+      .map((u) => {
+        const active = u.active_state === "active";
+        return `
+          <div class="list-item">
+            <div class="item-main">
+              <span class="item-title">${esc(u.unit)}</span>
+              <span class="item-sub">${u.is_user ? "user" : "system"} · ${esc(u.sub_state)}</span>
+            </div>
+            <div class="item-actions">
+              <span class="badge ${active ? "up" : "down"}">${esc(u.active_state)}</span>
+              <button class="icon-btn" type="button" data-unit-act="${active ? "restart" : "start"}" data-unit="${esc(u.unit)}" data-is-user="${u.is_user}" title="${active ? "Restart" : "Start"}" aria-label="${active ? "Restart" : "Start"} ${esc(u.unit)}">${active ? icons.refresh : icons.play}</button>
+              <button class="icon-btn" type="button" data-unit-logs="${esc(u.unit)}" data-is-user="${u.is_user}" title="Journal logs" aria-label="Logs for ${esc(u.unit)}">${icons.logs}</button>
+              <button class="icon-btn danger" type="button" data-unit-del="${esc(u.unit)}" title="Remove from watch" aria-label="Remove ${esc(u.unit)}">${icons.trash}</button>
+            </div>
+          </div>
+        `;
+      })
+      .join("");
+
+    contentHtml = `
+      <form id="form-add-unit" class="inline-form">
+        <input id="input-unit" class="input" type="text" placeholder="Add unit (e.g. nginx.service)" aria-label="Systemd unit name" />
+        <button class="btn primary" type="submit" aria-label="Add unit">${icons.plus}<span>Add</span></button>
+      </form>
+      <div class="list">${itemsHtml || `<div class="item-sub">No units watched.</div>`}</div>
+    `;
+  } else {
+    const itemsHtml = store.watchdog
+      .map(
+        (w) => `
+        <div class="list-item">
+          <div class="item-main">
+            <span class="item-title">${esc(w.name)}</span>
+            <span class="item-sub">${esc(w.kind.toUpperCase())} · ${esc(w.target)} · ${esc(w.detail)}</span>
+          </div>
+          <div class="item-actions">
+            <span class="badge ${w.up ? "up" : "down"}">${w.up ? `${w.latency_ms ?? 0}ms` : "DOWN"}</span>
+            <button class="icon-btn danger" type="button" data-wd-del="${esc(w.id)}" title="Remove target" aria-label="Remove ${esc(w.name)}">${icons.trash}</button>
+          </div>
+        </div>
+      `
+      )
+      .join("");
+
+    contentHtml = `
+      <form id="form-add-wd" class="inline-form">
+        <select id="wd-kind" class="select" aria-label="Check protocol">
+          <option value="tcp">TCP</option>
+          <option value="http">HTTP</option>
+        </select>
+        <input id="wd-target" class="input" type="text" placeholder="host:port or https://..." aria-label="Watchdog target" />
+        <button class="btn primary" type="submit" aria-label="Add probe">${icons.plus}</button>
+      </form>
+      <div class="list">${itemsHtml || `<div class="item-sub">No watchdog probes configured.</div>`}</div>
+    `;
+  }
+
+  container.innerHTML = `${subtabsHtml}${contentHtml}`;
+
+  // Bind DevOps handlers
+  container.querySelectorAll<HTMLButtonElement>("[data-sub]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      store.devopsSub = btn.dataset.sub as DevOpsSubTab;
+      renderPanel();
+      void refreshDevOps();
+    });
+  });
+
+  document.getElementById("btn-devops-refresh")?.addEventListener("click", () => void refreshDevOps());
+
+  container.querySelectorAll<HTMLButtonElement>("[data-docker-act]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const cid = btn.dataset.cid!;
+      const act = btn.dataset.dockerAct as "start" | "stop" | "restart";
+      showToast(`Docker ${act} ${cid.slice(0, 12)}...`);
+      try {
+        const res = await api.runDockerAction(cid, act);
+        renderer?.triggerPulse(0.75);
+        showToast(res);
+        await refreshDevOps();
+      } catch (e) {
+        showToast(String(e));
+      }
+    });
+  });
+
+  container.querySelectorAll<HTMLButtonElement>("[data-docker-logs]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const cid = btn.dataset.dockerLogs!;
+      const name = btn.dataset.cname || cid;
+      try {
+        const logs = await api.getDockerLogs(cid, 80);
+        store.logModal = { title: `docker logs ${name}`, content: logs };
+        renderOverlayParts();
+      } catch (e) {
+        showToast(String(e));
+      }
+    });
+  });
+
+  document.getElementById("form-add-unit")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const inp = document.getElementById("input-unit") as HTMLInputElement;
+    const val = inp.value.trim();
+    if (!val) return;
+    if (!store.config.watched_units.includes(val)) {
+      store.config.watched_units.push(val);
+      await persistConfig();
+      await refreshDevOps();
+    }
+    inp.value = "";
+  });
+
+  container.querySelectorAll<HTMLButtonElement>("[data-unit-act]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const unit = btn.dataset.unit!;
+      const act = btn.dataset.unitAct as "start" | "stop" | "restart";
+      const isUser = btn.dataset.isUser === "true";
+      showToast(`systemd ${act} ${unit}...`);
+      try {
+        const res = await api.runSystemdAction(unit, act, isUser);
+        renderer?.triggerPulse(0.75);
+        showToast(res);
+        await refreshDevOps();
+      } catch (e) {
+        showToast(String(e));
+      }
+    });
+  });
+
+  container.querySelectorAll<HTMLButtonElement>("[data-unit-logs]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const unit = btn.dataset.unitLogs!;
+      const isUser = btn.dataset.isUser === "true";
+      try {
+        const logs = await api.getSystemdLogs(unit, isUser, 60);
+        store.logModal = { title: `journalctl -u ${unit}`, content: logs };
+        renderOverlayParts();
+      } catch (e) {
+        showToast(String(e));
+      }
+    });
+  });
+
+  container.querySelectorAll<HTMLButtonElement>("[data-unit-del]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const unit = btn.dataset.unitDel!;
+      store.config.watched_units = store.config.watched_units.filter((u) => u !== unit);
+      await persistConfig();
+      await refreshDevOps();
+    });
+  });
+
+  document.getElementById("form-add-wd")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const kind = (document.getElementById("wd-kind") as HTMLSelectElement).value as "tcp" | "http";
+    const targetInp = document.getElementById("wd-target") as HTMLInputElement;
+    const target = targetInp.value.trim();
+    if (!target) return;
+    store.config.watchdog_targets.push({
+      id: `wd-${Date.now()}`,
+      name: target.replace(/^https?:\/\//, "").slice(0, 28),
+      kind,
+      target,
+      enabled: true,
+    });
+    await persistConfig();
+    targetInp.value = "";
+    await refreshDevOps();
+  });
+
+  container.querySelectorAll<HTMLButtonElement>("[data-wd-del]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const id = btn.dataset.wdDel!;
+      store.config.watchdog_targets = store.config.watchdog_targets.filter((t) => t.id !== id);
+      await persistConfig();
+      await refreshDevOps();
+    });
+  });
+}
+
+function renderPalettePanel(container: HTMLElement): void {
+  const quickCmds = ["/help", "/ports", "/ip", "/docker", "/clip", "/calc (2^16)/1024"];
+  const chipsHtml = quickCmds
+    .map((c) => `<button class="chip" type="button" data-quick-cmd="${esc(c)}">${esc(c)}</button>`)
+    .join("");
+
+  const snippetHtml = store.config.quick_snippets
+    .map(
+      (s) =>
+        `<button class="chip" type="button" data-quick-cmd="/run ${esc(s.command)}">${esc(s.name)}</button>`
+    )
+    .join("");
+
+  const out = store.paletteOut;
+  const outputBlock = out
+    ? `
+      <div class="terminal-out">
+        <div class="terminal-meta">
+          <span class="${out.ok ? "ok" : "err"}">${esc(out.title)}</span>
+          <span>${out.elapsed_ms} ms</span>
+        </div>
+        <div>${esc(out.body)}</div>
+      </div>
+    `
+    : `
+      <div class="terminal-out">
+        <div class="terminal-meta"><span>Ready (local runner, Ctrl+K)</span><span>offline</span></div>
+        <div>Type a slash command (/ports, /ip, /docker, /ping, /http, /jwt, /b64d, /json, /calc, /clip) or any local shell command.</div>
+      </div>
+    `;
+
+  container.innerHTML = `
+    <form id="palette-form" class="inline-form">
+      <input id="palette-input" class="input" type="text" placeholder="/ports, /ping 1.1.1.1, /calc 42*8..." aria-label="Command palette input" autocomplete="off" />
+      <button class="btn primary" type="submit" ${store.paletteBusy ? "disabled" : ""} aria-label="Execute command">${icons.send}</button>
+    </form>
+    <div class="palette-chips">${chipsHtml}${snippetHtml}</div>
+    ${outputBlock}
+  `;
+
+  const runCmd = async (cmd: string) => {
+    const trimmed = cmd.trim();
+    if (!trimmed) return;
+    if (trimmed === "/mode core") {
+      await setVisualMode("core");
+      store.paletteOut = { ok: true, title: "Visual mode", body: "Switched to Holographic Core", elapsed_ms: 1 };
+      renderPanel();
+      return;
+    }
+    if (trimmed === "/mode mascot") {
+      await setVisualMode("mascot");
+      store.paletteOut = { ok: true, title: "Visual mode", body: "Switched to Sentinel Mascot", elapsed_ms: 1 };
+      renderPanel();
+      return;
+    }
+    if (trimmed.startsWith("/core ")) {
+      const v = trimmed.slice(6).trim().toLowerCase() as CoreVariant;
+      if (CORE_VARIANTS.some((c) => c.id === v)) {
+        await setCoreVariant(v);
+        store.paletteOut = { ok: true, title: "Core variant", body: `Active core: ${v}`, elapsed_ms: 1 };
+      } else {
+        store.paletteOut = {
+          ok: false,
+          title: "Unknown core variant",
+          body: `Available: ${CORE_VARIANTS.map((c) => c.id).join(", ")}`,
+          elapsed_ms: 0,
+        };
+      }
+      renderPanel();
+      return;
+    }
+    if (trimmed.startsWith("/mascot ")) {
+      const v = trimmed.slice(8).trim().toLowerCase() as MascotVariant;
+      if (MASCOT_VARIANTS.some((m) => m.id === v)) {
+        await setMascotVariant(v);
+        store.paletteOut = { ok: true, title: "Mascot variant", body: `Active mascot: ${v}`, elapsed_ms: 1 };
+      } else {
+        store.paletteOut = {
+          ok: false,
+          title: "Unknown mascot variant",
+          body: `Available: ${MASCOT_VARIANTS.map((m) => m.id).join(", ")}`,
+          elapsed_ms: 0,
+        };
+      }
+      renderPanel();
+      return;
+    }
+    store.paletteBusy = true;
+    renderer?.triggerPulse(0.8);
+    try {
+      store.paletteOut = await api.runPaletteCommand(trimmed);
+    } catch (e) {
+      store.paletteOut = { ok: false, title: "Execution error", body: String(e), elapsed_ms: 0 };
+    } finally {
+      store.paletteBusy = false;
+      renderPanel();
+    }
+  };
+
+  document.getElementById("palette-form")?.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const inp = document.getElementById("palette-input") as HTMLInputElement;
+    void runCmd(inp.value);
+  });
+
+  container.querySelectorAll<HTMLButtonElement>("[data-quick-cmd]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const cmd = btn.dataset.quickCmd!;
+      const inp = document.getElementById("palette-input") as HTMLInputElement | null;
+      if (inp) inp.value = cmd;
+      void runCmd(cmd);
+    });
+  });
+}
+
+function renderOverlayParts(): void {
+  const root = document.getElementById("overlay-root");
+  if (!root) return;
+
+  let html = "";
+  if (store.logModal) {
+    html += `
+      <div class="modal-backdrop" role="dialog" aria-modal="true" aria-label="${esc(store.logModal.title)}">
+        <div class="modal-head">
+          <span class="modal-title">${esc(store.logModal.title)}</span>
+          <button id="btn-close-modal" class="icon-btn" type="button" aria-label="Close logs">${icons.close}</button>
+        </div>
+        <div class="terminal-out">${esc(store.logModal.content)}</div>
+      </div>
+    `;
+  }
+  if (store.toast) {
+    html += `<div class="toast" role="status" aria-live="polite">${esc(store.toast)}</div>`;
+  }
+  root.innerHTML = html;
+
+  document.getElementById("btn-close-modal")?.addEventListener("click", () => {
+    store.logModal = null;
+    renderOverlayParts();
+  });
+}
+
+async function pollTelemetry(): Promise<void> {
+  if (!isTauriRuntime()) return;
+  try {
+    store.telemetry = await api.getTelemetry();
+    updateStageHud();
+    if (store.activeTab === "telemetry" && !store.config.compact_mode) {
+      renderPanel();
+    }
+  } catch (err) {
+    console.error("Telemetry error:", err);
+  }
+}
+
+async function refreshDevOps(): Promise<void> {
+  if (!isTauriRuntime()) return;
+  try {
+    const [docker, systemd, watchdog] = await Promise.all([
+      api.getDockerContainers(),
+      api.getSystemdUnits(store.config.watched_units),
+      api.checkWatchdog(store.config.watchdog_targets),
+    ]);
+    store.docker = docker;
+    store.systemd = systemd;
+
+    // Fire desktop notification on watchdog state transition
+    for (const w of watchdog) {
+      const prev = store.lastWatchdogState.get(w.id);
+      if (prev !== undefined && prev !== w.up) {
+        renderer?.triggerPulse(1.0);
+        void api.notifyDesktop(
+          w.up ? `Watchdog recovered: ${w.name}` : `Watchdog ALERT: ${w.name} DOWN`,
+          `${w.target} (${w.detail})`,
+          w.up ? "normal" : "critical"
+        );
+      }
+      store.lastWatchdogState.set(w.id, w.up);
+    }
+    store.watchdog = watchdog;
+
+    if (store.activeTab === "devops") {
+      renderPanel();
+    }
+  } catch (err) {
+    console.error("DevOps refresh error:", err);
+  }
+}
+
+async function bootstrap(): Promise<void> {
+  if (isTauriRuntime()) {
+    try {
+      store.config = await api.getConfig();
+      await winApi.setAlwaysOnTop(store.config.always_on_top);
+      await winApi.setCompact(store.config.compact_mode);
+    } catch (e) {
+      console.error("Config load failed:", e);
+    }
+  }
+
+  mountShell();
+  renderPanel();
+
+  if (isTauriRuntime()) {
+    await pollTelemetry();
+    void refreshDevOps();
+    window.setInterval(() => void pollTelemetry(), 1500);
+    window.setInterval(() => void refreshDevOps(), 15000);
+  }
+}
+
+void bootstrap();

@@ -1,0 +1,123 @@
+use serde::{Deserialize, Serialize};
+use std::fs;
+use std::path::PathBuf;
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct WatchdogTarget {
+    pub id: String,
+    pub name: String,
+    pub kind: String, // "tcp" | "http"
+    pub target: String,
+    pub enabled: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct QuickSnippet {
+    pub id: String,
+    pub name: String,
+    pub command: String,
+}
+
+fn default_core_variant() -> String {
+    "aegis".to_string()
+}
+
+fn default_mascot_variant() -> String {
+    "owl".to_string()
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct AppConfig {
+    pub visual_mode: String, // "core" | "mascot"
+    #[serde(default = "default_core_variant")]
+    pub core_variant: String, // "aegis" | "singularity" | "prism" | "pulse"
+    #[serde(default = "default_mascot_variant")]
+    pub mascot_variant: String, // "owl" | "fox" | "cat" | "ghost"
+    pub compact_mode: bool,
+    pub always_on_top: bool,
+    pub watched_units: Vec<String>,
+    pub watchdog_targets: Vec<WatchdogTarget>,
+    pub quick_snippets: Vec<QuickSnippet>,
+    pub alert_cpu_temp_c: f32,
+    pub alert_cpu_pct: f32,
+}
+
+impl Default for AppConfig {
+    fn default() -> Self {
+        Self {
+            visual_mode: "core".to_string(),
+            core_variant: default_core_variant(),
+            mascot_variant: default_mascot_variant(),
+            compact_mode: false,
+            always_on_top: true,
+            watched_units: vec![
+                "docker.service".to_string(),
+                "NetworkManager.service".to_string(),
+                "sshd.service".to_string(),
+                "pipewire.service".to_string(),
+            ],
+            watchdog_targets: vec![
+                WatchdogTarget {
+                    id: "cf-dns".to_string(),
+                    name: "Cloudflare 1.1.1.1".to_string(),
+                    kind: "tcp".to_string(),
+                    target: "1.1.1.1:443".to_string(),
+                    enabled: true,
+                },
+                WatchdogTarget {
+                    id: "gh-api".to_string(),
+                    name: "GitHub API".to_string(),
+                    kind: "http".to_string(),
+                    target: "https://api.github.com".to_string(),
+                    enabled: true,
+                },
+            ],
+            quick_snippets: vec![
+                QuickSnippet {
+                    id: "disk".to_string(),
+                    name: "Disk usage".to_string(),
+                    command: "df -hT -x tmpfs -x devtmpfs".to_string(),
+                },
+                QuickSnippet {
+                    id: "ports".to_string(),
+                    name: "Listening ports".to_string(),
+                    command: "ss -tulnp".to_string(),
+                },
+                QuickSnippet {
+                    id: "mem".to_string(),
+                    name: "Memory summary".to_string(),
+                    command: "free -h".to_string(),
+                },
+            ],
+            alert_cpu_temp_c: 85.0,
+            alert_cpu_pct: 90.0,
+        }
+    }
+}
+
+pub fn config_path() -> PathBuf {
+    let base = dirs::config_dir().unwrap_or_else(|| PathBuf::from("."));
+    base.join("aegis-companion").join("config.json")
+}
+
+pub fn load_config() -> AppConfig {
+    let path = config_path();
+    if let Ok(raw) = fs::read_to_string(&path) {
+        if let Ok(cfg) = serde_json::from_str::<AppConfig>(&raw) {
+            return cfg;
+        }
+    }
+    let cfg = AppConfig::default();
+    let _ = save_config(&cfg);
+    cfg
+}
+
+pub fn save_config(cfg: &AppConfig) -> Result<(), String> {
+    let path = config_path();
+    if let Some(parent) = path.parent() {
+        fs::create_dir_all(parent).map_err(|e| format!("Failed to create config dir: {e}"))?;
+    }
+    let json = serde_json::to_string_pretty(cfg)
+        .map_err(|e| format!("Failed to serialize config: {e}"))?;
+    fs::write(&path, json).map_err(|e| format!("Failed to write config: {e}"))
+}

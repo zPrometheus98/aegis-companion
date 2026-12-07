@@ -1,0 +1,65 @@
+:root {
+  /* Tier 1: Primitives */
+  --p-obsidian-950: #070b12;
+  --p-obsidian-900: #0c121d;
+  --p-obsidian-850: #111927;
+  --p-obsidian-800: #172234;
+  --p-obsidian-700: #24334a;
+  --p-slate-100: #f1f5f9;
+  --p-slate-300: #cbd5e1;
+  --p-slate-400: #94a3b8;
+  --p-slate-500: #64748b;
+  --p-cyan-400: #38bdf8;
+  --p-cyan-500: #0ea5e9;
+  --p-emerald-400: #34d399;
+  --p-amber-400: #fbbf24;
+  --p-rose-400: #fb7185;
+  --p-rose-500: #f43f5e;
+
+  /* Tier 2: Semantic */
+  --surface-shell: rgba(9, 13, 22, 0.90);
+  --surface-panel: rgba(15, 22, 35, 0.88);
+  --surface-elevated: rgba(23, 34, 52, 0.85);
+  --surface-hover: rgba(56, 189, 248, 0.12);
+  --border-subtle: rgba(148, 163, 184, 0.16);
+  --border-strong: rgba(148, 163, 184, 0.34);
+  --border-accent: rgba(56, 189, 248, 0.42);
+
+  --text-primary: var(--p-slate-100);
+  --text-secondary: var(--p-slate-300);
+  --text-muted: var(--p-slate-400);
+
+  --action-primary: var(--p-cyan-400);
+  --action-primary-hover: #7dd3fc;
+  --action-destructive: var(--p-rose-500);
+  --action-destructive-hover: #fda4af;
+
+  --status-nominal: var(--p-emerald-400);
+  --status-elevated: var(--p-amber-400);
+  --status-critical: var(--p-rose-400);
+
+  /* Spacing (4px base) */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+
+  /* Radii */
+  --rad-sm: 6px;
+  --rad-md: 10px;
+  --rad-lg: 16px;
+  --rad-pill: 999px;
+
+  /* Typography */
+  --font-ui: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", "Fira Code", ui-monospace, monospace;
+
+  /* Motion */
+  --dur-fast: 140ms;
+  --dur-med: 220ms;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* Focus */
+  --focus-ring: 0 0 0 2px var(--p-obsidian-950), 0 0 0 4px var(--action-primary);
+}

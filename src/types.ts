@@ -1,0 +1,126 @@
+export type VisualMode = "core" | "mascot";
+export type CoreVariant =
+  | "aegis"
+  | "singularity"
+  | "prism"
+  | "pulse"
+  | "hextech"
+  | "mechanicus"
+  | "ender"
+  | "void";
+export type MascotVariant =
+  | "owl"
+  | "fox"
+  | "cat"
+  | "ghost"
+  | "poro"
+  | "blitz"
+  | "servoskull"
+  | "spacemarine"
+  | "allay"
+  | "creeper"
+  | "ordis"
+  | "excalibur";
+export type StatusLevel = "nominal" | "elevated" | "critical";
+
+export interface TempReading {
+  label: string;
+  temp_c: number;
+}
+
+export interface ProcessInfo {
+  pid: number;
+  name: string;
+  cpu_pct: number;
+  mem_mb: number;
+}
+
+export interface TelemetrySnapshot {
+  cpu_total: number;
+  cpu_cores: number[];
+  mem_used_mb: number;
+  mem_total_mb: number;
+  mem_pct: number;
+  swap_used_mb: number;
+  swap_total_mb: number;
+  net_rx_kbps: number;
+  net_tx_kbps: number;
+  disk_used_gb: number;
+  disk_total_gb: number;
+  disk_pct: number;
+  max_temp_c: number | null;
+  temps: TempReading[];
+  load_avg: [number, number, number];
+  uptime_secs: number;
+  hostname: string;
+  top_processes: ProcessInfo[];
+  status_level: StatusLevel;
+}
+
+export interface WatchdogTarget {
+  id: string;
+  name: string;
+  kind: "tcp" | "http";
+  target: string;
+  enabled: boolean;
+}
+
+export interface QuickSnippet {
+  id: string;
+  name: string;
+  command: string;
+}
+
+export interface AppConfig {
+  visual_mode: VisualMode;
+  core_variant: CoreVariant;
+  mascot_variant: MascotVariant;
+  compact_mode: boolean;
+  always_on_top: boolean;
+  watched_units: string[];
+  watchdog_targets: WatchdogTarget[];
+  quick_snippets: QuickSnippet[];
+  alert_cpu_temp_c: number;
+  alert_cpu_pct: number;
+}
+
+export interface DockerContainer {
+  id: string;
+  name: string;
+  image: string;
+  status: string;
+  state: string;
+  ports: string;
+}
+
+export interface DockerListResult {
+  available: boolean;
+  error: string | null;
+  containers: DockerContainer[];
+}
+
+export interface SystemdUnitStatus {
+  unit: string;
+  active_state: string;
+  sub_state: string;
+  load_state: string;
+  description: string;
+  is_user: boolean;
+}
+
+export interface WatchdogResult {
+  id: string;
+  name: string;
+  kind: string;
+  target: string;
+  up: boolean;
+  latency_ms: number | null;
+  detail: string;
+}
+
+export interface PaletteOutput {
+  ok: boolean;
+  title: string;
+  body: string;
+  elapsed_ms: number;
+}

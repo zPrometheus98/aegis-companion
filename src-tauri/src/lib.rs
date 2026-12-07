@@ -1,0 +1,163 @@
+mod config;
+mod devops;
+mod palette;
+mod telemetry;
+
+use config::{AppConfig, WatchdogTarget};
+use devops::{DockerListResult, SystemdUnitStatus, WatchdogResult};
+use palette::PaletteOutput;
+use std::sync::Mutex;
+use tauri::menu::{Menu, MenuItem};
+use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
+use tauri::{Manager, State};
+use telemetry::{TelemetryCollector, TelemetrySnapshot};
+
+struct AppState {
+    telemetry: Mutex<TelemetryCollector>,
+    config: Mutex<AppConfig>,
+}
+
+#[tauri::command]
+fn get_telemetry(state: State<AppState>) -> TelemetrySnapshot {
+    let (alert_cpu, alert_temp) = {
+        let cfg = state.config.lock().unwrap();
+        (cfg.alert_cpu_pct, cfg.alert_cpu_temp_c)
+    };
+    let mut collector = state.telemetry.lock().unwrap();
+    collector.sample(alert_cpu, alert_temp)
+}
+
+#[tauri::command]
+fn get_config(state: State<AppState>) -> AppConfig {
+    state.config.lock().unwrap().clone()
+}
+
+#[tauri::command]
+fn update_config(state: State<AppState>, new_config: AppConfig) -> Result<AppConfig, String> {
+    config::save_config(&new_config)?;
+    let mut cfg = state.config.lock().unwrap();
+    *cfg = new_config.clone();
+    Ok(new_config)
+}
+
+#[tauri::command]
+async fn get_docker_containers() -> DockerListResult {
+    devops::list_docker_containers().await
+}
+
+#[tauri::command]
+async fn run_docker_action(container_id: String, action: String) -> Result<String, String> {
+    devops::docker_action(&container_id, &action).await
+}
+
+#[tauri::command]
+async fn get_docker_logs(container_id: String, tail: Option<u32>) -> Result<String, String> {
+    devops::docker_logs(&container_id, tail.unwrap_or(60)).await
+}
+
+#[tauri::command]
+async fn get_systemd_units(units: Vec<String>) -> Vec<SystemdUnitStatus> {
+    devops::list_systemd_units(&units).await
+}
+
+#[tauri::command]
+async fn run_systemd_action(unit: String, action: String, is_user: bool) -> Result<String, String> {
+    devops::systemd_action(&unit, &action, is_user).await
+}
+
+#[tauri::command]
+async fn get_systemd_logs(unit: String, is_user: bool, lines: Option<u32>) -> Result<String, String> {
+    devops::systemd_logs(&unit, is_user, lines.unwrap_or(50)).await
+}
+
+#[tauri::command]
+async fn check_watchdog(targets: Vec<WatchdogTarget>) -> Vec<WatchdogResult> {
+    devops::run_watchdog_checks(targets).await
+}
+
+#[tauri::command]
+async fn run_palette_command(input: String) -> PaletteOutput {
+    palette::execute_palette_command(&input).await
+}
+
+#[tauri::command]
+async fn notify_desktop(title: String, body: String, urgency: Option<String>) -> Result<(), String> {
+    devops::send_desktop_notification(&title, &body, urgency.as_deref().unwrap_or("normal")).await
+}
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    let initial_cfg = config::load_config();
+    let app_state = AppState {
+        telemetry: Mutex::new(TelemetryCollector::new()),
+        config: Mutex::new(initial_cfg),
+    };
+
+    tauri::Builder::default()
+        .manage(app_state)
+        .setup(|app| {
+            let show_item = MenuItem::with_id(app, "toggle", "Show / Hide Aegis", true, None::<&str>)?;
+            let quit_item = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
+            let menu = Menu::with_items(app, &[&show_item, &quit_item])?;
+
+            let mut tray_builder = TrayIconBuilder::new()
+                .menu(&menu)
+                .tooltip("Aegis Companion")
+                .on_menu_event(|app, event| match event.id.as_ref() {
+                    "toggle" => {
+                        if let Some(win) = app.get_webview_window("main") {
+                            if win.is_visible().unwrap_or(false) {
+                                let _ = win.hide();
+                            } else {
+                                let _ = win.show();
+                                let _ = win.set_focus();
+                            }
+                        }
+                    }
+                    "quit" => {
+                        app.exit(0);
+                    }
+                    _ => {}
+                })
+                .on_tray_icon_event(|tray, event| {
+                    if let TrayIconEvent::Click {
+                        button: MouseButton::Left,
+                        button_state: MouseButtonState::Up,
+                        ..
+                    } = event
+                    {
+                        let app = tray.app_handle();
+                        if let Some(win) = app.get_webview_window("main") {
+                            if win.is_visible().unwrap_or(false) {
+                                let _ = win.hide();
+                            } else {
+                                let _ = win.show();
+                                let _ = win.set_focus();
+                            }
+                        }
+                    }
+                });
+
+            if let Some(icon) = app.default_window_icon().cloned() {
+                tray_builder = tray_builder.icon(icon);
+            }
+            let _ = tray_builder.build(app)?;
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![
+            get_telemetry,
+            get_config,
+            update_config,
+            get_docker_containers,
+            run_docker_action,
+            get_docker_logs,
+            get_systemd_units,
+            run_systemd_action,
+            get_systemd_logs,
+            check_watchdog,
+            run_palette_command,
+            notify_desktop
+        ])
+        .run(tauri::generate_context!())
+        .expect("error while running Aegis Companion");
+}

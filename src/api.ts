@@ -1,0 +1,67 @@
+import { invoke } from "@tauri-apps/api/core";
+import { getCurrentWindow, LogicalSize } from "@tauri-apps/api/window";
+import type {
+  AppConfig,
+  DockerListResult,
+  PaletteOutput,
+  SystemdUnitStatus,
+  TelemetrySnapshot,
+  WatchdogResult,
+  WatchdogTarget,
+} from "./types";
+
+export function isTauriRuntime(): boolean {
+  return typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
+}
+
+export const api = {
+  getTelemetry: () => invoke<TelemetrySnapshot>("get_telemetry"),
+  getConfig: () => invoke<AppConfig>("get_config"),
+  updateConfig: (newConfig: AppConfig) =>
+    invoke<AppConfig>("update_config", { newConfig }),
+  getDockerContainers: () => invoke<DockerListResult>("get_docker_containers"),
+  runDockerAction: (containerId: string, action: "start" | "stop" | "restart") =>
+    invoke<string>("run_docker_action", { containerId, action }),
+  getDockerLogs: (containerId: string, tail = 60) =>
+    invoke<string>("get_docker_logs", { containerId, tail }),
+  getSystemdUnits: (units: string[]) =>
+    invoke<SystemdUnitStatus[]>("get_systemd_units", { units }),
+  runSystemdAction: (unit: string, action: "start" | "stop" | "restart", isUser: boolean) =>
+    invoke<string>("run_systemd_action", { unit, action, isUser }),
+  getSystemdLogs: (unit: string, isUser: boolean, lines = 50) =>
+    invoke<string>("get_systemd_logs", { unit, isUser, lines }),
+  checkWatchdog: (targets: WatchdogTarget[]) =>
+    invoke<WatchdogResult[]>("check_watchdog", { targets }),
+  runPaletteCommand: (input: string) =>
+    invoke<PaletteOutput>("run_palette_command", { input }),
+  notifyDesktop: (title: string, body: string, urgency: "low" | "normal" | "critical" = "normal") =>
+    invoke<void>("notify_desktop", { title, body, urgency }),
+};
+
+export const winApi = {
+  async startDrag(): Promise<void> {
+    if (!isTauriRuntime()) return;
+    await getCurrentWindow().startDragging();
+  },
+  async setAlwaysOnTop(value: boolean): Promise<void> {
+    if (!isTauriRuntime()) return;
+    await getCurrentWindow().setAlwaysOnTop(value);
+  },
+  async setCompact(compact: boolean): Promise<void> {
+    if (!isTauriRuntime()) return;
+    const win = getCurrentWindow();
+    if (compact) {
+      await win.setSize(new LogicalSize(240, 256));
+    } else {
+      await win.setSize(new LogicalSize(440, 680));
+    }
+  },
+  async hideToTray(): Promise<void> {
+    if (!isTauriRuntime()) return;
+    await getCurrentWindow().hide();
+  },
+  async close(): Promise<void> {
+    if (!isTauriRuntime()) return;
+    await getCurrentWindow().close();
+  },
+};
