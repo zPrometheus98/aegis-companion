@@ -213,11 +213,11 @@ body {
   display: block;
 }
 
-.mascot-layer[data-mascot="owl"] .mascot-canvas {
+.mascot-layer[data-render="hd"] .mascot-canvas {
   display: none;
 }
 
-.mascot-layer:not([data-mascot="owl"]) .mascot-img {
+.mascot-layer[data-render="canvas"] .mascot-img {
   display: none;
 }
 

@@ -56,6 +56,13 @@ const MASCOT_VARIANTS: { id: MascotVariant; label: string }[] = [
   { id: "excalibur", label: "WF Excalibur" },
 ];
 
+const HD_MASCOT_ASSETS: Partial<Record<MascotVariant, string>> = {
+  owl: "/assets/aegis-mascot.png",
+  fox: "/assets/mascots/fox.png",
+  cat: "/assets/mascots/cat.png",
+  ghost: "/assets/mascots/ghost.png",
+};
+
 type ActiveTab = "telemetry" | "devops" | "palette" | "settings";
 type DevOpsSubTab = "docker" | "systemd" | "watchdog" | "ssh" | "k8s" | "alerts";
 
@@ -117,6 +124,7 @@ const DEFAULT_CONFIG: AppConfig = {
   llm_api_key: "",
   auto_check_updates: true,
   window_opacity: 1.0,
+  mascot_hd_skins: true,
 };
 
 const store: AppStore = {
@@ -349,11 +357,26 @@ function currentVariantLabel(): string {
   return MASCOT_VARIANTS.find((v) => v.id === store.config.mascot_variant)?.label ?? "Owl";
 }
 
+function resolveHdMascotAsset(variant: MascotVariant): string | null {
+  const asset = HD_MASCOT_ASSETS[variant];
+  if (!asset) return null;
+  if (variant === "owl") return asset;
+  return store.config.mascot_hd_skins !== false ? asset : null;
+}
+
 function syncVisualUI(): void {
   const stage = document.getElementById("stage");
   if (stage) stage.dataset.mode = store.config.visual_mode;
+  const hdAsset = resolveHdMascotAsset(store.config.mascot_variant);
   const mascotLayer = document.getElementById("mascot-layer");
-  if (mascotLayer) mascotLayer.dataset.mascot = store.config.mascot_variant;
+  if (mascotLayer) {
+    mascotLayer.dataset.mascot = store.config.mascot_variant;
+    mascotLayer.dataset.render = hdAsset ? "hd" : "canvas";
+  }
+  const mascotImg = document.getElementById("mascot-img") as HTMLImageElement | null;
+  if (mascotImg && hdAsset && mascotImg.getAttribute("src") !== hdAsset) {
+    mascotImg.setAttribute("src", hdAsset);
+  }
   const vLabel = document.getElementById("variant-label");
   if (vLabel) vLabel.textContent = currentVariantLabel();
 
@@ -364,7 +387,7 @@ function syncVisualUI(): void {
   renderer?.setMode(store.config.visual_mode);
   renderer?.setVariant(store.config.core_variant);
   mascotRenderer?.setVariant(store.config.mascot_variant);
-  mascotRenderer?.setActive(store.config.visual_mode === "mascot");
+  mascotRenderer?.setActive(store.config.visual_mode === "mascot" && !hdAsset);
 }
 
 async function setVisualMode(mode: VisualMode): Promise<void> {
@@ -491,8 +514,8 @@ function mountShell(): void {
           <circle id="timer-arc" class="progress" cx="98" cy="98" r="92"></circle>
         </svg>
         <div id="timer-pill" class="timer-pill" role="status"></div>
-        <div id="mascot-layer" class="mascot-layer" data-mascot="${store.config.mascot_variant}">
-          <img id="mascot-img" class="mascot-img" src="/assets/aegis-mascot.png" alt="Aegis Sentinel Mascot" draggable="false" />
+        <div id="mascot-layer" class="mascot-layer" data-mascot="${store.config.mascot_variant}" data-render="${resolveHdMascotAsset(store.config.mascot_variant) ? "hd" : "canvas"}">
+          <img id="mascot-img" class="mascot-img" src="${resolveHdMascotAsset(store.config.mascot_variant) ?? "/assets/aegis-mascot.png"}" alt="Aegis Sentinel Mascot" draggable="false" />
           <canvas id="mascot-canvas" class="mascot-canvas"></canvas>
         </div>
         <div id="speech-bubble" class="speech-bubble" role="status" aria-live="polite" title="Click to dismiss"></div>
@@ -675,7 +698,9 @@ function mountShell(): void {
   if (mCanvas) {
     mascotRenderer = new MascotCanvasRenderer(mCanvas);
     mascotRenderer.setVariant(store.config.mascot_variant);
-    mascotRenderer.setActive(store.config.visual_mode === "mascot");
+    mascotRenderer.setActive(
+      store.config.visual_mode === "mascot" && !resolveHdMascotAsset(store.config.mascot_variant)
+    );
     mascotRenderer.start();
   }
 }
@@ -895,6 +920,13 @@ function renderSettingsPanel(container: HTMLElement): void {
       </div>
       <div class="settings-row">
         <div>
+          <div class="item-title">HD Mascot Skins</div>
+          <div class="item-sub">Use 3D PNG renders for Owl, Fox, Cat & Ghost (game mascots stay Canvas2D)</div>
+        </div>
+        <button id="btn-set-hd-skins" class="btn ${store.config.mascot_hd_skins !== false ? "active" : ""}" type="button">${store.config.mascot_hd_skins !== false ? "HD" : "Canvas2D"}</button>
+      </div>
+      <div class="settings-row">
+        <div>
           <div class="item-title">Character Quotes</div>
           <div class="item-sub">Ambient & click speech bubbles</div>
         </div>
@@ -1042,6 +1074,13 @@ function renderSettingsPanel(container: HTMLElement): void {
   });
   rngOpacity?.addEventListener("change", () => {
     void persistConfig();
+  });
+
+  document.getElementById("btn-set-hd-skins")?.addEventListener("click", async () => {
+    store.config.mascot_hd_skins = store.config.mascot_hd_skins === false;
+    syncVisualUI();
+    await persistConfig();
+    renderPanel();
   });
 
   document.getElementById("btn-set-quotes")?.addEventListener("click", async () => {

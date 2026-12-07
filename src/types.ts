@@ -98,6 +98,7 @@ export interface AppConfig {
   llm_api_key: string;
   auto_check_updates: boolean;
   window_opacity: number;
+  mascot_hd_skins: boolean;
 }
 
 export interface DockerContainer {
