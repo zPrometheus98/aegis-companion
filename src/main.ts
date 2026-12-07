@@ -1,6 +1,7 @@
 import "./styles/main.css";
 import { api, isTauriRuntime, winApi } from "./api";
 import { icons } from "./icons";
+import { pickMascotQuote } from "./quotes";
 import { CompanionRenderer } from "./renderer/coreRenderer";
 import { MascotCanvasRenderer } from "./renderer/mascotRenderer";
 import type {
@@ -99,6 +100,9 @@ const store: AppStore = {
 let renderer: CompanionRenderer | null = null;
 let mascotRenderer: MascotCanvasRenderer | null = null;
 let toastTimer = 0;
+let quoteTimer = 0;
+let quoteAutoTimer = 0;
+let lastStatusLevel: string = "nominal";
 
 function esc(s: string): string {
   return s
@@ -129,6 +133,54 @@ function showToast(msg: string): void {
     store.toast = null;
     renderOverlayParts();
   }, 3200);
+}
+
+function hideQuote(): void {
+  const el = document.getElementById("speech-bubble");
+  if (el) el.classList.remove("visible");
+  window.clearTimeout(quoteTimer);
+}
+
+function triggerMascotQuote(trigger: "idle" | "click", force = false): void {
+  if (!store.config.quotes_enabled && !force) return;
+  if (store.config.visual_mode !== "mascot" && !force) return;
+  const el = document.getElementById("speech-bubble");
+  if (!el) return;
+
+  const status = store.telemetry?.status_level ?? "nominal";
+  const text = pickMascotQuote(store.config.mascot_variant, trigger, status);
+  if (!text) return;
+
+  el.textContent = text;
+  el.classList.add("visible");
+  window.clearTimeout(quoteTimer);
+  const duration = Math.min(8000, Math.max(4200, text.length * 65));
+  quoteTimer = window.setTimeout(() => {
+    el.classList.remove("visible");
+  }, duration);
+}
+
+function scheduleAmbientQuote(): void {
+  window.clearTimeout(quoteAutoTimer);
+  const delay = 30000 + Math.floor(Math.random() * 25000);
+  quoteAutoTimer = window.setTimeout(() => {
+    if (!document.hidden && store.config.quotes_enabled && store.config.visual_mode === "mascot") {
+      triggerMascotQuote("idle");
+    }
+    scheduleAmbientQuote();
+  }, delay);
+}
+
+async function toggleQuotes(): Promise<void> {
+  store.config.quotes_enabled = !store.config.quotes_enabled;
+  const btn = document.getElementById("btn-quotes");
+  if (btn) btn.setAttribute("aria-pressed", String(store.config.quotes_enabled));
+  if (!store.config.quotes_enabled) {
+    hideQuote();
+  } else if (store.config.visual_mode === "mascot") {
+    triggerMascotQuote("click", true);
+  }
+  await persistConfig();
 }
 
 async function persistConfig(): Promise<void> {
@@ -182,6 +234,7 @@ async function setMascotVariant(variant: MascotVariant): Promise<void> {
   store.config.mascot_variant = variant;
   store.config.visual_mode = "mascot";
   syncVisualUI();
+  triggerMascotQuote("click");
   await persistConfig();
 }
 
@@ -253,6 +306,7 @@ function mountShell(): void {
           <span class="brand-host" id="brand-host">linux</span>
         </div>
         <div class="win-controls">
+          <button id="btn-quotes" class="icon-btn" type="button" title="Toggle mascot quotes" aria-label="Toggle mascot quotes" aria-pressed="${store.config.quotes_enabled}">${icons.chat}</button>
           <button id="btn-float" class="icon-btn" type="button" title="Floating companion (Ctrl+Shift+F)" aria-label="Floating companion mode" aria-pressed="${store.config.floating_mode}">${icons.float}</button>
           <button id="btn-pin" class="icon-btn" type="button" title="Always on top" aria-label="Always on top" aria-pressed="${store.config.always_on_top}">${icons.pin}</button>
           <button id="btn-compact" class="icon-btn" type="button" title="Compact mode" aria-label="Compact mode">${store.config.compact_mode ? icons.expand : icons.minimize}</button>
@@ -267,6 +321,7 @@ function mountShell(): void {
           <img id="mascot-img" class="mascot-img" src="/assets/aegis-mascot.png" alt="Aegis Sentinel Mascot" draggable="false" />
           <canvas id="mascot-canvas" class="mascot-canvas"></canvas>
         </div>
+        <div id="speech-bubble" class="speech-bubble" role="status" aria-live="polite" title="Click to dismiss"></div>
         <div class="stage-hud-overlay">
           <div class="stage-top-row">
             <span class="hud-pill" id="pill-status">STATE <strong>NOMINAL</strong></span>
@@ -311,6 +366,8 @@ function mountShell(): void {
     if (e.button === 0) void winApi.startDrag();
   });
 
+  document.getElementById("btn-quotes")?.addEventListener("click", () => void toggleQuotes());
+  document.getElementById("speech-bubble")?.addEventListener("click", () => hideQuote());
   document.getElementById("btn-float")?.addEventListener("click", () => void toggleFloating());
   document.getElementById("btn-float-exit")?.addEventListener("click", () => void toggleFloating());
   document.getElementById("btn-pin")?.addEventListener("click", () => void togglePin());
@@ -390,12 +447,16 @@ function mountShell(): void {
   });
   stage?.addEventListener("click", (e) => {
     if ((e.target as HTMLElement).closest("button")) return;
+    if ((e.target as HTMLElement).closest("#speech-bubble")) return;
     if (dragged) {
       dragged = false;
       return;
     }
     renderer?.triggerPulse(0.9);
     mascotRenderer?.triggerPulse(0.9);
+    if (store.config.visual_mode === "mascot") {
+      triggerMascotQuote("click");
+    }
   });
 
   // Keyboard shortcuts: Ctrl+K -> Palette, Ctrl+Shift+F -> Floating mode, Escape -> close modal
@@ -468,6 +529,13 @@ function updateStageHud(): void {
     status: t.status_level,
   });
   mascotRenderer?.setMetrics(t.cpu_total, t.status_level);
+
+  if (t.status_level !== lastStatusLevel) {
+    if (t.status_level === "critical" && store.config.visual_mode === "mascot") {
+      triggerMascotQuote("idle");
+    }
+    lastStatusLevel = t.status_level;
+  }
 }
 
 function renderPanel(): void {
@@ -840,6 +908,21 @@ function renderPalettePanel(container: HTMLElement): void {
   const runCmd = async (cmd: string) => {
     const trimmed = cmd.trim();
     if (!trimmed) return;
+    if (trimmed === "/quotes on" || trimmed === "/quotes off") {
+      store.config.quotes_enabled = trimmed.endsWith("on");
+      const btn = document.getElementById("btn-quotes");
+      if (btn) btn.setAttribute("aria-pressed", String(store.config.quotes_enabled));
+      if (!store.config.quotes_enabled) hideQuote();
+      await persistConfig();
+      store.paletteOut = {
+        ok: true,
+        title: "Mascot quotes",
+        body: store.config.quotes_enabled ? "Enabled random character quotes" : "Disabled character quotes",
+        elapsed_ms: 1,
+      };
+      renderPanel();
+      return;
+    }
     if (trimmed === "/float") {
       await toggleFloating();
       store.paletteOut = {
@@ -1012,6 +1095,7 @@ async function bootstrap(): Promise<void> {
 
   mountShell();
   renderPanel();
+  scheduleAmbientQuote();
 
   if (isTauriRuntime()) {
     await pollTelemetry();
