@@ -2,6 +2,8 @@ import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWindow, LogicalSize } from "@tauri-apps/api/window";
 import type {
   AppConfig,
+  AudioStatus,
+  CustomQuotePack,
   DockerListResult,
   PaletteOutput,
   SystemdUnitStatus,
@@ -36,6 +38,10 @@ export const api = {
     invoke<PaletteOutput>("run_palette_command", { input }),
   notifyDesktop: (title: string, body: string, urgency: "low" | "normal" | "critical" = "normal") =>
     invoke<void>("notify_desktop", { title, body, urgency }),
+  getAudioStatus: () => invoke<AudioStatus>("get_audio_status"),
+  setAudioVolume: (pct: number) => invoke<AudioStatus>("set_audio_volume", { pct }),
+  toggleAudioMute: () => invoke<AudioStatus>("toggle_audio_mute"),
+  getCustomPacks: () => invoke<CustomQuotePack[]>("get_custom_packs"),
 };
 
 export const winApi = {

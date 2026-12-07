@@ -1,15 +1,20 @@
+mod audio;
 mod config;
 mod devops;
+mod packs;
 mod palette;
 mod telemetry;
 
+use audio::AudioStatus;
 use config::{AppConfig, WatchdogTarget};
 use devops::{DockerListResult, SystemdUnitStatus, WatchdogResult};
+use packs::CustomQuotePack;
 use palette::PaletteOutput;
 use std::sync::Mutex;
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{Manager, State};
+use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 use telemetry::{TelemetryCollector, TelemetrySnapshot};
 
 struct AppState {
@@ -85,6 +90,26 @@ async fn notify_desktop(title: String, body: String, urgency: Option<String>) ->
     devops::send_desktop_notification(&title, &body, urgency.as_deref().unwrap_or("normal")).await
 }
 
+#[tauri::command]
+async fn get_audio_status() -> AudioStatus {
+    audio::get_audio_status().await
+}
+
+#[tauri::command]
+async fn set_audio_volume(pct: u32) -> Result<AudioStatus, String> {
+    audio::set_audio_volume(pct).await
+}
+
+#[tauri::command]
+async fn toggle_audio_mute() -> Result<AudioStatus, String> {
+    audio::toggle_audio_mute().await
+}
+
+#[tauri::command]
+fn get_custom_packs() -> Vec<CustomQuotePack> {
+    packs::load_custom_packs()
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let initial_cfg = config::load_config();
@@ -94,8 +119,26 @@ pub fn run() {
     };
 
     tauri::Builder::default()
+        .plugin(
+            tauri_plugin_global_shortcut::Builder::new()
+                .with_handler(|app, _shortcut, event| {
+                    if event.state() == ShortcutState::Pressed {
+                        if let Some(win) = app.get_webview_window("main") {
+                            if win.is_visible().unwrap_or(false) {
+                                let _ = win.hide();
+                            } else {
+                                let _ = win.show();
+                                let _ = win.set_focus();
+                            }
+                        }
+                    }
+                })
+                .build(),
+        )
         .manage(app_state)
         .setup(|app| {
+            // Register system-wide summon shortcut (best-effort on Wayland)
+            let _ = app.global_shortcut().register("Alt+Shift+A");
             let show_item = MenuItem::with_id(app, "toggle", "Show / Hide Aegis", true, None::<&str>)?;
             let quit_item = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
             let menu = Menu::with_items(app, &[&show_item, &quit_item])?;
@@ -156,7 +199,11 @@ pub fn run() {
             get_systemd_logs,
             check_watchdog,
             run_palette_command,
-            notify_desktop
+            notify_desktop,
+            get_audio_status,
+            set_audio_volume,
+            toggle_audio_mute,
+            get_custom_packs
         ])
         .run(tauri::generate_context!())
         .expect("error while running Aegis Companion");

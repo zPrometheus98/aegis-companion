@@ -1,11 +1,12 @@
 import "./styles/main.css";
 import { api, isTauriRuntime, winApi } from "./api";
 import { icons } from "./icons";
-import { pickMascotQuote } from "./quotes";
+import { pickMascotQuote, registerCustomPacks } from "./quotes";
 import { CompanionRenderer } from "./renderer/coreRenderer";
 import { MascotCanvasRenderer } from "./renderer/mascotRenderer";
 import type {
   AppConfig,
+  AudioStatus,
   CoreVariant,
   DockerListResult,
   MascotVariant,
@@ -48,6 +49,7 @@ type DevOpsSubTab = "docker" | "systemd" | "watchdog";
 interface AppStore {
   config: AppConfig;
   telemetry: TelemetrySnapshot | null;
+  audio: AudioStatus | null;
   docker: DockerListResult | null;
   systemd: SystemdUnitStatus[];
   watchdog: WatchdogResult[];
@@ -85,6 +87,7 @@ const DEFAULT_CONFIG: AppConfig = {
 const store: AppStore = {
   config: structuredClone(DEFAULT_CONFIG),
   telemetry: null,
+  audio: null,
   docker: null,
   systemd: [],
   watchdog: [],
@@ -632,11 +635,42 @@ function renderTelemetryPanel(container: HTMLElement): void {
       </div>
     </div>
 
+    ${
+      store.audio?.available
+        ? `
+      <div class="audio-bar">
+        <button id="btn-audio-mute" class="icon-btn" type="button" aria-label="Toggle mute" title="Mute / Unmute">${store.audio.muted ? icons.volumeOff : icons.volume}</button>
+        <input id="audio-slider" class="audio-slider" type="range" min="0" max="150" value="${store.audio.volume_pct}" aria-label="System audio volume" />
+        <span class="item-sub">${store.audio.muted ? "MUTE" : `${store.audio.volume_pct}%`}</span>
+      </div>`
+        : ""
+    }
+
     <div>
       <div class="section-head"><span class="section-title">Top Processes</span></div>
       <div class="list">${procsHtml}</div>
     </div>
   `;
+
+  document.getElementById("btn-audio-mute")?.addEventListener("click", async () => {
+    try {
+      store.audio = await api.toggleAudioMute();
+      renderer?.triggerPulse(0.6);
+      renderPanel();
+    } catch (e) {
+      showToast(String(e));
+    }
+  });
+  document.getElementById("audio-slider")?.addEventListener("change", async (e) => {
+    const val = Number((e.target as HTMLInputElement).value);
+    try {
+      store.audio = await api.setAudioVolume(val);
+      renderer?.triggerPulse(0.5);
+      renderPanel();
+    } catch (err) {
+      showToast(String(err));
+    }
+  });
 }
 
 function renderDevOpsPanel(container: HTMLElement): void {
@@ -1098,9 +1132,27 @@ async function bootstrap(): Promise<void> {
   scheduleAmbientQuote();
 
   if (isTauriRuntime()) {
+    try {
+      const packs = await api.getCustomPacks();
+      if (packs.length > 0) registerCustomPacks(packs);
+    } catch (e) {
+      console.error("Custom packs load failed:", e);
+    }
+    try {
+      store.audio = await api.getAudioStatus();
+    } catch (e) {
+      console.error("Audio status failed:", e);
+    }
     await pollTelemetry();
     void refreshDevOps();
     window.setInterval(() => void pollTelemetry(), 1500);
+    window.setInterval(async () => {
+      try {
+        store.audio = await api.getAudioStatus();
+      } catch {
+        // ignore transient pactl errors
+      }
+    }, 6000);
     window.setInterval(() => void refreshDevOps(), 15000);
   }
 }

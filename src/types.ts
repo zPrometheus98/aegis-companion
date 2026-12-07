@@ -126,3 +126,17 @@ export interface PaletteOutput {
   body: string;
   elapsed_ms: number;
 }
+
+export interface AudioStatus {
+  available: boolean;
+  volume_pct: number;
+  muted: boolean;
+}
+
+export interface CustomQuotePack {
+  name: string;
+  mascot: string;
+  idle: string[];
+  click: string[];
+  alert: string[];
+}

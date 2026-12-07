@@ -1,4 +1,4 @@
-import type { MascotVariant, StatusLevel } from "./types";
+import type { CustomQuotePack, MascotVariant, StatusLevel } from "./types";
 
 interface QuotePool {
   idle: string[];
@@ -213,6 +213,17 @@ const MASCOT_QUOTES: Record<MascotVariant, QuotePool> = {
 };
 
 const lastQuoteByMascot = new Map<MascotVariant, string>();
+
+export function registerCustomPacks(packs: CustomQuotePack[]): void {
+  for (const pack of packs) {
+    const key = pack.mascot.toLowerCase() as MascotVariant;
+    const pool = MASCOT_QUOTES[key];
+    if (!pool) continue;
+    if (pack.idle.length) pool.idle.push(...pack.idle);
+    if (pack.click.length) pool.click.push(...pack.click);
+    if (pack.alert.length) pool.alert.push(...pack.alert);
+  }
+}
 
 export function pickMascotQuote(
   variant: MascotVariant,

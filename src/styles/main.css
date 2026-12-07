@@ -488,6 +488,22 @@ body {
   color: #fecdd3;
 }
 
+.audio-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--rad-md);
+  background: var(--surface-panel);
+  border: 1px solid var(--border-subtle);
+}
+
+.audio-slider {
+  flex: 1;
+  accent-color: var(--action-primary);
+  cursor: pointer;
+}
+
 /* Compact hides deck */
 .shell.compact .deck {
   display: none;
