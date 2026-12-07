@@ -19,9 +19,14 @@ pub fn set_autostart_enabled(enabled: bool) -> Result<bool, String> {
             std::fs::create_dir_all(parent)
                 .map_err(|e| format!("Failed to create autostart dir: {e}"))?;
         }
-        let exe = std::env::current_exe()
+        let exe = std::env::var("APPIMAGE")
             .ok()
-            .and_then(|p| p.to_str().map(|s| s.to_string()))
+            .filter(|s| !s.is_empty())
+            .or_else(|| {
+                std::env::current_exe()
+                    .ok()
+                    .and_then(|p| p.to_str().map(|s| s.to_string()))
+            })
             .unwrap_or_else(|| "aegis-companion".to_string());
         let content = format!(
             "[Desktop Entry]\nType=Application\nName=Aegis Companion\nComment=Lightweight desktop HUD & DevOps companion\nExec={exe}\nTerminal=false\nX-GNOME-Autostart-enabled=true\n"
@@ -161,24 +166,106 @@ pub struct UpdateCheckResult {
     pub latest_version: Option<String>,
     pub update_available: bool,
     pub release_url: String,
+    pub asset_name: Option<String>,
+    pub asset_url: Option<String>,
+    pub asset_size_bytes: Option<u64>,
+    pub can_self_update: bool,
+    pub release_notes: Option<String>,
     pub message: String,
+}
+
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct UpdateInstallResult {
+    pub ok: bool,
+    pub restarting: bool,
+    pub saved_path: Option<String>,
+    pub message: String,
+}
+
+fn parse_semver(v: &str) -> Option<(u64, u64, u64)> {
+    let clean = v.trim().trim_start_matches('v');
+    let base = clean.split('-').next()?;
+    let mut parts = base.split('.');
+    let major = parts.next()?.parse::<u64>().ok()?;
+    let minor = parts.next().unwrap_or("0").parse::<u64>().ok()?;
+    let patch = parts.next().unwrap_or("0").parse::<u64>().ok()?;
+    Some((major, minor, patch))
+}
+
+pub fn is_newer_version(latest: &str, current: &str) -> bool {
+    match (parse_semver(latest), parse_semver(current)) {
+        (Some(l), Some(c)) => l > c,
+        _ => !latest.is_empty() && latest != current,
+    }
+}
+
+fn pick_platform_asset(
+    assets: &[serde_json::Value],
+    is_windows: bool,
+    is_appimage: bool,
+) -> Option<(String, String, Option<u64>, bool)> {
+    let entries: Vec<(String, String, Option<u64>)> = assets
+        .iter()
+        .filter_map(|a| {
+            let name = a.get("name")?.as_str()?.to_string();
+            let url = a.get("browser_download_url")?.as_str()?.to_string();
+            let size = a.get("size").and_then(|s| s.as_u64());
+            Some((name, url, size))
+        })
+        .collect();
+
+    if is_windows {
+        if let Some((n, u, s)) = entries.iter().find(|(n, _, _)| {
+            let l = n.to_lowercase();
+            l.ends_with("-setup.exe") || l.ends_with(".msi")
+        }) {
+            return Some((n.clone(), u.clone(), *s, true));
+        }
+        if let Some((n, u, s)) = entries.iter().find(|(n, _, _)| n.to_lowercase().ends_with(".exe")) {
+            return Some((n.clone(), u.clone(), *s, true));
+        }
+        return None;
+    }
+
+    if is_appimage {
+        if let Some((n, u, s)) = entries.iter().find(|(n, _, _)| n.ends_with(".AppImage")) {
+            return Some((n.clone(), u.clone(), *s, true));
+        }
+    }
+
+    if let Some((n, u, s)) = entries.iter().find(|(n, _, _)| n.ends_with(".AppImage")) {
+        return Some((n.clone(), u.clone(), *s, false));
+    }
+    if let Some((n, u, s)) = entries.iter().find(|(n, _, _)| n.ends_with(".deb")) {
+        return Some((n.clone(), u.clone(), *s, false));
+    }
+    None
+}
+
+fn empty_update_result(current: String, repo_url: String, message: String) -> UpdateCheckResult {
+    UpdateCheckResult {
+        current_version: current,
+        latest_version: None,
+        update_available: false,
+        release_url: repo_url,
+        asset_name: None,
+        asset_url: None,
+        asset_size_bytes: None,
+        can_self_update: false,
+        release_notes: None,
+        message,
+    }
 }
 
 pub async fn check_github_updates() -> UpdateCheckResult {
     let current = env!("CARGO_PKG_VERSION").to_string();
     let repo_url = "https://github.com/zPrometheus98/aegis-companion/releases".to_string();
     let Ok(client) = reqwest::Client::builder()
-        .timeout(Duration::from_secs(6))
+        .timeout(Duration::from_secs(8))
         .user_agent("AegisCompanion")
         .build()
     else {
-        return UpdateCheckResult {
-            current_version: current,
-            latest_version: None,
-            update_available: false,
-            release_url: repo_url,
-            message: "HTTP client init failed".to_string(),
-        };
+        return empty_update_result(current, repo_url, "HTTP client init failed".to_string());
     };
 
     match client
@@ -200,12 +287,37 @@ pub async fn check_github_updates() -> UpdateCheckResult {
                         .and_then(|v| v.as_str())
                         .map(|s| s.to_string())
                         .unwrap_or(repo_url);
-                    let update_available = !tag.is_empty() && tag != current;
+                    let notes = val
+                        .get("body")
+                        .and_then(|v| v.as_str())
+                        .map(|s| s.trim())
+                        .filter(|s| !s.is_empty())
+                        .map(|s| s.chars().take(320).collect::<String>());
+                    let assets = val
+                        .get("assets")
+                        .and_then(|v| v.as_array())
+                        .map(|v| v.as_slice())
+                        .unwrap_or(&[]);
+                    let is_windows = cfg!(target_os = "windows");
+                    let is_appimage = std::env::var("APPIMAGE")
+                        .map(|s| !s.is_empty())
+                        .unwrap_or(false);
+                    let picked = pick_platform_asset(assets, is_windows, is_appimage);
+                    let (asset_name, asset_url, asset_size_bytes, can_self_update) = match picked {
+                        Some((n, u, s, su)) => (Some(n), Some(u), s, su),
+                        None => (None, None, None, false),
+                    };
+                    let update_available = is_newer_version(&tag, &current);
                     return UpdateCheckResult {
                         current_version: current.clone(),
-                        latest_version: Some(tag.clone()),
+                        latest_version: if tag.is_empty() { None } else { Some(tag.clone()) },
                         update_available,
                         release_url: html_url,
+                        asset_name,
+                        asset_url,
+                        asset_size_bytes,
+                        can_self_update: update_available && can_self_update,
+                        release_notes: notes,
                         message: if update_available {
                             format!("New release v{tag} available")
                         } else {
@@ -214,34 +326,227 @@ pub async fn check_github_updates() -> UpdateCheckResult {
                     };
                 }
             }
-            UpdateCheckResult {
-                current_version: current,
-                latest_version: None,
-                update_available: false,
-                release_url: repo_url,
-                message: "Could not parse GitHub release metadata".to_string(),
+            empty_update_result(
+                current,
+                repo_url,
+                "Could not parse GitHub release metadata".to_string(),
+            )
+        }
+        Ok(resp) if resp.status().as_u16() == 404 => empty_update_result(
+            current.clone(),
+            repo_url,
+            format!("Running v{current} (no tagged release published yet)"),
+        ),
+        Ok(resp) => empty_update_result(
+            current,
+            repo_url,
+            format!("GitHub API HTTP {}", resp.status()),
+        ),
+        Err(e) => empty_update_result(current, repo_url, format!("Offline or unreachable: {e}")),
+    }
+}
+
+pub async fn install_github_update(
+    download_url: &str,
+    asset_name: &str,
+) -> Result<UpdateInstallResult, String> {
+    const ALLOWED_PREFIX: &str =
+        "https://github.com/zPrometheus98/aegis-companion/releases/download/";
+    if !download_url.starts_with(ALLOWED_PREFIX) {
+        return Err("Refusing to download update from untrusted URL".to_string());
+    }
+    let safe_name = std::path::Path::new(asset_name)
+        .file_name()
+        .and_then(|n| n.to_str())
+        .filter(|n| !n.is_empty())
+        .ok_or_else(|| "Invalid asset filename".to_string())?;
+
+    let client = reqwest::Client::builder()
+        .timeout(Duration::from_secs(180))
+        .user_agent("AegisCompanion")
+        .build()
+        .map_err(|e| format!("HTTP client error: {e}"))?;
+
+    let resp = client
+        .get(download_url)
+        .send()
+        .await
+        .map_err(|e| format!("Download failed: {e}"))?;
+    if !resp.status().is_success() {
+        return Err(format!("Download HTTP {}", resp.status()));
+    }
+    let bytes = resp
+        .bytes()
+        .await
+        .map_err(|e| format!("Failed reading update payload: {e}"))?;
+    if bytes.len() < 1024 * 256 {
+        return Err("Downloaded update file is unexpectedly small".to_string());
+    }
+
+    #[cfg(not(target_os = "windows"))]
+    {
+        use std::os::unix::fs::PermissionsExt;
+
+        if let Ok(appimage_path) = std::env::var("APPIMAGE") {
+            if !appimage_path.is_empty() && safe_name.ends_with(".AppImage") {
+                if bytes.len() < 4 || &bytes[0..4] != b"\x7fELF" {
+                    return Err("Downloaded AppImage failed ELF header check".to_string());
+                }
+                let target = std::path::PathBuf::from(&appimage_path);
+                let tmp = target.with_extension("AppImage.update.tmp");
+                std::fs::write(&tmp, &bytes)
+                    .map_err(|e| format!("Failed writing update file: {e}"))?;
+                std::fs::set_permissions(&tmp, std::fs::Permissions::from_mode(0o755))
+                    .map_err(|e| format!("Failed setting executable bit: {e}"))?;
+                std::fs::rename(&tmp, &target)
+                    .map_err(|e| format!("Failed replacing AppImage: {e}"))?;
+                std::process::Command::new(&target)
+                    .stdin(std::process::Stdio::null())
+                    .stdout(std::process::Stdio::null())
+                    .stderr(std::process::Stdio::null())
+                    .spawn()
+                    .map_err(|e| format!("Updated AppImage, but relaunch failed: {e}"))?;
+                return Ok(UpdateInstallResult {
+                    ok: true,
+                    restarting: true,
+                    saved_path: Some(appimage_path),
+                    message: "AppImage updated! Relaunching...".to_string(),
+                });
             }
         }
-        Ok(resp) if resp.status().as_u16() == 404 => UpdateCheckResult {
-            current_version: current.clone(),
-            latest_version: None,
-            update_available: false,
-            release_url: repo_url,
-            message: format!("Running v{current} (no tagged release published yet)"),
-        },
-        Ok(resp) => UpdateCheckResult {
-            current_version: current,
-            latest_version: None,
-            update_available: false,
-            release_url: repo_url,
-            message: format!("GitHub API HTTP {}", resp.status()),
-        },
-        Err(e) => UpdateCheckResult {
-            current_version: current,
-            latest_version: None,
-            update_available: false,
-            release_url: repo_url,
-            message: format!("Offline or unreachable: {e}"),
-        },
+
+        let dl_dir = dirs::download_dir().unwrap_or_else(std::env::temp_dir);
+        let dest = dl_dir.join(safe_name);
+        std::fs::write(&dest, &bytes)
+            .map_err(|e| format!("Failed saving update to {}: {e}", dest.display()))?;
+        if safe_name.ends_with(".AppImage") {
+            let _ = std::fs::set_permissions(&dest, std::fs::Permissions::from_mode(0o755));
+        }
+        let path_str = dest.to_string_lossy().to_string();
+        return Ok(UpdateInstallResult {
+            ok: true,
+            restarting: false,
+            saved_path: Some(path_str.clone()),
+            message: format!("Downloaded update to {path_str}"),
+        });
+    }
+
+    #[cfg(target_os = "windows")]
+    {
+        let lower = safe_name.to_lowercase();
+        let dest = std::env::temp_dir().join(safe_name);
+        std::fs::write(&dest, &bytes)
+            .map_err(|e| format!("Failed saving installer: {e}"))?;
+
+        if lower.ends_with(".msi") {
+            crate::cmd_util::std_cmd("msiexec")
+                .args(["/i", &dest.to_string_lossy()])
+                .spawn()
+                .map_err(|e| format!("Failed launching MSI installer: {e}"))?;
+        } else if lower.ends_with(".exe") {
+            if bytes.len() < 2 || &bytes[0..2] != b"MZ" {
+                return Err("Downloaded Windows installer failed PE header check".to_string());
+            }
+            std::process::Command::new(&dest)
+                .spawn()
+                .map_err(|e| format!("Failed launching installer: {e}"))?;
+        } else {
+            return Err("Unsupported Windows update artifact format".to_string());
+        }
+
+        let path_str = dest.to_string_lossy().to_string();
+        return Ok(UpdateInstallResult {
+            ok: true,
+            restarting: true,
+            saved_path: Some(path_str),
+            message: "Installer launched — closing Aegis Companion to apply update...".to_string(),
+        });
+    }
+}
+
+pub fn open_external_url(url: &str) -> Result<(), String> {
+    if !(url.starts_with("https://") || url.starts_with("http://")) {
+        return Err("Only http/https URLs are allowed".to_string());
+    }
+    #[cfg(target_os = "windows")]
+    {
+        crate::cmd_util::std_cmd("cmd")
+            .args(["/C", "start", "", url])
+            .spawn()
+            .map_err(|e| format!("Failed opening URL: {e}"))?;
+        Ok(())
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        std::process::Command::new("xdg-open")
+            .arg(url)
+            .stdin(std::process::Stdio::null())
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .spawn()
+            .map_err(|e| format!("Failed opening URL: {e}"))?;
+        Ok(())
+    }
+}
+
+pub fn open_config_folder() -> Result<String, String> {
+    let dir = crate::config::config_path()
+        .parent()
+        .map(|p| p.to_path_buf())
+        .unwrap_or_else(|| std::path::PathBuf::from("."));
+    std::fs::create_dir_all(&dir).map_err(|e| format!("Failed creating config dir: {e}"))?;
+    let path_str = dir.to_string_lossy().to_string();
+    #[cfg(target_os = "windows")]
+    {
+        crate::cmd_util::std_cmd("explorer")
+            .arg(&path_str)
+            .spawn()
+            .map_err(|e| format!("Failed opening folder: {e}"))?;
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        std::process::Command::new("xdg-open")
+            .arg(&path_str)
+            .stdin(std::process::Stdio::null())
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .spawn()
+            .map_err(|e| format!("Failed opening folder: {e}"))?;
+    }
+    Ok(path_str)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_is_newer_version() {
+        assert!(is_newer_version("0.2.1", "0.2.0"));
+        assert!(is_newer_version("v1.0.0", "0.9.9"));
+        assert!(!is_newer_version("0.2.0", "0.2.0"));
+        assert!(!is_newer_version("0.1.9", "0.2.0"));
+    }
+
+    #[test]
+    fn test_pick_platform_asset() {
+        let assets = vec![
+            serde_json::json!({
+                "name": "Aegis Companion_0.2.1_amd64.AppImage",
+                "browser_download_url": "https://example.com/a.AppImage",
+                "size": 80_000_000u64
+            }),
+            serde_json::json!({
+                "name": "Aegis Companion_0.2.1_x64-setup.exe",
+                "browser_download_url": "https://example.com/a-setup.exe",
+                "size": 12_000_000u64
+            }),
+        ];
+        let win = pick_platform_asset(&assets, true, false).unwrap();
+        assert!(win.0.ends_with("-setup.exe") && win.3);
+        let lin_ai = pick_platform_asset(&assets, false, true).unwrap();
+        assert!(lin_ai.0.ends_with(".AppImage") && lin_ai.3);
+        let lin_bin = pick_platform_asset(&assets, false, false).unwrap();
+        assert!(lin_bin.0.ends_with(".AppImage") && !lin_bin.3);
     }
 }

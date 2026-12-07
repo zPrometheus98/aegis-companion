@@ -234,6 +234,46 @@ async fn check_for_updates() -> system::UpdateCheckResult {
     system::check_github_updates().await
 }
 
+#[tauri::command]
+async fn install_update(
+    app: tauri::AppHandle,
+    download_url: String,
+    asset_name: String,
+) -> Result<system::UpdateInstallResult, String> {
+    let res = system::install_github_update(&download_url, &asset_name).await?;
+    if res.restarting {
+        let handle = app.clone();
+        tauri::async_runtime::spawn(async move {
+            tokio::time::sleep(std::time::Duration::from_millis(350)).await;
+            handle.exit(0);
+        });
+    }
+    Ok(res)
+}
+
+#[tauri::command]
+fn open_external_url(url: String) -> Result<(), String> {
+    system::open_external_url(&url)
+}
+
+#[tauri::command]
+fn open_config_dir() -> Result<String, String> {
+    system::open_config_folder()
+}
+
+#[tauri::command]
+fn reset_config(state: State<AppState>) -> Result<AppConfig, String> {
+    let mut def = AppConfig::default();
+    // Preserve existing stored secrets unless user explicitly clears them
+    let existing = state.config.lock().unwrap().clone();
+    def.monitoring_token = existing.monitoring_token;
+    def.llm_api_key = existing.llm_api_key;
+    config::save_config(&def)?;
+    let mut cfg = state.config.lock().unwrap();
+    *cfg = def.clone();
+    Ok(def)
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let initial_cfg = config::load_config();
@@ -351,7 +391,11 @@ pub fn run() {
             snap_window_corner,
             set_click_through,
             ask_local_llm,
-            check_for_updates
+            check_for_updates,
+            install_update,
+            open_external_url,
+            open_config_dir,
+            reset_config
         ])
         .run(tauri::generate_context!())
         .expect("error while running Aegis Companion");

@@ -96,6 +96,8 @@ export interface AppConfig {
   llm_endpoint: string;
   llm_model: string;
   llm_api_key: string;
+  auto_check_updates: boolean;
+  window_opacity: number;
 }
 
 export interface DockerContainer {
@@ -190,5 +192,17 @@ export interface UpdateCheckResult {
   latest_version: string | null;
   update_available: boolean;
   release_url: string;
+  asset_name: string | null;
+  asset_url: string | null;
+  asset_size_bytes: number | null;
+  can_self_update: boolean;
+  release_notes: string | null;
+  message: string;
+}
+
+export interface UpdateInstallResult {
+  ok: boolean;
+  restarting: boolean;
+  saved_path: string | null;
   message: string;
 }

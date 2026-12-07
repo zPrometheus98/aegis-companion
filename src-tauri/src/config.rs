@@ -50,6 +50,14 @@ fn default_llm_model() -> String {
     "llama3.2".to_string()
 }
 
+fn default_auto_check_updates() -> bool {
+    true
+}
+
+fn default_window_opacity() -> f32 {
+    1.0
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AppConfig {
     pub visual_mode: String, // "core" | "mascot"
@@ -90,6 +98,10 @@ pub struct AppConfig {
     pub llm_model: String,
     #[serde(default, skip_serializing)]
     pub llm_api_key: String,
+    #[serde(default = "default_auto_check_updates")]
+    pub auto_check_updates: bool,
+    #[serde(default = "default_window_opacity")]
+    pub window_opacity: f32,
 }
 
 impl Default for AppConfig {
@@ -193,6 +205,8 @@ impl Default for AppConfig {
             llm_endpoint: default_llm_endpoint(),
             llm_model: default_llm_model(),
             llm_api_key: String::new(),
+            auto_check_updates: default_auto_check_updates(),
+            window_opacity: default_window_opacity(),
         }
     }
 }

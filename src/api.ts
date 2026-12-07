@@ -12,6 +12,7 @@ import type {
   SystemdUnitStatus,
   TelemetrySnapshot,
   UpdateCheckResult,
+  UpdateInstallResult,
   WatchdogResult,
   WatchdogTarget,
 } from "./types";
@@ -62,6 +63,11 @@ export const api = {
   setClickThrough: (enabled: boolean) => invoke<boolean>("set_click_through", { enabled }),
   askLocalLlm: (prompt: string) => invoke<string>("ask_local_llm", { prompt }),
   checkForUpdates: () => invoke<UpdateCheckResult>("check_for_updates"),
+  installUpdate: (downloadUrl: string, assetName: string) =>
+    invoke<UpdateInstallResult>("install_update", { downloadUrl, assetName }),
+  openExternalUrl: (url: string) => invoke<void>("open_external_url", { url }),
+  openConfigDir: () => invoke<string>("open_config_dir"),
+  resetConfig: () => invoke<AppConfig>("reset_config"),
 };
 
 export const winApi = {

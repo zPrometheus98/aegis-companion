@@ -18,6 +18,7 @@ import type {
   SystemdUnitStatus,
   TelemetrySnapshot,
   ThemeId,
+  UpdateCheckResult,
   VisualMode,
   WatchdogResult,
 } from "./types";
@@ -77,6 +78,10 @@ interface AppStore {
   logModal: { title: string; content: string } | null;
   toast: string | null;
   lastWatchdogState: Map<string, boolean>;
+  updateInfo: UpdateCheckResult | null;
+  updateDismissed: boolean;
+  updateChecking: boolean;
+  updateInstalling: boolean;
 }
 
 const DEFAULT_CONFIG: AppConfig = {
@@ -110,6 +115,8 @@ const DEFAULT_CONFIG: AppConfig = {
   llm_endpoint: "http://127.0.0.1:11434/v1/chat/completions",
   llm_model: "llama3.2",
   llm_api_key: "",
+  auto_check_updates: true,
+  window_opacity: 1.0,
 };
 
 const store: AppStore = {
@@ -131,6 +138,10 @@ const store: AppStore = {
   logModal: null,
   toast: null,
   lastWatchdogState: new Map(),
+  updateInfo: null,
+  updateDismissed: false,
+  updateChecking: false,
+  updateInstalling: false,
 };
 
 let renderer: CompanionRenderer | null = null;
@@ -397,6 +408,8 @@ function applyWindowClasses(): void {
   shell.classList.toggle("floating", store.config.floating_mode);
   shell.classList.toggle("compact", !store.config.floating_mode && store.config.compact_mode);
   shell.classList.toggle("night", store.config.night_mode);
+  const opacity = Math.max(0.55, Math.min(1, store.config.window_opacity ?? 1));
+  shell.style.opacity = String(opacity);
 
   const btnCompact = document.getElementById("btn-compact");
   if (btnCompact) {
@@ -505,6 +518,7 @@ function mountShell(): void {
       </section>
 
       <main class="deck">
+        <div id="update-banner-slot"></div>
         <nav class="tabs" role="tablist" aria-label="Companion sections">
           <button class="tab-btn" role="tab" type="button" data-tab="telemetry" aria-selected="true">${icons.cpu}<span>System</span></button>
           <button class="tab-btn" role="tab" type="button" data-tab="devops" aria-selected="false">${icons.server}<span>DevOps</span></button>
@@ -722,16 +736,208 @@ function renderPanel(): void {
   }
 }
 
+function fmtBytesMb(bytes: number | null): string {
+  if (!bytes) return "";
+  return ` (${(bytes / (1024 * 1024)).toFixed(1)} MB)`;
+}
+
+function renderUpdateBanner(): void {
+  const slot = document.getElementById("update-banner-slot");
+  if (!slot) return;
+  const u = store.updateInfo;
+  if (!u || !u.update_available || store.updateDismissed) {
+    slot.innerHTML = "";
+    return;
+  }
+  const ver = esc(u.latest_version ?? "new");
+  const installLabel = store.updateInstalling
+    ? "Updating..."
+    : u.can_self_update
+      ? `Install v${ver}`
+      : `Download v${ver}`;
+  slot.innerHTML = `
+    <div class="update-banner" role="status">
+      <span>Update <strong>v${ver}</strong> available</span>
+      <div class="update-banner-actions">
+        ${u.asset_url && u.asset_name ? `<button id="btn-banner-install" class="btn primary" type="button" ${store.updateInstalling ? "disabled" : ""}>${installLabel}</button>` : ""}
+        <button id="btn-banner-release" class="btn" type="button">Notes</button>
+        <button id="btn-banner-dismiss" class="icon-btn" type="button" aria-label="Dismiss update banner">${icons.close}</button>
+      </div>
+    </div>
+  `;
+  document.getElementById("btn-banner-install")?.addEventListener("click", () => {
+    void runUpdateInstall();
+  });
+  document.getElementById("btn-banner-release")?.addEventListener("click", () => {
+    void api.openExternalUrl(u.release_url).catch((e) => showToast(String(e)));
+  });
+  document.getElementById("btn-banner-dismiss")?.addEventListener("click", () => {
+    store.updateDismissed = true;
+    renderUpdateBanner();
+  });
+}
+
+async function runUpdateCheck(silent = false): Promise<void> {
+  if (store.updateChecking) return;
+  store.updateChecking = true;
+  if (!silent) showToast("Checking GitHub releases...");
+  if (store.activeTab === "settings") renderPanel();
+  try {
+    const res = await api.checkForUpdates();
+    store.updateInfo = res;
+    if (res.update_available) {
+      store.updateDismissed = false;
+      renderUpdateBanner();
+      showToast(res.message);
+    } else if (!silent) {
+      showToast(res.message);
+    }
+  } catch (e) {
+    if (!silent) showToast(String(e));
+  } finally {
+    store.updateChecking = false;
+    if (store.activeTab === "settings") renderPanel();
+  }
+}
+
+async function runUpdateInstall(): Promise<void> {
+  const u = store.updateInfo;
+  if (!u || !u.asset_url || !u.asset_name || store.updateInstalling) return;
+  store.updateInstalling = true;
+  renderUpdateBanner();
+  if (store.activeTab === "settings") renderPanel();
+  showToast(`Downloading ${u.asset_name}...`);
+  try {
+    const res = await api.installUpdate(u.asset_url, u.asset_name);
+    showToast(res.message);
+  } catch (e) {
+    showToast(`Update failed: ${String(e)}`);
+  } finally {
+    store.updateInstalling = false;
+    renderUpdateBanner();
+    if (store.activeTab === "settings") renderPanel();
+  }
+}
+
 function renderSettingsPanel(container: HTMLElement): void {
   const themeBtns = THEMES.map(
     (t) =>
       `<button class="btn ${store.config.theme === t.id ? "active" : ""}" type="button" data-theme-id="${t.id}">${esc(t.label)}</button>`
   ).join("");
 
+  const isCore = store.config.visual_mode === "core";
+  const variantOpts = (isCore ? CORE_VARIANTS : MASCOT_VARIANTS)
+    .map((v) => {
+      const activeId = isCore ? store.config.core_variant : store.config.mascot_variant;
+      return `<option value="${v.id}" ${activeId === v.id ? "selected" : ""}>${esc(v.label)}</option>`;
+    })
+    .join("");
+
+  const opacityPct = Math.round(Math.max(0.55, Math.min(1, store.config.window_opacity ?? 1)) * 100);
+  const u = store.updateInfo;
+  const verDisplay = u?.current_version ? `v${esc(u.current_version)}` : "v0.2.0";
+  const updateStatusText = store.updateChecking
+    ? "Checking GitHub releases..."
+    : u
+      ? `${u.message}${u.asset_size_bytes ? fmtBytesMb(u.asset_size_bytes) : ""}`
+      : "Auto-check on startup enabled";
+
   container.innerHTML = `
+    <div class="settings-card">
+      <div class="section-title">General & Window</div>
+      <div class="settings-row">
+        <div>
+          <div class="item-title">Visual Mode</div>
+          <div class="item-sub">WebGL2 holographic core or 2D sentinel mascot</div>
+        </div>
+        <div class="btn-row">
+          <button id="btn-set-core" class="btn ${isCore ? "active" : ""}" type="button">Core</button>
+          <button id="btn-set-mascot" class="btn ${!isCore ? "active" : ""}" type="button">Mascot</button>
+        </div>
+      </div>
+      <div class="settings-row">
+        <div>
+          <div class="item-title">${isCore ? "Core Variant" : "Mascot Variant"}</div>
+          <div class="item-sub">Select active companion appearance</div>
+        </div>
+        <select id="sel-variant" class="settings-select" aria-label="Companion variant">${variantOpts}</select>
+      </div>
+      <div class="settings-row">
+        <div>
+          <div class="item-title">Always on Top</div>
+          <div class="item-sub">Keep companion pinned above other windows</div>
+        </div>
+        <button id="btn-set-pin" class="btn ${store.config.always_on_top ? "active" : ""}" type="button">${store.config.always_on_top ? "On" : "Off"}</button>
+      </div>
+      <div class="settings-row">
+        <div>
+          <div class="item-title">Window Layout</div>
+          <div class="item-sub">Switch between full HUD, compact, or floating pet</div>
+        </div>
+        <div class="btn-row">
+          <button id="btn-set-compact" class="btn ${!store.config.floating_mode && store.config.compact_mode ? "active" : ""}" type="button">Compact</button>
+          <button id="btn-set-float" class="btn ${store.config.floating_mode ? "active" : ""}" type="button">Float</button>
+        </div>
+      </div>
+      <div class="settings-row">
+        <div>
+          <div class="item-title">Window Opacity</div>
+          <div class="item-sub">HUD transparency (<span id="lbl-opacity">${opacityPct}%</span>)</div>
+        </div>
+        <div class="range-row">
+          <input id="rng-opacity" class="audio-slider" type="range" min="55" max="100" step="5" value="${opacityPct}" aria-label="Window opacity" />
+        </div>
+      </div>
+      <div class="settings-row">
+        <div>
+          <div class="item-title">Character Quotes</div>
+          <div class="item-sub">Ambient & click speech bubbles</div>
+        </div>
+        <button id="btn-set-quotes" class="btn ${store.config.quotes_enabled ? "active" : ""}" type="button">${store.config.quotes_enabled ? "On" : "Off"}</button>
+      </div>
+      <div class="settings-row">
+        <div>
+          <div class="item-title">System Autostart</div>
+          <div class="item-sub">KDE/XDG autostart (.desktop) / Windows HKCU Run</div>
+        </div>
+        <button id="btn-autostart" class="btn ${store.autostart ? "active" : ""}" type="button">${store.autostart ? "Enabled" : "Disabled"}</button>
+      </div>
+    </div>
+
     <div class="settings-card">
       <div class="section-title">Accent Theme</div>
       <div class="theme-grid">${themeBtns}</div>
+    </div>
+
+    <form id="form-thresholds" class="settings-card">
+      <div class="section-title">Alert Thresholds</div>
+      <div class="threshold-grid">
+        <label class="threshold-field">
+          <span>CPU Usage (%)</span>
+          <input id="inp-alert-cpu" class="input" type="number" min="40" max="100" step="1" value="${Math.round(store.config.alert_cpu_pct)}" />
+        </label>
+        <label class="threshold-field">
+          <span>CPU Temp (°C)</span>
+          <input id="inp-alert-temp" class="input" type="number" min="45" max="110" step="1" value="${Math.round(store.config.alert_cpu_temp_c)}" />
+        </label>
+      </div>
+      <button class="btn primary" type="submit">Save Thresholds</button>
+    </form>
+
+    <div class="settings-card">
+      <div class="settings-row">
+        <div>
+          <div class="item-title">Client Auto-Update (${verDisplay})</div>
+          <div class="item-sub">${esc(updateStatusText)}</div>
+        </div>
+        <button id="btn-auto-upd" class="btn ${store.config.auto_check_updates ? "active" : ""}" type="button">${store.config.auto_check_updates ? "Auto: On" : "Auto: Off"}</button>
+      </div>
+      ${u?.update_available && u.release_notes ? `<div class="update-notes">${esc(u.release_notes)}</div>` : ""}
+      <div class="btn-row">
+        <button id="btn-check-updates" class="btn" type="button" ${store.updateChecking ? "disabled" : ""}>${store.updateChecking ? "Checking..." : "Check Now"}</button>
+        ${u?.update_available && u.asset_url && u.asset_name ? `<button id="btn-install-update" class="btn primary" type="button" ${store.updateInstalling ? "disabled" : ""}>${store.updateInstalling ? "Updating..." : u.can_self_update ? `Install v${esc(u.latest_version ?? "")}` : `Download v${esc(u.latest_version ?? "")}`}</button>` : ""}
+        <button id="btn-open-release" class="btn" type="button">Releases</button>
+      </div>
     </div>
 
     <div class="settings-card">
@@ -765,16 +971,6 @@ function renderSettingsPanel(container: HTMLElement): void {
       </div>
     </div>
 
-    <div class="settings-card">
-      <div class="settings-row">
-        <div>
-          <div class="item-title">System Autostart</div>
-          <div class="item-sub">KDE autostart (.desktop) / Windows HKCU Run</div>
-        </div>
-        <button id="btn-autostart" class="btn ${store.autostart ? "active" : ""}" type="button">${store.autostart ? "Enabled" : "Disabled"}</button>
-      </div>
-    </div>
-
     <form id="form-llm-cfg" class="settings-card">
       <div class="settings-row">
         <div class="section-title">Optional Local LLM (Ollama / OpenAI)</div>
@@ -782,20 +978,105 @@ function renderSettingsPanel(container: HTMLElement): void {
       </div>
       <input id="llm-endpoint" class="input" type="text" value="${esc(store.config.llm_endpoint)}" placeholder="http://127.0.0.1:11434/v1/chat/completions" aria-label="LLM endpoint URL" />
       <input id="llm-model" class="input" type="text" value="${esc(store.config.llm_model)}" placeholder="llama3.2" aria-label="LLM model name" />
-      <input id="llm-key" class="input" type="password" value="${esc(store.config.llm_api_key)}" placeholder="Optional API key (stored locally only)" aria-label="Optional LLM API key" />
+      <input id="llm-key" class="input" type="password" value="${esc(store.config.llm_api_key)}" placeholder="Optional API key (stored in OS Keyring / DPAPI)" aria-label="Optional LLM API key" />
       <button class="btn primary" type="submit">Save LLM Settings</button>
     </form>
 
     <div class="settings-card">
-      <div class="settings-row">
-        <div>
-          <div class="item-title">Updates & Custom Packs</div>
-          <div class="item-sub">Secrets stored in OS Keyring / Windows DPAPI. Packs: ~/.config/aegis-companion/packs/</div>
-        </div>
-        <button id="btn-check-updates" class="btn" type="button">Check Updates</button>
+      <div class="section-title">Config & Maintenance</div>
+      <div class="item-sub">Secrets stored in OS Keyring / Windows DPAPI. Packs: ~/.config/aegis-companion/packs/</div>
+      <div class="btn-row">
+        <button id="btn-open-cfg-dir" class="btn" type="button">Open Config Folder</button>
+        <button id="btn-reset-cfg" class="btn" type="button">Reset Defaults</button>
       </div>
     </div>
   `;
+
+  document.getElementById("btn-set-core")?.addEventListener("click", async () => {
+    await setVisualMode("core");
+    renderPanel();
+  });
+
+  document.getElementById("btn-set-mascot")?.addEventListener("click", async () => {
+    await setVisualMode("mascot");
+    renderPanel();
+  });
+
+  document.getElementById("sel-variant")?.addEventListener("change", async (e) => {
+    const val = (e.target as HTMLSelectElement).value;
+    if (store.config.visual_mode === "core") {
+      await setCoreVariant(val as CoreVariant);
+    } else {
+      await setMascotVariant(val as MascotVariant);
+    }
+    renderPanel();
+  });
+
+  document.getElementById("btn-set-pin")?.addEventListener("click", async () => {
+    await togglePin();
+    renderPanel();
+  });
+
+  document.getElementById("btn-set-compact")?.addEventListener("click", async () => {
+    await toggleCompact();
+    renderPanel();
+  });
+
+  document.getElementById("btn-set-float")?.addEventListener("click", async () => {
+    await toggleFloating();
+    renderPanel();
+  });
+
+  const rngOpacity = document.getElementById("rng-opacity") as HTMLInputElement | null;
+  rngOpacity?.addEventListener("input", () => {
+    const pct = Number(rngOpacity.value);
+    store.config.window_opacity = Math.max(0.55, Math.min(1, pct / 100));
+    const lbl = document.getElementById("lbl-opacity");
+    if (lbl) lbl.textContent = `${pct}%`;
+    applyWindowClasses();
+  });
+  rngOpacity?.addEventListener("change", () => {
+    void persistConfig();
+  });
+
+  document.getElementById("btn-set-quotes")?.addEventListener("click", async () => {
+    store.config.quotes_enabled = !store.config.quotes_enabled;
+    const btn = document.getElementById("btn-quotes");
+    if (btn) btn.setAttribute("aria-pressed", String(store.config.quotes_enabled));
+    if (!store.config.quotes_enabled) hideQuote();
+    await persistConfig();
+    renderPanel();
+  });
+
+  document.getElementById("form-thresholds")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const cpuVal = Number((document.getElementById("inp-alert-cpu") as HTMLInputElement).value);
+    const tempVal = Number((document.getElementById("inp-alert-temp") as HTMLInputElement).value);
+    store.config.alert_cpu_pct = Math.max(40, Math.min(100, Number.isFinite(cpuVal) ? cpuVal : 90));
+    store.config.alert_cpu_temp_c = Math.max(45, Math.min(110, Number.isFinite(tempVal) ? tempVal : 85));
+    await persistConfig();
+    showToast(`Thresholds saved (CPU ${store.config.alert_cpu_pct}%, Temp ${store.config.alert_cpu_temp_c}°C)`);
+  });
+
+  document.getElementById("btn-auto-upd")?.addEventListener("click", async () => {
+    store.config.auto_check_updates = !store.config.auto_check_updates;
+    await persistConfig();
+    showToast(store.config.auto_check_updates ? "Auto-check on startup enabled" : "Auto-check on startup disabled");
+    renderPanel();
+  });
+
+  document.getElementById("btn-check-updates")?.addEventListener("click", () => {
+    void runUpdateCheck(false);
+  });
+
+  document.getElementById("btn-install-update")?.addEventListener("click", () => {
+    void runUpdateInstall();
+  });
+
+  document.getElementById("btn-open-release")?.addEventListener("click", () => {
+    const url = store.updateInfo?.release_url ?? "https://github.com/zPrometheus98/aegis-companion/releases";
+    void api.openExternalUrl(url).catch((e) => showToast(String(e)));
+  });
 
   container.querySelectorAll<HTMLButtonElement>("[data-theme-id]").forEach((btn) => {
     btn.addEventListener("click", async () => {
@@ -849,16 +1130,6 @@ function renderSettingsPanel(container: HTMLElement): void {
     }
   });
 
-  document.getElementById("btn-check-updates")?.addEventListener("click", async () => {
-    showToast("Checking GitHub releases...");
-    try {
-      const res = await api.checkForUpdates();
-      showToast(res.message);
-    } catch (e) {
-      showToast(String(e));
-    }
-  });
-
   document.getElementById("form-llm-cfg")?.addEventListener("submit", async (e) => {
     e.preventDefault();
     store.config.llm_enabled = (document.getElementById("llm-enabled") as HTMLInputElement).checked;
@@ -867,6 +1138,30 @@ function renderSettingsPanel(container: HTMLElement): void {
     store.config.llm_api_key = (document.getElementById("llm-key") as HTMLInputElement).value.trim();
     await persistConfig();
     showToast("LLM settings saved locally");
+  });
+
+  document.getElementById("btn-open-cfg-dir")?.addEventListener("click", async () => {
+    try {
+      const dir = await api.openConfigDir();
+      showToast(`Opened ${dir}`);
+    } catch (e) {
+      showToast(String(e));
+    }
+  });
+
+  document.getElementById("btn-reset-cfg")?.addEventListener("click", async () => {
+    try {
+      store.config = isTauriRuntime() ? await api.resetConfig() : structuredClone(DEFAULT_CONFIG);
+      applyTheme(store.config.theme);
+      syncVisualUI();
+      applyWindowClasses();
+      await winApi.setAlwaysOnTop(store.config.always_on_top);
+      await winApi.setWindowLayout("full");
+      renderPanel();
+      showToast("Settings reset to defaults");
+    } catch (e) {
+      showToast(String(e));
+    }
   });
 }
 
@@ -1766,6 +2061,9 @@ async function bootstrap(): Promise<void> {
       }
     }, 5000);
     window.setInterval(() => void refreshDevOps(), 15000);
+    if (store.config.auto_check_updates !== false) {
+      window.setTimeout(() => void runUpdateCheck(true), 3500);
+    }
   }
 }
 
