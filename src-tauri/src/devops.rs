@@ -165,6 +165,66 @@ pub async fn docker_logs(container_id: &str, tail: u32) -> Result<String, String
     }
 }
 
+#[cfg(not(target_os = "windows"))]
+pub async fn open_docker_exec(container_id: &str) -> Result<String, String> {
+    if !is_safe_identifier(container_id) {
+        return Err("Invalid container identifier".to_string());
+    }
+    let terminals: [(&str, Vec<&str>); 5] = [
+        ("konsole", vec!["-e", "docker", "exec", "-it", container_id, "sh"]),
+        ("alacritty", vec!["-e", "docker", "exec", "-it", container_id, "sh"]),
+        ("kitty", vec!["docker", "exec", "-it", container_id, "sh"]),
+        ("wezterm", vec!["start", "--", "docker", "exec", "-it", container_id, "sh"]),
+        ("xterm", vec!["-e", "docker", "exec", "-it", container_id, "sh"]),
+    ];
+    for (bin, args) in terminals {
+        if hidden_command("which")
+            .arg(bin)
+            .output()
+            .await
+            .map(|o| o.status.success())
+            .unwrap_or(false)
+        {
+            tokio::process::Command::new(bin)
+                .args(&args)
+                .spawn()
+                .map_err(|e| format!("Failed to launch {bin}: {e}"))?;
+            return Ok(format!("Opened {bin} -> docker exec {container_id}"));
+        }
+    }
+    Err("No supported terminal emulator found".to_string())
+}
+
+#[cfg(target_os = "windows")]
+pub async fn open_docker_exec(container_id: &str) -> Result<String, String> {
+    if !is_safe_identifier(container_id) {
+        return Err("Invalid container identifier".to_string());
+    }
+    let cmd_str = format!("docker exec -it {container_id} sh");
+    let terminals: [(&str, Vec<&str>); 4] = [
+        ("wt.exe", vec!["docker", "exec", "-it", container_id, "sh"]),
+        ("pwsh.exe", vec!["-NoExit", "-Command", &cmd_str]),
+        ("powershell.exe", vec!["-NoExit", "-Command", &cmd_str]),
+        ("cmd.exe", vec!["/K", "docker", "exec", "-it", container_id, "sh"]),
+    ];
+    for (bin, args) in terminals {
+        if hidden_command("where")
+            .arg(bin)
+            .output()
+            .await
+            .map(|o| o.status.success())
+            .unwrap_or(false)
+        {
+            tokio::process::Command::new(bin)
+                .args(&args)
+                .spawn()
+                .map_err(|e| format!("Failed to launch {bin}: {e}"))?;
+            return Ok(format!("Opened {bin} -> docker exec {container_id}"));
+        }
+    }
+    Err("No Windows terminal found".to_string())
+}
+
 #[derive(Debug, Clone, Serialize)]
 pub struct SystemdUnitStatus {
     pub unit: String,

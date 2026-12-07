@@ -38,6 +38,10 @@ fn default_monitoring_kind() -> String {
     "prometheus".to_string()
 }
 
+fn default_monitoring_min_severity() -> String {
+    "warning".to_string()
+}
+
 fn default_llm_endpoint() -> String {
     "http://127.0.0.1:11434/v1/chat/completions".to_string()
 }
@@ -72,6 +76,12 @@ pub struct AppConfig {
     pub monitoring_url: String,
     #[serde(default)]
     pub monitoring_token: String,
+    #[serde(default = "default_monitoring_min_severity")]
+    pub monitoring_min_severity: String, // "info" | "warning" | "critical"
+    #[serde(default)]
+    pub sfx_enabled: bool,
+    #[serde(default)]
+    pub night_mode: bool,
     #[serde(default)]
     pub llm_enabled: bool,
     #[serde(default = "default_llm_endpoint")]
@@ -176,6 +186,9 @@ impl Default for AppConfig {
             monitoring_kind: default_monitoring_kind(),
             monitoring_url: String::new(),
             monitoring_token: String::new(),
+            monitoring_min_severity: default_monitoring_min_severity(),
+            sfx_enabled: true,
+            night_mode: false,
             llm_enabled: false,
             llm_endpoint: default_llm_endpoint(),
             llm_model: default_llm_model(),

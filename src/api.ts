@@ -29,6 +29,8 @@ export const api = {
     invoke<string>("run_docker_action", { containerId, action }),
   getDockerLogs: (containerId: string, tail = 60) =>
     invoke<string>("get_docker_logs", { containerId, tail }),
+  openDockerExec: (containerId: string) =>
+    invoke<string>("open_docker_exec", { containerId }),
   getSystemdUnits: (units: string[]) =>
     invoke<SystemdUnitStatus[]>("get_systemd_units", { units }),
   runSystemdAction: (unit: string, action: "start" | "stop" | "restart", isUser: boolean) =>

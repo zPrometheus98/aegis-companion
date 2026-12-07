@@ -102,6 +102,9 @@ const DEFAULT_CONFIG: AppConfig = {
   monitoring_kind: "prometheus",
   monitoring_url: "",
   monitoring_token: "",
+  monitoring_min_severity: "warning",
+  sfx_enabled: true,
+  night_mode: false,
   llm_enabled: false,
   llm_endpoint: "http://127.0.0.1:11434/v1/chat/completions",
   llm_model: "llama3.2",
@@ -135,6 +138,103 @@ let toastTimer = 0;
 let quoteTimer = 0;
 let quoteAutoTimer = 0;
 let lastStatusLevel: string = "nominal";
+
+const cpuHistory: number[] = [];
+const memHistory: number[] = [];
+const netHistory: number[] = [];
+
+interface FocusTimerState {
+  label: string;
+  totalSecs: number;
+  endAt: number;
+}
+let focusTimer: FocusTimerState | null = null;
+let focusTickInterval = 0;
+
+function parseDurationSecs(raw: string): number | null {
+  const m = raw.trim().toLowerCase().match(/^(\d+)(s|m|h)?$/);
+  if (!m) return null;
+  const n = Number(m[1]);
+  if (!Number.isFinite(n) || n <= 0) return null;
+  const unit = m[2] ?? "m";
+  return unit === "h" ? n * 3600 : unit === "s" ? n : n * 60;
+}
+
+function fmtCountdown(secs: number): string {
+  const s = Math.max(0, Math.ceil(secs));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const r = s % 60;
+  if (h > 0) return `${h}:${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
+  return `${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
+}
+
+function updateTimerVisual(): void {
+  const ring = document.getElementById("timer-ring") as HTMLElement | null;
+  const arc = document.getElementById("timer-arc") as SVGCircleElement | null;
+  const pill = document.getElementById("timer-pill") as HTMLElement | null;
+  if (!ring || !arc || !pill) return;
+
+  if (!focusTimer) {
+    ring.style.display = "none";
+    pill.classList.remove("active");
+    return;
+  }
+
+  const remaining = (focusTimer.endAt - Date.now()) / 1000;
+  if (remaining <= 0) {
+    const doneLabel = focusTimer.label;
+    focusTimer = null;
+    window.clearInterval(focusTickInterval);
+    ring.style.display = "none";
+    pill.classList.remove("active");
+    renderer?.triggerPulse(1.0);
+    mascotRenderer?.triggerPulse(1.0);
+    showToast(`Timer complete: ${doneLabel}`);
+    void api.notifyDesktop("Aegis Focus Timer", `${doneLabel} finished!`, "normal");
+    return;
+  }
+
+  const ratio = Math.max(0, Math.min(1, remaining / focusTimer.totalSecs));
+  const circ = 2 * Math.PI * 92;
+  arc.style.strokeDasharray = `${circ}`;
+  arc.style.strokeDashoffset = `${circ * (1 - ratio)}`;
+  ring.style.display = "block";
+  pill.classList.add("active");
+  pill.textContent = `${focusTimer.label} ${fmtCountdown(remaining)}`;
+}
+
+function startFocusTimer(secs: number, label: string): void {
+  focusTimer = {
+    label: label || "Focus",
+    totalSecs: secs,
+    endAt: Date.now() + secs * 1000,
+  };
+  window.clearInterval(focusTickInterval);
+  updateTimerVisual();
+  focusTickInterval = window.setInterval(updateTimerVisual, 500);
+}
+
+function stopFocusTimer(): void {
+  focusTimer = null;
+  window.clearInterval(focusTickInterval);
+  updateTimerVisual();
+}
+
+function renderSparkline(data: number[], maxVal: number, strokeVar = "var(--action-primary)"): string {
+  if (data.length < 2) return "";
+  const w = 180;
+  const h = 28;
+  const hi = Math.max(maxVal, ...data, 1);
+  const pts = data
+    .map((v, i) => {
+      const x = (i / (data.length - 1)) * w;
+      const y = h - 2 - (Math.max(0, v) / hi) * (h - 4);
+      return `${x.toFixed(1)},${y.toFixed(1)}`;
+    })
+    .join(" ");
+  return `<svg class="sparkline-svg" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><polyline fill="none" stroke="${strokeVar}" stroke-width="1.6" stroke-linejoin="round" points="${pts}"/></svg>`;
+}
 
 function esc(s: string): string {
   return s
@@ -360,6 +460,11 @@ function mountShell(): void {
 
       <section id="stage" class="stage" data-mode="${store.config.visual_mode}">
         <canvas id="core-canvas" class="stage-canvas"></canvas>
+        <svg id="timer-ring" class="timer-ring" viewBox="0 0 196 196" style="display:none" aria-hidden="true">
+          <circle class="track" cx="98" cy="98" r="92"></circle>
+          <circle id="timer-arc" class="progress" cx="98" cy="98" r="92"></circle>
+        </svg>
+        <div id="timer-pill" class="timer-pill" role="status"></div>
         <div id="mascot-layer" class="mascot-layer" data-mascot="${store.config.mascot_variant}">
           <img id="mascot-img" class="mascot-img" src="/assets/aegis-mascot.png" alt="Aegis Sentinel Mascot" draggable="false" />
           <canvas id="mascot-canvas" class="mascot-canvas"></canvas>
@@ -717,8 +822,9 @@ function renderTelemetryPanel(container: HTMLElement): void {
     </div>
 
     <div class="metric-box">
-      <div class="metric-head"><span>Per-thread utilization</span><span>${t.max_temp_c !== null ? `${t.max_temp_c.toFixed(1)} C max` : "No thermal sensor"}</span></div>
+      <div class="metric-head"><span>Per-thread & 3m CPU trend</span><span>${t.max_temp_c !== null ? `${t.max_temp_c.toFixed(1)} C max` : "No thermal sensor"}</span></div>
       <div class="core-bars">${barsHtml}</div>
+      ${renderSparkline(cpuHistory, 100)}
     </div>
 
     <div class="metric-row">
@@ -726,11 +832,13 @@ function renderTelemetryPanel(container: HTMLElement): void {
         <div class="metric-head"><span>Memory</span><span>${t.mem_pct.toFixed(0)}%</span></div>
         <div class="metric-val">${(t.mem_used_mb / 1024).toFixed(1)} / ${(t.mem_total_mb / 1024).toFixed(1)} GB</div>
         <div class="progress-track"><div class="progress-fill" style="width:${Math.min(100, t.mem_pct)}%"></div></div>
+        ${renderSparkline(memHistory, 100)}
       </div>
       <div class="metric-box">
-        <div class="metric-head"><span>Disk /</span><span>${t.disk_pct.toFixed(0)}%</span></div>
+        <div class="metric-head"><span>System Disk</span><span>${t.disk_pct.toFixed(0)}%</span></div>
         <div class="metric-val">${t.disk_used_gb.toFixed(0)} / ${t.disk_total_gb.toFixed(0)} GB</div>
         <div class="progress-track"><div class="progress-fill" style="width:${Math.min(100, t.disk_pct)}%"></div></div>
+        ${renderSparkline(netHistory, 100, "var(--status-nominal)")}
       </div>
     </div>
 
@@ -823,6 +931,7 @@ function renderDevOpsPanel(container: HTMLElement): void {
                 <span class="badge ${running ? "up" : "down"}">${esc(c.state)}</span>
                 <button class="icon-btn" type="button" data-docker-act="${running ? "stop" : "start"}" data-cid="${esc(c.id)}" title="${running ? "Stop" : "Start"}" aria-label="${running ? "Stop" : "Start"} ${esc(c.name)}">${running ? icons.stop : icons.play}</button>
                 <button class="icon-btn" type="button" data-docker-act="restart" data-cid="${esc(c.id)}" title="Restart" aria-label="Restart ${esc(c.name)}">${icons.refresh}</button>
+                ${running ? `<button class="icon-btn" type="button" data-docker-exec="${esc(c.id)}" title="Shell exec" aria-label="Exec shell in ${esc(c.name)}">${icons.terminal}</button>` : ""}
                 <button class="icon-btn" type="button" data-docker-logs="${esc(c.id)}" data-cname="${esc(c.name)}" title="Logs" aria-label="Logs for ${esc(c.name)}">${icons.logs}</button>
               </div>
             </div>
@@ -933,7 +1042,10 @@ function renderDevOpsPanel(container: HTMLElement): void {
     }
   } else {
     const m = store.monitoring;
-    const itemsHtml = (m?.alerts ?? [])
+    const sevRank = (s: string) => (s === "critical" ? 3 : s === "warning" ? 2 : 1);
+    const minRank = sevRank(store.config.monitoring_min_severity ?? "warning");
+    const filtered = (m?.alerts ?? []).filter((a) => sevRank(a.severity) >= minRank);
+    const itemsHtml = filtered
       .map(
         (a) => `
         <div class="list-item">
@@ -953,11 +1065,16 @@ function renderDevOpsPanel(container: HTMLElement): void {
           <option value="prometheus" ${store.config.monitoring_kind === "prometheus" ? "selected" : ""}>Prom</option>
           <option value="zabbix" ${store.config.monitoring_kind === "zabbix" ? "selected" : ""}>Zabbix</option>
         </select>
+        <select id="mon-sev" class="select" aria-label="Minimum alert severity">
+          <option value="info" ${store.config.monitoring_min_severity === "info" ? "selected" : ""}>Info+</option>
+          <option value="warning" ${store.config.monitoring_min_severity === "warning" ? "selected" : ""}>Warn+</option>
+          <option value="critical" ${store.config.monitoring_min_severity === "critical" ? "selected" : ""}>Crit</option>
+        </select>
         <input id="mon-url" class="input" type="text" value="${esc(store.config.monitoring_url)}" placeholder="http://host:9090 or Zabbix URL" aria-label="Monitoring endpoint URL" />
         <button class="btn primary" type="submit">Save</button>
       </form>
       ${m?.error ? `<div class="notice">${esc(m.error)}</div>` : ""}
-      <div class="list">${itemsHtml || `<div class="item-sub">${m?.configured ? "No active firing alerts." : "Enter a Prometheus or Zabbix URL above (stored locally in ~/.config/aegis-companion/config.json)."}</div>`}</div>
+      <div class="list">${itemsHtml || `<div class="item-sub">${m?.configured ? "No active alerts matching severity filter." : "Enter a Prometheus or Zabbix URL above."}</div>`}</div>
     `;
   }
 
@@ -984,6 +1101,19 @@ function renderDevOpsPanel(container: HTMLElement): void {
         renderer?.triggerPulse(0.75);
         showToast(res);
         await refreshDevOps();
+      } catch (e) {
+        showToast(String(e));
+      }
+    });
+  });
+
+  container.querySelectorAll<HTMLButtonElement>("[data-docker-exec]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const cid = btn.dataset.dockerExec!;
+      try {
+        const msg = await api.openDockerExec(cid);
+        renderer?.triggerPulse(0.75);
+        showToast(msg);
       } catch (e) {
         showToast(String(e));
       }
@@ -1115,9 +1245,11 @@ function renderDevOpsPanel(container: HTMLElement): void {
     e.preventDefault();
     store.config.monitoring_kind = (document.getElementById("mon-kind") as HTMLSelectElement)
       .value as "prometheus" | "zabbix";
+    store.config.monitoring_min_severity = (document.getElementById("mon-sev") as HTMLSelectElement)
+      .value as "info" | "warning" | "critical";
     store.config.monitoring_url = (document.getElementById("mon-url") as HTMLInputElement).value.trim();
     await persistConfig();
-    showToast("Monitoring endpoint saved");
+    showToast("Monitoring settings saved");
     await refreshDevOps();
   });
 }
@@ -1193,6 +1325,35 @@ function renderPalettePanel(container: HTMLElement): void {
   const runCmd = async (cmd: string) => {
     const trimmed = cmd.trim();
     if (!trimmed) return;
+    if (trimmed.startsWith("/timer")) {
+      const rest = trimmed.slice(6).trim();
+      if (!rest || rest === "stop" || rest === "cancel") {
+        stopFocusTimer();
+        store.paletteOut = { ok: true, title: "Focus timer", body: "Timer stopped.", elapsed_ms: 1 };
+      } else {
+        const [durRaw, ...labelParts] = rest.split(/\s+/);
+        const secs = parseDurationSecs(durRaw);
+        if (!secs) {
+          store.paletteOut = {
+            ok: false,
+            title: "Invalid duration",
+            body: "Usage: /timer 25m [label], /timer 90s, or /timer stop",
+            elapsed_ms: 0,
+          };
+        } else {
+          const lbl = labelParts.join(" ") || "Focus";
+          startFocusTimer(secs, lbl);
+          store.paletteOut = {
+            ok: true,
+            title: "Focus timer started",
+            body: `${lbl} — ${fmtCountdown(secs)}`,
+            elapsed_ms: 1,
+          };
+        }
+      }
+      renderPanel();
+      return;
+    }
     if (trimmed.startsWith("/theme ")) {
       const th = trimmed.slice(7).trim().toLowerCase() as ThemeId;
       if (THEMES.some((t) => t.id === th)) {
@@ -1374,8 +1535,14 @@ async function pollTelemetry(): Promise<void> {
   if (!isTauriRuntime()) return;
   try {
     store.telemetry = await api.getTelemetry();
+    cpuHistory.push(store.telemetry.cpu_total);
+    memHistory.push(store.telemetry.mem_pct);
+    netHistory.push(store.telemetry.net_rx_kbps + store.telemetry.net_tx_kbps);
+    if (cpuHistory.length > 90) cpuHistory.shift();
+    if (memHistory.length > 90) memHistory.shift();
+    if (netHistory.length > 90) netHistory.shift();
     updateStageHud();
-    if (store.activeTab === "telemetry" && !store.config.compact_mode) {
+    if (store.activeTab === "telemetry" && !store.config.compact_mode && !store.config.floating_mode) {
       renderPanel();
     }
   } catch (err) {

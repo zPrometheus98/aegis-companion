@@ -65,6 +65,11 @@ async fn get_docker_logs(container_id: String, tail: Option<u32>) -> Result<Stri
 }
 
 #[tauri::command]
+async fn open_docker_exec(container_id: String) -> Result<String, String> {
+    devops::open_docker_exec(&container_id).await
+}
+
+#[tauri::command]
 async fn get_systemd_units(units: Vec<String>) -> Vec<SystemdUnitStatus> {
     devops::list_systemd_units(&units).await
 }
@@ -263,6 +268,7 @@ pub fn run() {
             get_docker_containers,
             run_docker_action,
             get_docker_logs,
+            open_docker_exec,
             get_systemd_units,
             run_systemd_action,
             get_systemd_logs,

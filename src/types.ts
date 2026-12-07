@@ -89,6 +89,9 @@ export interface AppConfig {
   monitoring_kind: "prometheus" | "zabbix";
   monitoring_url: string;
   monitoring_token: string;
+  monitoring_min_severity: "info" | "warning" | "critical";
+  sfx_enabled: boolean;
+  night_mode: boolean;
   llm_enabled: boolean;
   llm_endpoint: string;
   llm_model: string;

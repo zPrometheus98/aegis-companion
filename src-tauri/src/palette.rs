@@ -85,6 +85,8 @@ pub async fn execute_palette_command(raw_input: &str) -> PaletteOutput {
                 "/float           Toggle frameless floating companion mode",
                 "/quotes on|off   Toggle mascot speech bubbles",
                 "/theme <t>       Theme: cyan | crimson | gold | emerald",
+                "/timer <dur>     Focus timer (e.g. /timer 25m Deploy, /timer stop)",
+                "/sfx on|off      Toggle subtle WebAudio SFX",
                 "/ai <prompt>     Ask optional local LLM (enable in Settings)",
                 "/core <v>        Core: aegis|singularity|prism|pulse|hextech|mechanicus|ender|void",
                 "/mascot <v>      Mascot: owl|fox|cat|ghost|poro|blitz|servoskull|spacemarine|allay|creeper|ordis|excalibur",

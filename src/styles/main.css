@@ -527,6 +527,60 @@ body {
   gap: 6px;
 }
 
+.sparkline-svg {
+  width: 100%;
+  height: 30px;
+  display: block;
+  margin-top: 4px;
+}
+
+.timer-ring {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: 196px;
+  height: 196px;
+  transform: translate(-50%, -50%) rotate(-90deg);
+  z-index: 2;
+  pointer-events: none;
+}
+
+.timer-ring circle {
+  fill: none;
+  stroke-width: 3;
+}
+
+.timer-ring .track {
+  stroke: rgba(148, 163, 184, 0.14);
+}
+
+.timer-ring .progress {
+  stroke: var(--action-primary);
+  stroke-linecap: round;
+  transition: stroke-dashoffset 400ms linear;
+}
+
+.timer-pill {
+  position: absolute;
+  top: 42px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 4;
+  display: none;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 9px;
+  border-radius: var(--rad-pill);
+  background: rgba(7, 11, 18, 0.86);
+  border: 1px solid var(--border-accent);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--action-primary);
+}
+
+.timer-pill.active {
+  display: inline-flex;
+}
+
 /* Compact hides deck */
 .shell.compact .deck {
   display: none;
