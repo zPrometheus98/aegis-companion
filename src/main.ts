@@ -64,6 +64,8 @@ const DEFAULT_CONFIG: AppConfig = {
   core_variant: "aegis",
   mascot_variant: "owl",
   compact_mode: false,
+  floating_mode: false,
+  quotes_enabled: true,
   always_on_top: true,
   watched_units: ["docker.service", "NetworkManager.service", "sshd.service", "pipewire.service"],
   watchdog_targets: [
@@ -195,16 +197,38 @@ async function cycleVariant(delta: number): Promise<void> {
   }
 }
 
-async function toggleCompact(): Promise<void> {
-  store.config.compact_mode = !store.config.compact_mode;
+function applyWindowClasses(): void {
   const shell = document.getElementById("shell");
-  if (shell) shell.classList.toggle("compact", store.config.compact_mode);
-  const btn = document.getElementById("btn-compact");
-  if (btn) {
-    btn.innerHTML = store.config.compact_mode ? icons.expand : icons.minimize;
-    btn.setAttribute("aria-label", store.config.compact_mode ? "Expand HUD" : "Compact mode");
+  if (!shell) return;
+  shell.classList.toggle("floating", store.config.floating_mode);
+  shell.classList.toggle("compact", !store.config.floating_mode && store.config.compact_mode);
+
+  const btnCompact = document.getElementById("btn-compact");
+  if (btnCompact) {
+    btnCompact.innerHTML = store.config.compact_mode ? icons.expand : icons.minimize;
+    btnCompact.setAttribute("aria-label", store.config.compact_mode ? "Expand HUD" : "Compact mode");
   }
-  await winApi.setCompact(store.config.compact_mode);
+  const btnFloat = document.getElementById("btn-float");
+  if (btnFloat) {
+    btnFloat.setAttribute("aria-pressed", String(store.config.floating_mode));
+  }
+}
+
+async function toggleCompact(): Promise<void> {
+  store.config.floating_mode = false;
+  store.config.compact_mode = !store.config.compact_mode;
+  applyWindowClasses();
+  await winApi.setWindowLayout(store.config.compact_mode ? "compact" : "full");
+  await persistConfig();
+}
+
+async function toggleFloating(): Promise<void> {
+  store.config.floating_mode = !store.config.floating_mode;
+  if (store.config.floating_mode) {
+    store.config.compact_mode = false;
+  }
+  applyWindowClasses();
+  await winApi.setWindowLayout(store.config.floating_mode ? "floating" : "full");
   await persistConfig();
 }
 
@@ -221,7 +245,7 @@ function mountShell(): void {
   if (!root) return;
 
   root.innerHTML = `
-    <div id="shell" class="shell ${store.config.compact_mode ? "compact" : ""}" data-status="nominal">
+    <div id="shell" class="shell ${store.config.floating_mode ? "floating" : store.config.compact_mode ? "compact" : ""}" data-status="nominal">
       <header class="titlebar" id="titlebar">
         <div class="brand">
           <span class="status-dot" aria-hidden="true"></span>
@@ -229,6 +253,7 @@ function mountShell(): void {
           <span class="brand-host" id="brand-host">linux</span>
         </div>
         <div class="win-controls">
+          <button id="btn-float" class="icon-btn" type="button" title="Floating companion (Ctrl+Shift+F)" aria-label="Floating companion mode" aria-pressed="${store.config.floating_mode}">${icons.float}</button>
           <button id="btn-pin" class="icon-btn" type="button" title="Always on top" aria-label="Always on top" aria-pressed="${store.config.always_on_top}">${icons.pin}</button>
           <button id="btn-compact" class="icon-btn" type="button" title="Compact mode" aria-label="Compact mode">${store.config.compact_mode ? icons.expand : icons.minimize}</button>
           <button id="btn-hide" class="icon-btn" type="button" title="Hide to tray" aria-label="Hide to tray">${icons.hide}</button>
@@ -245,6 +270,7 @@ function mountShell(): void {
         <div class="stage-hud-overlay">
           <div class="stage-top-row">
             <span class="hud-pill" id="pill-status">STATE <strong>NOMINAL</strong></span>
+            <button id="btn-float-exit" class="icon-btn float-exit-btn" type="button" title="Expand HUD" aria-label="Expand HUD">${icons.expand}</button>
             <div class="stage-controls-right">
               <div class="variant-switcher" role="group" aria-label="Visual variant">
                 <button id="btn-var-prev" class="variant-btn" type="button" title="Previous variant" aria-label="Previous variant">${icons.chevronLeft}</button>
@@ -285,6 +311,8 @@ function mountShell(): void {
     if (e.button === 0) void winApi.startDrag();
   });
 
+  document.getElementById("btn-float")?.addEventListener("click", () => void toggleFloating());
+  document.getElementById("btn-float-exit")?.addEventListener("click", () => void toggleFloating());
   document.getElementById("btn-pin")?.addEventListener("click", () => void togglePin());
   document.getElementById("btn-compact")?.addEventListener("click", () => void toggleCompact());
   document.getElementById("btn-hide")?.addEventListener("click", () => void winApi.hideToTray());
@@ -333,22 +361,59 @@ function mountShell(): void {
     mascotRenderer?.setPointer(0, 0);
     if (mascotImg) mascotImg.style.transform = "";
   });
+  // Drag directly by the companion in floating/compact mode (threshold > 5px so short clicks still interact)
+  let dragStart: { x: number; y: number } | null = null;
+  let dragged = false;
+  stage?.addEventListener("mousedown", (e) => {
+    if ((e.target as HTMLElement).closest("button")) return;
+    if (e.button !== 0) return;
+    if (!store.config.floating_mode && !store.config.compact_mode) return;
+    dragStart = { x: e.clientX, y: e.clientY };
+    dragged = false;
+  });
+  window.addEventListener("mousemove", (e) => {
+    if (!dragStart) return;
+    if (Math.hypot(e.clientX - dragStart.x, e.clientY - dragStart.y) > 5) {
+      dragStart = null;
+      dragged = true;
+      void winApi.startDrag();
+    }
+  });
+  window.addEventListener("mouseup", () => {
+    dragStart = null;
+  });
+  stage?.addEventListener("dblclick", (e) => {
+    if ((e.target as HTMLElement).closest("button")) return;
+    if (store.config.floating_mode) {
+      void toggleFloating();
+    }
+  });
   stage?.addEventListener("click", (e) => {
     if ((e.target as HTMLElement).closest("button")) return;
+    if (dragged) {
+      dragged = false;
+      return;
+    }
     renderer?.triggerPulse(0.9);
     mascotRenderer?.triggerPulse(0.9);
   });
 
-  // Keyboard shortcuts: Ctrl+K -> Palette, Escape -> close modal
+  // Keyboard shortcuts: Ctrl+K -> Palette, Ctrl+Shift+F -> Floating mode, Escape -> close modal
   window.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && store.logModal) {
       store.logModal = null;
       renderOverlayParts();
       return;
     }
+    if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "f") {
+      e.preventDefault();
+      void toggleFloating();
+      return;
+    }
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
       e.preventDefault();
-      if (store.config.compact_mode) void toggleCompact();
+      if (store.config.floating_mode) void toggleFloating();
+      else if (store.config.compact_mode) void toggleCompact();
       store.activeTab = "palette";
       document.querySelectorAll<HTMLButtonElement>("[data-tab]").forEach((t) => {
         t.setAttribute("aria-selected", String(t.dataset.tab === "palette"));
@@ -775,6 +840,17 @@ function renderPalettePanel(container: HTMLElement): void {
   const runCmd = async (cmd: string) => {
     const trimmed = cmd.trim();
     if (!trimmed) return;
+    if (trimmed === "/float") {
+      await toggleFloating();
+      store.paletteOut = {
+        ok: true,
+        title: "Floating mode",
+        body: store.config.floating_mode ? "Enabled frameless floating companion" : "Restored full HUD",
+        elapsed_ms: 1,
+      };
+      renderPanel();
+      return;
+    }
     if (trimmed === "/mode core") {
       await setVisualMode("core");
       store.paletteOut = { ok: true, title: "Visual mode", body: "Switched to Holographic Core", elapsed_ms: 1 };
@@ -926,7 +1002,9 @@ async function bootstrap(): Promise<void> {
     try {
       store.config = await api.getConfig();
       await winApi.setAlwaysOnTop(store.config.always_on_top);
-      await winApi.setCompact(store.config.compact_mode);
+      await winApi.setWindowLayout(
+        store.config.floating_mode ? "floating" : store.config.compact_mode ? "compact" : "full"
+      );
     } catch (e) {
       console.error("Config load failed:", e);
     }

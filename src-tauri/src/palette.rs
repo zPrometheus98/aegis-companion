@@ -82,6 +82,8 @@ pub async fn execute_palette_command(raw_input: &str) -> PaletteOutput {
                 "/calc <expr>     Evaluate math expression",
                 "/clip            Read Wayland clipboard (wl-paste)",
                 "/mode <m>        Switch mode: core | mascot",
+                "/float           Toggle frameless floating companion mode",
+                "/quotes on|off   Toggle mascot speech bubbles",
                 "/core <v>        Core: aegis|singularity|prism|pulse|hextech|mechanicus|ender|void",
                 "/mascot <v>      Mascot: owl|fox|cat|ghost|poro|blitz|servoskull|spacemarine|allay|creeper|ordis|excalibur",
                 "/run <shell>     Execute local shell command (10s limit)",

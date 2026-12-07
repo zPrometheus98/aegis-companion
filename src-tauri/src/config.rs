@@ -26,6 +26,10 @@ fn default_mascot_variant() -> String {
     "owl".to_string()
 }
 
+fn default_quotes_enabled() -> bool {
+    true
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AppConfig {
     pub visual_mode: String, // "core" | "mascot"
@@ -34,6 +38,10 @@ pub struct AppConfig {
     #[serde(default = "default_mascot_variant")]
     pub mascot_variant: String, // "owl" | "fox" | "cat" | "ghost"
     pub compact_mode: bool,
+    #[serde(default)]
+    pub floating_mode: bool,
+    #[serde(default = "default_quotes_enabled")]
+    pub quotes_enabled: bool,
     pub always_on_top: bool,
     pub watched_units: Vec<String>,
     pub watchdog_targets: Vec<WatchdogTarget>,
@@ -49,6 +57,8 @@ impl Default for AppConfig {
             core_variant: default_core_variant(),
             mascot_variant: default_mascot_variant(),
             compact_mode: false,
+            floating_mode: false,
+            quotes_enabled: true,
             always_on_top: true,
             watched_units: vec![
                 "docker.service".to_string(),

@@ -76,6 +76,8 @@ export interface AppConfig {
   core_variant: CoreVariant;
   mascot_variant: MascotVariant;
   compact_mode: boolean;
+  floating_mode: boolean;
+  quotes_enabled: boolean;
   always_on_top: boolean;
   watched_units: string[];
   watchdog_targets: WatchdogTarget[];

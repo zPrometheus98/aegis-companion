@@ -398,6 +398,55 @@ body {
   display: none;
 }
 
+/* Frameless transparent floating companion mode */
+.shell.floating {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+.shell.floating .titlebar,
+.shell.floating .deck {
+  display: none;
+}
+
+.shell.floating .stage {
+  height: 100%;
+  flex: 1;
+  background: transparent;
+  border-bottom: none;
+  cursor: grab;
+}
+
+.shell.floating .stage:active {
+  cursor: grabbing;
+}
+
+.shell.floating .stage-hud-overlay {
+  opacity: 0;
+  transition: opacity var(--dur-fast) var(--ease-out);
+}
+
+.shell.floating:hover .stage-hud-overlay,
+.shell.floating:focus-within .stage-hud-overlay {
+  opacity: 1;
+}
+
+.shell.floating #pill-status {
+  display: none;
+}
+
+.float-exit-btn {
+  display: none;
+}
+
+.shell.floating .float-exit-btn {
+  display: inline-flex;
+  background: rgba(7, 11, 18, 0.82);
+  border: 1px solid var(--border-subtle);
+}
+
 /* Compact hides deck */
 .shell.compact .deck {
   display: none;

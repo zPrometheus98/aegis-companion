@@ -47,10 +47,12 @@ export const winApi = {
     if (!isTauriRuntime()) return;
     await getCurrentWindow().setAlwaysOnTop(value);
   },
-  async setCompact(compact: boolean): Promise<void> {
+  async setWindowLayout(mode: "full" | "compact" | "floating"): Promise<void> {
     if (!isTauriRuntime()) return;
     const win = getCurrentWindow();
-    if (compact) {
+    if (mode === "floating") {
+      await win.setSize(new LogicalSize(240, 260));
+    } else if (mode === "compact") {
       await win.setSize(new LogicalSize(240, 256));
     } else {
       await win.setSize(new LogicalSize(440, 680));
