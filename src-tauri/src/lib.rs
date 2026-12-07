@@ -1,4 +1,5 @@
 mod audio;
+mod cmd_util;
 mod config;
 mod devops;
 mod infra;

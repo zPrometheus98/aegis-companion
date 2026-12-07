@@ -1,21 +1,22 @@
-use std::fs;
-use std::path::PathBuf;
 use std::time::Duration;
 
-fn autostart_desktop_path() -> PathBuf {
-    let base = dirs::config_dir().unwrap_or_else(|| PathBuf::from("."));
+#[cfg(not(target_os = "windows"))]
+fn autostart_desktop_path() -> std::path::PathBuf {
+    let base = dirs::config_dir().unwrap_or_else(|| std::path::PathBuf::from("."));
     base.join("autostart").join("aegis-companion.desktop")
 }
 
+#[cfg(not(target_os = "windows"))]
 pub fn is_autostart_enabled() -> bool {
     autostart_desktop_path().exists()
 }
 
+#[cfg(not(target_os = "windows"))]
 pub fn set_autostart_enabled(enabled: bool) -> Result<bool, String> {
     let path = autostart_desktop_path();
     if enabled {
         if let Some(parent) = path.parent() {
-            fs::create_dir_all(parent)
+            std::fs::create_dir_all(parent)
                 .map_err(|e| format!("Failed to create autostart dir: {e}"))?;
         }
         let exe = std::env::current_exe()
@@ -23,14 +24,61 @@ pub fn set_autostart_enabled(enabled: bool) -> Result<bool, String> {
             .and_then(|p| p.to_str().map(|s| s.to_string()))
             .unwrap_or_else(|| "aegis-companion".to_string());
         let content = format!(
-            "[Desktop Entry]\nType=Application\nName=Aegis Companion\nComment=Lightweight Linux desktop HUD & DevOps companion\nExec={exe}\nTerminal=false\nX-GNOME-Autostart-enabled=true\n"
+            "[Desktop Entry]\nType=Application\nName=Aegis Companion\nComment=Lightweight desktop HUD & DevOps companion\nExec={exe}\nTerminal=false\nX-GNOME-Autostart-enabled=true\n"
         );
-        fs::write(&path, content).map_err(|e| format!("Failed to write autostart entry: {e}"))?;
+        std::fs::write(&path, content)
+            .map_err(|e| format!("Failed to write autostart entry: {e}"))?;
         Ok(true)
     } else {
         if path.exists() {
-            fs::remove_file(&path).map_err(|e| format!("Failed to remove autostart entry: {e}"))?;
+            std::fs::remove_file(&path)
+                .map_err(|e| format!("Failed to remove autostart entry: {e}"))?;
         }
+        Ok(false)
+    }
+}
+
+#[cfg(target_os = "windows")]
+const WIN_RUN_KEY: &str = r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run";
+
+#[cfg(target_os = "windows")]
+pub fn is_autostart_enabled() -> bool {
+    crate::cmd_util::hidden_std_command("reg")
+        .args(["query", WIN_RUN_KEY, "/v", "AegisCompanion"])
+        .output()
+        .map(|o| o.status.success())
+        .unwrap_or(false)
+}
+
+#[cfg(target_os = "windows")]
+pub fn set_autostart_enabled(enabled: bool) -> Result<bool, String> {
+    if enabled {
+        let exe = std::env::current_exe()
+            .map_err(|e| format!("Failed to locate executable: {e}"))?;
+        let quoted = format!("\"{}\"", exe.display());
+        let out = crate::cmd_util::hidden_std_command("reg")
+            .args([
+                "add",
+                WIN_RUN_KEY,
+                "/v",
+                "AegisCompanion",
+                "/t",
+                "REG_SZ",
+                "/d",
+                &quoted,
+                "/f",
+            ])
+            .output()
+            .map_err(|e| format!("reg add failed: {e}"))?;
+        if out.status.success() {
+            Ok(true)
+        } else {
+            Err(String::from_utf8_lossy(&out.stderr).trim().to_string())
+        }
+    } else {
+        let _ = crate::cmd_util::hidden_std_command("reg")
+            .args(["delete", WIN_RUN_KEY, "/v", "AegisCompanion", "/f"])
+            .output();
         Ok(false)
     }
 }
@@ -56,7 +104,7 @@ pub async fn query_local_llm(
         "messages": [
             {
                 "role": "system",
-                "content": "You are Aegis, a concise Linux DevOps assistant. Give practical, direct answers."
+                "content": "You are Aegis, a concise DevOps assistant. Give practical, direct answers."
             },
             {
                 "role": "user",
@@ -82,7 +130,10 @@ pub async fn query_local_llm(
     if !resp.status().is_success() {
         let code = resp.status();
         let body = resp.text().await.unwrap_or_default();
-        return Err(format!("LLM HTTP {code}: {}", body.chars().take(240).collect::<String>()));
+        return Err(format!(
+            "LLM HTTP {code}: {}",
+            body.chars().take(240).collect::<String>()
+        ));
     }
 
     let raw = resp

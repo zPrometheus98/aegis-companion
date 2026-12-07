@@ -100,11 +100,12 @@ impl TelemetryCollector {
         let net_rx_kbps = (rx_bytes as f64 / 1024.0) / elapsed;
         let net_tx_kbps = (tx_bytes as f64 / 1024.0) / elapsed;
 
-        // Primary root disk or largest mounted disk
+        // Primary system disk ("/" on Linux, "C:\\" on Windows) or largest mounted disk
         let mut disk_total_b: u64 = 0;
         let mut disk_avail_b: u64 = 0;
         for disk in &self.disks {
-            if disk.mount_point().to_str() == Some("/") {
+            let mp = disk.mount_point().to_string_lossy();
+            if mp == "/" || mp.eq_ignore_ascii_case("C:\\") {
                 disk_total_b = disk.total_space();
                 disk_avail_b = disk.available_space();
                 break;
@@ -151,7 +152,13 @@ impl TelemetryCollector {
         let load = System::load_average();
         let load_avg = [load.one, load.five, load.fifteen];
         let uptime_secs = System::uptime();
-        let hostname = System::host_name().unwrap_or_else(|| "linux".to_string());
+        let hostname = System::host_name().unwrap_or_else(|| {
+            if cfg!(target_os = "windows") {
+                "windows".to_string()
+            } else {
+                "linux".to_string()
+            }
+        });
 
         let mut procs: Vec<ProcessInfo> = self
             .sys
@@ -210,6 +217,7 @@ impl TelemetryCollector {
     }
 }
 
+#[cfg(target_os = "linux")]
 fn read_sysfs_temps() -> Vec<TempReading> {
     let mut out = Vec::new();
     let Ok(entries) = fs::read_dir("/sys/class/thermal") else {
@@ -237,4 +245,9 @@ fn read_sysfs_temps() -> Vec<TempReading> {
         out.push(TempReading { label, temp_c });
     }
     out
+}
+
+#[cfg(not(target_os = "linux"))]
+fn read_sysfs_temps() -> Vec<TempReading> {
+    Vec::new()
 }

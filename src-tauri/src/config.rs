@@ -93,12 +93,26 @@ impl Default for AppConfig {
             floating_mode: false,
             quotes_enabled: true,
             always_on_top: true,
-            watched_units: vec![
-                "docker.service".to_string(),
-                "NetworkManager.service".to_string(),
-                "sshd.service".to_string(),
-                "pipewire.service".to_string(),
-            ],
+            watched_units: {
+                #[cfg(target_os = "windows")]
+                {
+                    vec![
+                        "W32Time".to_string(),
+                        "Spooler".to_string(),
+                        "sshd".to_string(),
+                        "com.docker.service".to_string(),
+                    ]
+                }
+                #[cfg(not(target_os = "windows"))]
+                {
+                    vec![
+                        "docker.service".to_string(),
+                        "NetworkManager.service".to_string(),
+                        "sshd.service".to_string(),
+                        "pipewire.service".to_string(),
+                    ]
+                }
+            },
             watchdog_targets: vec![
                 WatchdogTarget {
                     id: "cf-dns".to_string(),
@@ -115,23 +129,48 @@ impl Default for AppConfig {
                     enabled: true,
                 },
             ],
-            quick_snippets: vec![
-                QuickSnippet {
-                    id: "disk".to_string(),
-                    name: "Disk usage".to_string(),
-                    command: "df -hT -x tmpfs -x devtmpfs".to_string(),
-                },
-                QuickSnippet {
-                    id: "ports".to_string(),
-                    name: "Listening ports".to_string(),
-                    command: "ss -tulnp".to_string(),
-                },
-                QuickSnippet {
-                    id: "mem".to_string(),
-                    name: "Memory summary".to_string(),
-                    command: "free -h".to_string(),
-                },
-            ],
+            quick_snippets: {
+                #[cfg(target_os = "windows")]
+                {
+                    vec![
+                        QuickSnippet {
+                            id: "disk".to_string(),
+                            name: "Disk usage".to_string(),
+                            command: "Get-PSDrive -PSProvider FileSystem".to_string(),
+                        },
+                        QuickSnippet {
+                            id: "ports".to_string(),
+                            name: "Listening ports".to_string(),
+                            command: "netstat -ano | findstr LISTENING".to_string(),
+                        },
+                        QuickSnippet {
+                            id: "mem".to_string(),
+                            name: "System uptime".to_string(),
+                            command: "Get-CimInstance Win32_OperatingSystem | Select-Object LastBootUpTime, FreePhysicalMemory".to_string(),
+                        },
+                    ]
+                }
+                #[cfg(not(target_os = "windows"))]
+                {
+                    vec![
+                        QuickSnippet {
+                            id: "disk".to_string(),
+                            name: "Disk usage".to_string(),
+                            command: "df -hT -x tmpfs -x devtmpfs".to_string(),
+                        },
+                        QuickSnippet {
+                            id: "ports".to_string(),
+                            name: "Listening ports".to_string(),
+                            command: "ss -tulnp".to_string(),
+                        },
+                        QuickSnippet {
+                            id: "mem".to_string(),
+                            name: "Memory summary".to_string(),
+                            command: "free -h".to_string(),
+                        },
+                    ]
+                }
+            },
             alert_cpu_temp_c: 85.0,
             alert_cpu_pct: 90.0,
             monitoring_kind: default_monitoring_kind(),

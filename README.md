@@ -104,12 +104,10 @@ desktop_companion_v2/
 
 ---
 
-## Requirements (Linux)
+## Requirements (Linux & Windows)
 
-- Rust (`rustc` / `cargo` 1.80+)
-- Node.js 20+ & `npm`
-- System libraries: `webkit2gtk-4.1`, `gtk+-3.0`, `libappindicator` (standard Tauri v2 Linux deps)
-- Optional local CLI integrations: `docker`, `systemctl`, `journalctl`, `ss`, `ip`, `wl-paste`, `notify-send`
+- **Linux**: Rust 1.80+, Node.js 20+, `webkit2gtk-4.1`, `gtk+-3.0`, `libappindicator`. Optional CLIs: `docker`, `systemctl`, `kubectl`, `ss`, `ip`, `wl-paste`, `notify-send`, `pactl`.
+- **Windows 10 / 11**: Rust 1.80+ (MSVC toolchain), Node.js 20+, Microsoft Edge WebView2 (preinstalled on Windows 11, auto-bootstrapped by installer). Native support for Windows Services (`Get-Service`), Event Log, CoreAudio volume/mute, Windows Terminal SSH, `Get-Clipboard`, `netstat`/`ipconfig`, and `HKCU\...\Run` autostart.
 
 ## Build & Run
 
@@ -123,11 +121,12 @@ npm run tauri dev
 # Run Rust unit tests
 cargo test --manifest-path src-tauri/Cargo.toml
 
-# Build optimized release binary (LTO + strip)
+# Build optimized release binary & installers (Linux AppImage/deb/rpm or Windows .exe/.msi)
 npm run tauri build
 ```
 
-Release binary output: `src-tauri/target/release/aegis-companion`.
+- **Windows CI builds**: every push to `main` automatically builds `aegis-companion.exe`, NSIS `.exe` setup, and `.msi` installer via GitHub Actions (`.github/workflows/build-windows.yml`).
+- **Config location**: `~/.config/aegis-companion/config.json` on Linux, `%APPDATA%\aegis-companion\config.json` on Windows.
 
 ## Configuration & Wayland Notes
 

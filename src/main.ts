@@ -621,8 +621,8 @@ function renderSettingsPanel(container: HTMLElement): void {
     <div class="settings-card">
       <div class="settings-row">
         <div>
-          <div class="item-title">KDE Plasma Autostart</div>
-          <div class="item-sub">~/.config/autostart/aegis-companion.desktop</div>
+          <div class="item-title">System Autostart</div>
+          <div class="item-sub">KDE autostart (.desktop) / Windows HKCU Run</div>
         </div>
         <button id="btn-autostart" class="btn ${store.autostart ? "active" : ""}" type="button">${store.autostart ? "Enabled" : "Disabled"}</button>
       </div>
@@ -789,7 +789,7 @@ function renderDevOpsPanel(container: HTMLElement): void {
     <div class="section-head">
       <div class="subtabs">
         <button class="btn ${store.devopsSub === "docker" ? "active" : ""}" type="button" data-sub="docker">Docker</button>
-        <button class="btn ${store.devopsSub === "systemd" ? "active" : ""}" type="button" data-sub="systemd">systemd</button>
+        <button class="btn ${store.devopsSub === "systemd" ? "active" : ""}" type="button" data-sub="systemd">Services</button>
         <button class="btn ${store.devopsSub === "watchdog" ? "active" : ""}" type="button" data-sub="watchdog">Watchdog</button>
         <button class="btn ${store.devopsSub === "ssh" ? "active" : ""}" type="button" data-sub="ssh">SSH</button>
         <button class="btn ${store.devopsSub === "k8s" ? "active" : ""}" type="button" data-sub="k8s">K8s</button>
@@ -1157,7 +1157,7 @@ function renderPalettePanel(container: HTMLElement): void {
     store.clipboardHistory.length > 0
       ? `
       <div>
-        <div class="section-head"><span class="section-title">Wayland Clipboard History</span></div>
+        <div class="section-head"><span class="section-title">Clipboard History</span></div>
         <div class="list">
           ${store.clipboardHistory
             .slice(0, 5)

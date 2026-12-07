@@ -1,8 +1,8 @@
+use crate::cmd_util::hidden_command;
 use base64::engine::general_purpose::{STANDARD, URL_SAFE_NO_PAD};
 use base64::Engine;
 use serde::Serialize;
 use std::time::{Duration, Instant};
-use tokio::process::Command;
 use tokio::time::timeout;
 
 #[derive(Debug, Clone, Serialize)]
@@ -16,7 +16,7 @@ pub struct PaletteOutput {
 async fn run_cmd(program: &str, args: &[&str], timeout_secs: u64) -> Result<String, String> {
     let out = timeout(
         Duration::from_secs(timeout_secs),
-        Command::new(program).args(args).output(),
+        hidden_command(program).args(args).output(),
     )
     .await
     .map_err(|_| format!("Command `{program}` timed out after {timeout_secs}s"))?
@@ -92,12 +92,28 @@ pub async fn execute_palette_command(raw_input: &str) -> PaletteOutput {
             ]
             .join("\n"),
         )),
-        "/ports" => run_cmd("ss", &["-tulnp"], 4)
-            .await
-            .map(|b| ("Listening ports".to_string(), b)),
-        "/ip" => run_cmd("ip", &["-br", "a"], 4)
-            .await
-            .map(|b| ("Network interfaces".to_string(), b)),
+        "/ports" => {
+            if cfg!(target_os = "windows") {
+                run_cmd("netstat", &["-ano"], 5)
+                    .await
+                    .map(|b| ("Listening ports".to_string(), b))
+            } else {
+                run_cmd("ss", &["-tulnp"], 4)
+                    .await
+                    .map(|b| ("Listening ports".to_string(), b))
+            }
+        }
+        "/ip" => {
+            if cfg!(target_os = "windows") {
+                run_cmd("ipconfig", &[], 4)
+                    .await
+                    .map(|b| ("Network interfaces".to_string(), b))
+            } else {
+                run_cmd("ip", &["-br", "a"], 4)
+                    .await
+                    .map(|b| ("Network interfaces".to_string(), b))
+            }
+        }
         "/docker" => run_cmd(
             "docker",
             &["ps", "--format", "table {{.Names}}\t{{.Status}}\t{{.Ports}}"],
@@ -112,6 +128,10 @@ pub async fn execute_palette_command(raw_input: &str) -> PaletteOutput {
                     .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | ':'))
             {
                 Err("Usage: /ping <hostname-or-ip>".to_string())
+            } else if cfg!(target_os = "windows") {
+                run_cmd("ping", &["-n", "3", "-w", "2000", arg], 8)
+                    .await
+                    .map(|b| (format!("Ping {arg}"), b))
             } else {
                 run_cmd("ping", &["-c", "3", "-W", "2", arg], 8)
                     .await
@@ -202,12 +222,24 @@ pub async fn execute_palette_command(raw_input: &str) -> PaletteOutput {
                 eval_math(arg).map(|v| (format!("Calc: {arg}"), format!("{v}")))
             }
         }
-        "/clip" => run_cmd("wl-paste", &["--no-newline"], 2)
-            .await
-            .map(|b| ("Wayland clipboard".to_string(), b)),
+        "/clip" => {
+            if cfg!(target_os = "windows") {
+                run_cmd("powershell", &["-NoProfile", "-NonInteractive", "-Command", "Get-Clipboard -Raw"], 3)
+                    .await
+                    .map(|b| ("Windows clipboard".to_string(), b))
+            } else {
+                run_cmd("wl-paste", &["--no-newline"], 2)
+                    .await
+                    .map(|b| ("Wayland clipboard".to_string(), b))
+            }
+        }
         "/run" => {
             if arg.is_empty() {
                 Err("Usage: /run <shell command>".to_string())
+            } else if cfg!(target_os = "windows") {
+                run_cmd("powershell", &["-NoProfile", "-NonInteractive", "-Command", arg], 10)
+                    .await
+                    .map(|b| (format!("PowerShell: {arg}"), b))
             } else {
                 run_cmd("sh", &["-c", arg], 10)
                     .await
@@ -216,9 +248,15 @@ pub async fn execute_palette_command(raw_input: &str) -> PaletteOutput {
         }
         _ => {
             if !trimmed.starts_with('/') {
-                run_cmd("sh", &["-c", trimmed], 10)
-                    .await
-                    .map(|b| (format!("Shell: {trimmed}"), b))
+                if cfg!(target_os = "windows") {
+                    run_cmd("powershell", &["-NoProfile", "-NonInteractive", "-Command", trimmed], 10)
+                        .await
+                        .map(|b| (format!("PowerShell: {trimmed}"), b))
+                } else {
+                    run_cmd("sh", &["-c", trimmed], 10)
+                        .await
+                        .map(|b| (format!("Shell: {trimmed}"), b))
+                }
             } else {
                 Err(format!("Unknown command `{cmd}`. Type /help for options."))
             }

@@ -1,8 +1,8 @@
+use crate::cmd_util::hidden_command;
 use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::PathBuf;
 use std::time::Duration;
-use tokio::process::Command;
 use tokio::time::timeout;
 
 fn is_safe_token(s: &str) -> bool {
@@ -78,6 +78,7 @@ fn parse_ssh_config(raw: &str) -> Vec<SshHostEntry> {
     entries
 }
 
+#[cfg(not(target_os = "windows"))]
 pub async fn launch_ssh_terminal(alias: &str) -> Result<String, String> {
     if !is_safe_token(alias) {
         return Err("Invalid SSH host alias".to_string());
@@ -91,14 +92,14 @@ pub async fn launch_ssh_terminal(alias: &str) -> Result<String, String> {
     ];
 
     for (bin, args) in terminals {
-        if Command::new("which")
+        if hidden_command("which")
             .arg(bin)
             .output()
             .await
             .map(|o| o.status.success())
             .unwrap_or(false)
         {
-            Command::new(bin)
+            tokio::process::Command::new(bin)
                 .args(&args)
                 .spawn()
                 .map_err(|e| format!("Failed to launch {bin}: {e}"))?;
@@ -106,6 +107,35 @@ pub async fn launch_ssh_terminal(alias: &str) -> Result<String, String> {
         }
     }
     Err("No supported terminal emulator found (konsole/alacritty/kitty/wezterm/xterm)".to_string())
+}
+
+#[cfg(target_os = "windows")]
+pub async fn launch_ssh_terminal(alias: &str) -> Result<String, String> {
+    if !is_safe_token(alias) {
+        return Err("Invalid SSH host alias".to_string());
+    }
+    let terminals: [(&str, Vec<&str>); 4] = [
+        ("wt.exe", vec!["ssh", alias]),
+        ("pwsh.exe", vec!["-NoExit", "-Command", &format!("ssh {alias}")]),
+        ("powershell.exe", vec!["-NoExit", "-Command", &format!("ssh {alias}")]),
+        ("cmd.exe", vec!["/K", "ssh", alias]),
+    ];
+    for (bin, args) in terminals {
+        if hidden_command("where")
+            .arg(bin)
+            .output()
+            .await
+            .map(|o| o.status.success())
+            .unwrap_or(false)
+        {
+            tokio::process::Command::new(bin)
+                .args(&args)
+                .spawn()
+                .map_err(|e| format!("Failed to launch {bin}: {e}"))?;
+            return Ok(format!("Opened {bin} -> ssh {alias}"));
+        }
+    }
+    Err("No Windows terminal found (wt.exe/pwsh.exe/powershell.exe/cmd.exe)".to_string())
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -125,7 +155,7 @@ pub struct K8sPodListResult {
 }
 
 pub async fn list_k8s_pods(namespace: Option<&str>) -> K8sPodListResult {
-    let mut cmd = Command::new("kubectl");
+    let mut cmd = hidden_command("kubectl");
     cmd.args(["get", "pods", "-o", "json"]);
     match namespace.map(str::trim).filter(|s| !s.is_empty()) {
         Some(ns) if is_safe_token(ns) => {
@@ -222,7 +252,7 @@ pub async fn get_k8s_pod_logs(namespace: &str, pod: &str, tail: u32) -> Result<S
     let tail_arg = format!("--tail={}", tail.clamp(10, 200));
     let out = timeout(
         Duration::from_secs(6),
-        Command::new("kubectl")
+        hidden_command("kubectl")
             .args(["logs", "-n", namespace, pod, &tail_arg])
             .output(),
     )
@@ -436,10 +466,11 @@ pub async fn poll_monitoring_alerts(kind: &str, url: &str, token: &str) -> Monit
     }
 }
 
+#[cfg(not(target_os = "windows"))]
 pub async fn read_clipboard_text() -> Option<String> {
     let out = timeout(
         Duration::from_secs(2),
-        Command::new("wl-paste").args(["--no-newline"]).output(),
+        hidden_command("wl-paste").args(["--no-newline"]).output(),
     )
     .await
     .ok()?
@@ -448,6 +479,27 @@ pub async fn read_clipboard_text() -> Option<String> {
         return None;
     }
     let text = String::from_utf8_lossy(&out.stdout).to_string();
+    if text.trim().is_empty() || text.len() > 8192 {
+        return None;
+    }
+    Some(text)
+}
+
+#[cfg(target_os = "windows")]
+pub async fn read_clipboard_text() -> Option<String> {
+    let out = timeout(
+        Duration::from_secs(2),
+        hidden_command("powershell")
+            .args(["-NoProfile", "-NonInteractive", "-Command", "Get-Clipboard -Raw"])
+            .output(),
+    )
+    .await
+    .ok()?
+    .ok()?;
+    if !out.status.success() {
+        return None;
+    }
+    let text = String::from_utf8_lossy(&out.stdout).trim_end().to_string();
     if text.trim().is_empty() || text.len() > 8192 {
         return None;
     }

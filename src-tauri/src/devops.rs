@@ -1,8 +1,8 @@
+use crate::cmd_util::hidden_command;
 use crate::config::WatchdogTarget;
 use serde::{Deserialize, Serialize};
 use std::time::{Duration, Instant};
 use tokio::net::TcpStream;
-use tokio::process::Command;
 use tokio::time::timeout;
 
 #[derive(Debug, Clone, Serialize)]
@@ -48,7 +48,7 @@ fn is_safe_identifier(s: &str) -> bool {
 pub async fn list_docker_containers() -> DockerListResult {
     let output = timeout(
         Duration::from_secs(4),
-        Command::new("docker")
+        hidden_command("docker")
             .args(["ps", "-a", "--format", "{{json .}}"])
             .output(),
     )
@@ -114,7 +114,7 @@ pub async fn docker_action(container_id: &str, action: &str) -> Result<String, S
     }
     let out = timeout(
         Duration::from_secs(15),
-        Command::new("docker").args([action, container_id]).output(),
+        hidden_command("docker").args([action, container_id]).output(),
     )
     .await
     .map_err(|_| "Docker action timed out".to_string())?
@@ -134,7 +134,7 @@ pub async fn docker_logs(container_id: &str, tail: u32) -> Result<String, String
     let tail_str = tail.clamp(10, 200).to_string();
     let out = timeout(
         Duration::from_secs(6),
-        Command::new("docker")
+        hidden_command("docker")
             .args(["logs", "--tail", &tail_str, "--timestamps", container_id])
             .output(),
     )
@@ -175,8 +175,9 @@ pub struct SystemdUnitStatus {
     pub is_user: bool,
 }
 
+#[cfg(not(target_os = "windows"))]
 async fn query_unit(unit: &str, is_user: bool) -> Option<SystemdUnitStatus> {
-    let mut cmd = Command::new("systemctl");
+    let mut cmd = hidden_command("systemctl");
     if is_user {
         cmd.arg("--user");
     }
@@ -216,6 +217,7 @@ async fn query_unit(unit: &str, is_user: bool) -> Option<SystemdUnitStatus> {
     })
 }
 
+#[cfg(not(target_os = "windows"))]
 pub async fn list_systemd_units(units: &[String]) -> Vec<SystemdUnitStatus> {
     let mut results = Vec::new();
     for unit in units {
@@ -246,6 +248,46 @@ pub async fn list_systemd_units(units: &[String]) -> Vec<SystemdUnitStatus> {
     results
 }
 
+#[cfg(target_os = "windows")]
+pub async fn list_systemd_units(units: &[String]) -> Vec<SystemdUnitStatus> {
+    let mut results = Vec::new();
+    for unit in units {
+        if !is_safe_identifier(unit) {
+            continue;
+        }
+        let script = format!(
+            "$s = Get-Service -Name '{unit}' -ErrorAction SilentlyContinue; if ($s) {{ \"$($s.Status)|$($s.DisplayName)\" }} else {{ 'NotFound|Service not found' }}"
+        );
+        let out = timeout(
+            Duration::from_secs(4),
+            hidden_command("powershell")
+                .args(["-NoProfile", "-NonInteractive", "-Command", &script])
+                .output(),
+        )
+        .await;
+        if let Ok(Ok(res)) = out {
+            let line = String::from_utf8_lossy(&res.stdout).trim().to_string();
+            let (raw_status, desc) = line.split_once('|').unwrap_or(("Unknown", ""));
+            let active_state = if raw_status.eq_ignore_ascii_case("Running") {
+                "active"
+            } else {
+                "inactive"
+            }
+            .to_string();
+            results.push(SystemdUnitStatus {
+                unit: unit.clone(),
+                active_state,
+                sub_state: raw_status.to_lowercase(),
+                load_state: if raw_status == "NotFound" { "not-found" } else { "loaded" }.to_string(),
+                description: desc.to_string(),
+                is_user: false,
+            });
+        }
+    }
+    results
+}
+
+#[cfg(not(target_os = "windows"))]
 pub async fn systemd_action(unit: &str, action: &str, is_user: bool) -> Result<String, String> {
     if !is_safe_identifier(unit) {
         return Err("Invalid systemd unit name".to_string());
@@ -256,7 +298,7 @@ pub async fn systemd_action(unit: &str, action: &str, is_user: bool) -> Result<S
     let out = if is_user {
         timeout(
             Duration::from_secs(15),
-            Command::new("systemctl")
+            hidden_command("systemctl")
                 .args(["--user", action, unit])
                 .output(),
         )
@@ -264,7 +306,7 @@ pub async fn systemd_action(unit: &str, action: &str, is_user: bool) -> Result<S
     } else {
         timeout(
             Duration::from_secs(25),
-            Command::new("pkexec")
+            hidden_command("pkexec")
                 .args(["systemctl", action, unit])
                 .output(),
         )
@@ -285,12 +327,41 @@ pub async fn systemd_action(unit: &str, action: &str, is_user: bool) -> Result<S
     }
 }
 
+#[cfg(target_os = "windows")]
+pub async fn systemd_action(unit: &str, action: &str, _is_user: bool) -> Result<String, String> {
+    if !is_safe_identifier(unit) {
+        return Err("Invalid Windows service name".to_string());
+    }
+    let ps_cmd = match action {
+        "start" => format!("Start-Service -Name '{unit}' -ErrorAction Stop"),
+        "stop" => format!("Stop-Service -Name '{unit}' -Force -ErrorAction Stop"),
+        "restart" => format!("Restart-Service -Name '{unit}' -Force -ErrorAction Stop"),
+        _ => return Err("Unsupported service action".to_string()),
+    };
+    let out = timeout(
+        Duration::from_secs(20),
+        hidden_command("powershell")
+            .args(["-NoProfile", "-NonInteractive", "-Command", &ps_cmd])
+            .output(),
+    )
+    .await
+    .map_err(|_| "Service action timed out".to_string())?
+    .map_err(|e| format!("PowerShell failed: {e}"))?;
+
+    if out.status.success() {
+        Ok(format!("Windows service {unit}: {action} completed"))
+    } else {
+        Err(String::from_utf8_lossy(&out.stderr).trim().to_string())
+    }
+}
+
+#[cfg(not(target_os = "windows"))]
 pub async fn systemd_logs(unit: &str, is_user: bool, lines: u32) -> Result<String, String> {
     if !is_safe_identifier(unit) {
         return Err("Invalid systemd unit name".to_string());
     }
     let lines_str = lines.clamp(10, 150).to_string();
-    let mut cmd = Command::new("journalctl");
+    let mut cmd = hidden_command("journalctl");
     if is_user {
         cmd.arg("--user");
     }
@@ -310,6 +381,33 @@ pub async fn systemd_logs(unit: &str, is_user: bool, lines: u32) -> Result<Strin
     } else {
         Err(String::from_utf8_lossy(&out.stderr).trim().to_string())
     }
+}
+
+#[cfg(target_os = "windows")]
+pub async fn systemd_logs(unit: &str, _is_user: bool, lines: u32) -> Result<String, String> {
+    if !is_safe_identifier(unit) {
+        return Err("Invalid Windows service name".to_string());
+    }
+    let n = lines.clamp(10, 100);
+    let script = format!(
+        "Get-WinEvent -LogName System -MaxEvents 250 -ErrorAction SilentlyContinue | Where-Object {{ $_.Message -like '*{unit}*' -or $_.ProviderName -like '*{unit}*' }} | Select-Object -First {n} TimeCreated, LevelDisplayName, Message | Format-List | Out-String"
+    );
+    let out = timeout(
+        Duration::from_secs(8),
+        hidden_command("powershell")
+            .args(["-NoProfile", "-NonInteractive", "-Command", &script])
+            .output(),
+    )
+    .await
+    .map_err(|_| "Event Log query timed out".to_string())?
+    .map_err(|e| format!("PowerShell failed: {e}"))?;
+
+    let text = String::from_utf8_lossy(&out.stdout).trim().to_string();
+    Ok(if text.is_empty() {
+        format!("(no recent System Event Log entries matching {unit})")
+    } else {
+        text
+    })
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -417,15 +515,30 @@ pub async fn run_watchdog_checks(targets: Vec<WatchdogTarget>) -> Vec<WatchdogRe
     results
 }
 
+#[cfg(not(target_os = "windows"))]
 pub async fn send_desktop_notification(title: &str, body: &str, urgency: &str) -> Result<(), String> {
     let urg = match urgency {
         "low" | "normal" | "critical" => urgency,
         _ => "normal",
     };
-    Command::new("notify-send")
+    hidden_command("notify-send")
         .args(["-a", "Aegis Companion", "-u", urg, title, body])
         .output()
         .await
         .map_err(|e| format!("notify-send failed: {e}"))?;
+    Ok(())
+}
+
+#[cfg(target_os = "windows")]
+pub async fn send_desktop_notification(title: &str, body: &str, _urgency: &str) -> Result<(), String> {
+    let safe_title = title.replace('\'', "''");
+    let safe_body = body.replace('\'', "''");
+    let script = format!(
+        "Add-Type -AssemblyName System.Windows.Forms; $n = New-Object System.Windows.Forms.NotifyIcon; $n.Icon = [System.Drawing.SystemIcons]::Information; $n.Visible = $true; $n.ShowBalloonTip(4000, '{safe_title}', '{safe_body}', [System.Windows.Forms.ToolTipIcon]::Info); Start-Sleep -Milliseconds 4200; $n.Dispose()"
+    );
+    let _ = hidden_command("powershell")
+        .args(["-NoProfile", "-NonInteractive", "-Command", &script])
+        .spawn()
+        .map_err(|e| format!("Windows notification failed: {e}"))?;
     Ok(())
 }
