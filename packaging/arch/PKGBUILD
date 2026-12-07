@@ -1,0 +1,33 @@
+# Maintainer: zPrometheus98
+pkgname=aegis-companion
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Lightweight Linux desktop HUD & DevOps companion (Tauri v2 + WebGL2 + 12 mascots)"
+arch=('x86_64')
+url="https://github.com/zPrometheus98/aegis-companion"
+license=('MIT')
+depends=('webkit2gtk-4.1' 'gtk3' 'libappindicator-gtk3')
+optdepends=(
+  'docker: Docker container management'
+  'kubectl: Kubernetes pod & log monitoring'
+  'wl-clipboard: Wayland clipboard history'
+  'libpulse: PipeWire/PulseAudio volume control'
+  'libnotify: desktop alerts'
+)
+makedepends=('rust' 'cargo' 'nodejs' 'npm')
+source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/heads/main.tar.gz")
+sha256sums=('SKIP')
+
+build() {
+  cd "$srcdir/$pkgname-main"
+  npm ci
+  npm run build
+  cargo build --release --manifest-path src-tauri/Cargo.toml
+}
+
+package() {
+  cd "$srcdir/$pkgname-main"
+  install -Dm755 "src-tauri/target/release/aegis-companion" "$pkgdir/usr/bin/aegis-companion"
+  install -Dm644 "packaging/aegis-companion.desktop" "$pkgdir/usr/share/applications/aegis-companion.desktop"
+  install -Dm644 "src-tauri/icons/128x128.png" "$pkgdir/usr/share/icons/hicolor/128x128/apps/aegis-companion.png"
+}

@@ -16,9 +16,17 @@ import type {
   SshHostEntry,
   SystemdUnitStatus,
   TelemetrySnapshot,
+  ThemeId,
   VisualMode,
   WatchdogResult,
 } from "./types";
+
+const THEMES: { id: ThemeId; label: string }[] = [
+  { id: "cyan", label: "Obsidian Cyan" },
+  { id: "crimson", label: "Mechanicus Crimson" },
+  { id: "gold", label: "Orokin Gold" },
+  { id: "emerald", label: "Emerald Matrix" },
+];
 
 const CORE_VARIANTS: { id: CoreVariant; label: string }[] = [
   { id: "aegis", label: "Aegis" },
@@ -46,11 +54,12 @@ const MASCOT_VARIANTS: { id: MascotVariant; label: string }[] = [
   { id: "excalibur", label: "WF Excalibur" },
 ];
 
-type ActiveTab = "telemetry" | "devops" | "palette";
+type ActiveTab = "telemetry" | "devops" | "palette" | "settings";
 type DevOpsSubTab = "docker" | "systemd" | "watchdog" | "ssh" | "k8s" | "alerts";
 
 interface AppStore {
   config: AppConfig;
+  autostart: boolean;
   telemetry: TelemetrySnapshot | null;
   audio: AudioStatus | null;
   docker: DockerListResult | null;
@@ -101,6 +110,7 @@ const DEFAULT_CONFIG: AppConfig = {
 
 const store: AppStore = {
   config: structuredClone(DEFAULT_CONFIG),
+  autostart: false,
   telemetry: null,
   audio: null,
   docker: null,
@@ -315,6 +325,17 @@ async function togglePin(): Promise<void> {
   await persistConfig();
 }
 
+function applyTheme(theme: ThemeId): void {
+  document.documentElement.dataset.theme = theme;
+}
+
+async function setTheme(theme: ThemeId): Promise<void> {
+  store.config.theme = theme;
+  applyTheme(theme);
+  renderer?.triggerPulse(0.75);
+  await persistConfig();
+}
+
 function mountShell(): void {
   const root = document.getElementById("app");
   if (!root) return;
@@ -370,9 +391,10 @@ function mountShell(): void {
 
       <main class="deck">
         <nav class="tabs" role="tablist" aria-label="Companion sections">
-          <button class="tab-btn" role="tab" type="button" data-tab="telemetry" aria-selected="true">${icons.cpu}<span>Telemetry</span></button>
+          <button class="tab-btn" role="tab" type="button" data-tab="telemetry" aria-selected="true">${icons.cpu}<span>System</span></button>
           <button class="tab-btn" role="tab" type="button" data-tab="devops" aria-selected="false">${icons.server}<span>DevOps</span></button>
           <button class="tab-btn" role="tab" type="button" data-tab="palette" aria-selected="false">${icons.terminal}<span>Palette</span></button>
+          <button class="tab-btn" role="tab" type="button" data-tab="settings" aria-selected="false">${icons.settings}<span>Config</span></button>
         </nav>
         <div id="panel-body" class="panel-body"></div>
       </main>
@@ -577,9 +599,78 @@ function renderPanel(): void {
     renderTelemetryPanel(body);
   } else if (store.activeTab === "devops") {
     renderDevOpsPanel(body);
-  } else {
+  } else if (store.activeTab === "palette") {
     renderPalettePanel(body);
+  } else {
+    renderSettingsPanel(body);
   }
+}
+
+function renderSettingsPanel(container: HTMLElement): void {
+  const themeBtns = THEMES.map(
+    (t) =>
+      `<button class="btn ${store.config.theme === t.id ? "active" : ""}" type="button" data-theme-id="${t.id}">${esc(t.label)}</button>`
+  ).join("");
+
+  container.innerHTML = `
+    <div class="settings-card">
+      <div class="section-title">Accent Theme</div>
+      <div class="theme-grid">${themeBtns}</div>
+    </div>
+
+    <div class="settings-card">
+      <div class="settings-row">
+        <div>
+          <div class="item-title">KDE Plasma Autostart</div>
+          <div class="item-sub">~/.config/autostart/aegis-companion.desktop</div>
+        </div>
+        <button id="btn-autostart" class="btn ${store.autostart ? "active" : ""}" type="button">${store.autostart ? "Enabled" : "Disabled"}</button>
+      </div>
+    </div>
+
+    <form id="form-llm-cfg" class="settings-card">
+      <div class="settings-row">
+        <div class="section-title">Optional Local LLM (Ollama / OpenAI)</div>
+        <label class="item-sub"><input id="llm-enabled" type="checkbox" ${store.config.llm_enabled ? "checked" : ""} /> Enable /ai</label>
+      </div>
+      <input id="llm-endpoint" class="input" type="text" value="${esc(store.config.llm_endpoint)}" placeholder="http://127.0.0.1:11434/v1/chat/completions" aria-label="LLM endpoint URL" />
+      <input id="llm-model" class="input" type="text" value="${esc(store.config.llm_model)}" placeholder="llama3.2" aria-label="LLM model name" />
+      <input id="llm-key" class="input" type="password" value="${esc(store.config.llm_api_key)}" placeholder="Optional API key (stored locally only)" aria-label="Optional LLM API key" />
+      <button class="btn primary" type="submit">Save LLM Settings</button>
+    </form>
+
+    <div class="settings-card">
+      <div class="section-title">Custom Quote Packs</div>
+      <div class="item-sub">Drop JSON packs into ~/.config/aegis-companion/packs/ to extend any mascot's quotes. Global shortcut: Alt+Shift+A.</div>
+    </div>
+  `;
+
+  container.querySelectorAll<HTMLButtonElement>("[data-theme-id]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      await setTheme(btn.dataset.themeId as ThemeId);
+      renderPanel();
+    });
+  });
+
+  document.getElementById("btn-autostart")?.addEventListener("click", async () => {
+    try {
+      store.autostart = await api.setAutostartEnabled(!store.autostart);
+      showToast(store.autostart ? "Autostart enabled" : "Autostart disabled");
+      renderPanel();
+    } catch (e) {
+      showToast(String(e));
+    }
+  });
+
+  document.getElementById("form-llm-cfg")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    store.config.llm_enabled = (document.getElementById("llm-enabled") as HTMLInputElement).checked;
+    store.config.llm_endpoint = (document.getElementById("llm-endpoint") as HTMLInputElement).value.trim();
+    store.config.llm_model = (document.getElementById("llm-model") as HTMLInputElement).value.trim();
+    store.config.llm_api_key = (document.getElementById("llm-key") as HTMLInputElement).value.trim();
+    await persistConfig();
+    showToast("LLM settings saved locally");
+  });
 }
 
 function renderTelemetryPanel(container: HTMLElement): void {
@@ -1102,6 +1193,48 @@ function renderPalettePanel(container: HTMLElement): void {
   const runCmd = async (cmd: string) => {
     const trimmed = cmd.trim();
     if (!trimmed) return;
+    if (trimmed.startsWith("/theme ")) {
+      const th = trimmed.slice(7).trim().toLowerCase() as ThemeId;
+      if (THEMES.some((t) => t.id === th)) {
+        await setTheme(th);
+        store.paletteOut = { ok: true, title: "Theme updated", body: `Active theme: ${th}`, elapsed_ms: 1 };
+      } else {
+        store.paletteOut = {
+          ok: false,
+          title: "Unknown theme",
+          body: `Available: ${THEMES.map((t) => t.id).join(", ")}`,
+          elapsed_ms: 0,
+        };
+      }
+      renderPanel();
+      return;
+    }
+    if (trimmed.startsWith("/ai ")) {
+      const prompt = trimmed.slice(4).trim();
+      store.paletteBusy = true;
+      renderer?.triggerPulse(0.85);
+      const t0 = performance.now();
+      try {
+        const reply = await api.askLocalLlm(prompt);
+        store.paletteOut = {
+          ok: true,
+          title: `LLM (${store.config.llm_model})`,
+          body: reply,
+          elapsed_ms: Math.round(performance.now() - t0),
+        };
+      } catch (e) {
+        store.paletteOut = {
+          ok: false,
+          title: "LLM error",
+          body: String(e),
+          elapsed_ms: Math.round(performance.now() - t0),
+        };
+      } finally {
+        store.paletteBusy = false;
+        renderPanel();
+      }
+      return;
+    }
     if (trimmed === "/quotes on" || trimmed === "/quotes off") {
       store.config.quotes_enabled = trimmed.endsWith("on");
       const btn = document.getElementById("btn-quotes");
@@ -1299,6 +1432,8 @@ async function bootstrap(): Promise<void> {
   if (isTauriRuntime()) {
     try {
       store.config = await api.getConfig();
+      store.autostart = await api.getAutostartEnabled();
+      applyTheme(store.config.theme ?? "cyan");
       await winApi.setAlwaysOnTop(store.config.always_on_top);
       await winApi.setWindowLayout(
         store.config.floating_mode ? "floating" : store.config.compact_mode ? "compact" : "full"

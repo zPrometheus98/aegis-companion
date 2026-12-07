@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Aegis Companion
+Comment=Lightweight Linux desktop HUD & DevOps companion
+Exec=aegis-companion
+Icon=aegis-companion
+Terminal=false
+Categories=System;Utility;Monitor;
+StartupNotify=false
+X-GNOME-Autostart-enabled=true

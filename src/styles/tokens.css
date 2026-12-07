@@ -63,3 +63,24 @@
   /* Focus */
   --focus-ring: 0 0 0 2px var(--p-obsidian-950), 0 0 0 4px var(--action-primary);
 }
+
+[data-theme="crimson"] {
+  --action-primary: #f43f5e;
+  --action-primary-hover: #fda4af;
+  --border-accent: rgba(244, 63, 94, 0.45);
+  --surface-hover: rgba(244, 63, 94, 0.14);
+}
+
+[data-theme="gold"] {
+  --action-primary: #eab308;
+  --action-primary-hover: #fde047;
+  --border-accent: rgba(234, 179, 8, 0.45);
+  --surface-hover: rgba(234, 179, 8, 0.14);
+}
+
+[data-theme="emerald"] {
+  --action-primary: #10b981;
+  --action-primary-hover: #6ee7b7;
+  --border-accent: rgba(16, 185, 129, 0.45);
+  --surface-hover: rgba(16, 185, 129, 0.14);
+}

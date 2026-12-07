@@ -4,6 +4,7 @@ mod devops;
 mod infra;
 mod packs;
 mod palette;
+mod system;
 mod telemetry;
 
 use audio::AudioStatus;
@@ -150,6 +151,33 @@ async fn get_clipboard_text() -> Option<String> {
     infra::read_clipboard_text().await
 }
 
+#[tauri::command]
+fn get_autostart_enabled() -> bool {
+    system::is_autostart_enabled()
+}
+
+#[tauri::command]
+fn set_autostart_enabled(enabled: bool) -> Result<bool, String> {
+    system::set_autostart_enabled(enabled)
+}
+
+#[tauri::command]
+async fn ask_local_llm(state: State<'_, AppState>, prompt: String) -> Result<String, String> {
+    let (enabled, endpoint, model, api_key) = {
+        let cfg = state.config.lock().unwrap();
+        (
+            cfg.llm_enabled,
+            cfg.llm_endpoint.clone(),
+            cfg.llm_model.clone(),
+            cfg.llm_api_key.clone(),
+        )
+    };
+    if !enabled {
+        return Err("Local LLM bridge is disabled. Enable it in Settings tab.".to_string());
+    }
+    system::query_local_llm(&endpoint, &model, &api_key, &prompt).await
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let initial_cfg = config::load_config();
@@ -249,7 +277,10 @@ pub fn run() {
             get_k8s_pods,
             get_k8s_logs,
             get_monitoring_alerts,
-            get_clipboard_text
+            get_clipboard_text,
+            get_autostart_enabled,
+            set_autostart_enabled,
+            ask_local_llm
         ])
         .run(tauri::generate_context!())
         .expect("error while running Aegis Companion");

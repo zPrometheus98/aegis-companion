@@ -52,6 +52,9 @@ export const api = {
     invoke<string>("get_k8s_logs", { namespace, pod, tail }),
   getMonitoringAlerts: () => invoke<MonitoringResult>("get_monitoring_alerts"),
   getClipboardText: () => invoke<string | null>("get_clipboard_text"),
+  getAutostartEnabled: () => invoke<boolean>("get_autostart_enabled"),
+  setAutostartEnabled: (enabled: boolean) => invoke<boolean>("set_autostart_enabled", { enabled }),
+  askLocalLlm: (prompt: string) => invoke<string>("ask_local_llm", { prompt }),
 };
 
 export const winApi = {

@@ -84,6 +84,8 @@ pub async fn execute_palette_command(raw_input: &str) -> PaletteOutput {
                 "/mode <m>        Switch mode: core | mascot",
                 "/float           Toggle frameless floating companion mode",
                 "/quotes on|off   Toggle mascot speech bubbles",
+                "/theme <t>       Theme: cyan | crimson | gold | emerald",
+                "/ai <prompt>     Ask optional local LLM (enable in Settings)",
                 "/core <v>        Core: aegis|singularity|prism|pulse|hextech|mechanicus|ender|void",
                 "/mascot <v>      Mascot: owl|fox|cat|ghost|poro|blitz|servoskull|spacemarine|allay|creeper|ordis|excalibur",
                 "/run <shell>     Execute local shell command (10s limit)",
