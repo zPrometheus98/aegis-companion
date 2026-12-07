@@ -1,4 +1,5 @@
 use serde::Serialize;
+#[cfg(target_os = "linux")]
 use std::fs;
 use std::time::Instant;
 use sysinfo::{Components, Disks, Networks, System};
