@@ -437,10 +437,11 @@ pub async fn install_github_update(
         let dest = std::env::temp_dir().join(safe_name);
         std::fs::write(&dest, &bytes)
             .map_err(|e| format!("Failed saving installer: {e}"))?;
+        let path_str = dest.to_string_lossy().to_string();
 
         if lower.ends_with(".msi") {
-            crate::cmd_util::std_cmd("msiexec")
-                .args(["/i", &dest.to_string_lossy()])
+            crate::cmd_util::hidden_std_command("msiexec")
+                .args(["/i", &path_str])
                 .spawn()
                 .map_err(|e| format!("Failed launching MSI installer: {e}"))?;
         } else if lower.ends_with(".exe") {
@@ -454,7 +455,6 @@ pub async fn install_github_update(
             return Err("Unsupported Windows update artifact format".to_string());
         }
 
-        let path_str = dest.to_string_lossy().to_string();
         return Ok(UpdateInstallResult {
             ok: true,
             restarting: true,
@@ -470,7 +470,7 @@ pub fn open_external_url(url: &str) -> Result<(), String> {
     }
     #[cfg(target_os = "windows")]
     {
-        crate::cmd_util::std_cmd("cmd")
+        crate::cmd_util::hidden_std_command("cmd")
             .args(["/C", "start", "", url])
             .spawn()
             .map_err(|e| format!("Failed opening URL: {e}"))?;
@@ -498,7 +498,7 @@ pub fn open_config_folder() -> Result<String, String> {
     let path_str = dir.to_string_lossy().to_string();
     #[cfg(target_os = "windows")]
     {
-        crate::cmd_util::std_cmd("explorer")
+        crate::cmd_util::hidden_std_command("explorer")
             .arg(&path_str)
             .spawn()
             .map_err(|e| format!("Failed opening folder: {e}"))?;
