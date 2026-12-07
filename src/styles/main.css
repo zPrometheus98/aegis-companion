@@ -390,6 +390,21 @@ body {
   color: var(--action-primary);
 }
 
+.shell.compact .titlebar {
+  padding: 5px 8px;
+  gap: 4px;
+}
+
+.shell.compact .brand-name,
+.shell.compact .brand-host {
+  display: none;
+}
+
+.shell.compact .win-controls .icon-btn {
+  width: 26px;
+  height: 26px;
+}
+
 .shell.compact .stage-top-row {
   flex-wrap: wrap;
 }
@@ -439,11 +454,15 @@ body {
 
 .float-exit-btn {
   display: none;
+  pointer-events: auto;
 }
 
 .shell.floating .float-exit-btn {
   display: inline-flex;
-  background: rgba(7, 11, 18, 0.82);
+  pointer-events: auto;
+  position: relative;
+  z-index: 4;
+  background: rgba(7, 11, 18, 0.86);
   border: 1px solid var(--border-subtle);
 }
 

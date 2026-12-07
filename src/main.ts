@@ -414,7 +414,9 @@ function applyWindowClasses(): void {
   const btnCompact = document.getElementById("btn-compact");
   if (btnCompact) {
     btnCompact.innerHTML = store.config.compact_mode ? icons.expand : icons.minimize;
-    btnCompact.setAttribute("aria-label", store.config.compact_mode ? "Expand HUD" : "Compact mode");
+    const label = store.config.compact_mode ? "Expand HUD" : "Compact mode";
+    btnCompact.setAttribute("aria-label", label);
+    btnCompact.setAttribute("title", label);
   }
   const btnFloat = document.getElementById("btn-float");
   if (btnFloat) {
@@ -616,6 +618,8 @@ function mountShell(): void {
     if ((e.target as HTMLElement).closest("button")) return;
     if (store.config.floating_mode) {
       void toggleFloating();
+    } else if (store.config.compact_mode) {
+      void toggleCompact();
     }
   });
   stage?.addEventListener("click", (e) => {
