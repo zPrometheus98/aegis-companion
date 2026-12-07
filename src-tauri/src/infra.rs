@@ -114,10 +114,11 @@ pub async fn launch_ssh_terminal(alias: &str) -> Result<String, String> {
     if !is_safe_token(alias) {
         return Err("Invalid SSH host alias".to_string());
     }
+    let ssh_cmd = format!("ssh {alias}");
     let terminals: [(&str, Vec<&str>); 4] = [
         ("wt.exe", vec!["ssh", alias]),
-        ("pwsh.exe", vec!["-NoExit", "-Command", &format!("ssh {alias}")]),
-        ("powershell.exe", vec!["-NoExit", "-Command", &format!("ssh {alias}")]),
+        ("pwsh.exe", vec!["-NoExit", "-Command", &ssh_cmd]),
+        ("powershell.exe", vec!["-NoExit", "-Command", &ssh_cmd]),
         ("cmd.exe", vec!["/K", "ssh", alias]),
     ];
     for (bin, args) in terminals {
