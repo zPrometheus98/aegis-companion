@@ -154,3 +154,94 @@ pub async fn query_local_llm(
     }
     Err("Unexpected LLM response format".to_string())
 }
+
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct UpdateCheckResult {
+    pub current_version: String,
+    pub latest_version: Option<String>,
+    pub update_available: bool,
+    pub release_url: String,
+    pub message: String,
+}
+
+pub async fn check_github_updates() -> UpdateCheckResult {
+    let current = env!("CARGO_PKG_VERSION").to_string();
+    let repo_url = "https://github.com/zPrometheus98/aegis-companion/releases".to_string();
+    let Ok(client) = reqwest::Client::builder()
+        .timeout(Duration::from_secs(6))
+        .user_agent("AegisCompanion")
+        .build()
+    else {
+        return UpdateCheckResult {
+            current_version: current,
+            latest_version: None,
+            update_available: false,
+            release_url: repo_url,
+            message: "HTTP client init failed".to_string(),
+        };
+    };
+
+    match client
+        .get("https://api.github.com/repos/zPrometheus98/aegis-companion/releases/latest")
+        .send()
+        .await
+    {
+        Ok(resp) if resp.status().is_success() => {
+            if let Ok(raw) = resp.text().await {
+                if let Ok(val) = serde_json::from_str::<serde_json::Value>(&raw) {
+                    let tag = val
+                        .get("tag_name")
+                        .and_then(|v| v.as_str())
+                        .unwrap_or("")
+                        .trim_start_matches('v')
+                        .to_string();
+                    let html_url = val
+                        .get("html_url")
+                        .and_then(|v| v.as_str())
+                        .map(|s| s.to_string())
+                        .unwrap_or(repo_url);
+                    let update_available = !tag.is_empty() && tag != current;
+                    return UpdateCheckResult {
+                        current_version: current.clone(),
+                        latest_version: Some(tag.clone()),
+                        update_available,
+                        release_url: html_url,
+                        message: if update_available {
+                            format!("New release v{tag} available")
+                        } else {
+                            format!("Up to date (v{current})")
+                        },
+                    };
+                }
+            }
+            UpdateCheckResult {
+                current_version: current,
+                latest_version: None,
+                update_available: false,
+                release_url: repo_url,
+                message: "Could not parse GitHub release metadata".to_string(),
+            }
+        }
+        Ok(resp) if resp.status().as_u16() == 404 => UpdateCheckResult {
+            current_version: current.clone(),
+            latest_version: None,
+            update_available: false,
+            release_url: repo_url,
+            message: format!("Running v{current} (no tagged release published yet)"),
+        },
+        Ok(resp) => UpdateCheckResult {
+            current_version: current,
+            latest_version: None,
+            update_available: false,
+            release_url: repo_url,
+            message: format!("GitHub API HTTP {}", resp.status()),
+        },
+        Err(e) => UpdateCheckResult {
+            current_version: current,
+            latest_version: None,
+            update_available: false,
+            release_url: repo_url,
+            message: format!("Offline or unreachable: {e}"),
+        },
+    }
+}

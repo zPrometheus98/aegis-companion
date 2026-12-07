@@ -184,3 +184,11 @@ export interface MonitoringResult {
   error: string | null;
   alerts: MonitoringAlert[];
 }
+
+export interface UpdateCheckResult {
+  current_version: string;
+  latest_version: string | null;
+  update_available: boolean;
+  release_url: string;
+  message: string;
+}

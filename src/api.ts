@@ -11,6 +11,7 @@ import type {
   SshHostEntry,
   SystemdUnitStatus,
   TelemetrySnapshot,
+  UpdateCheckResult,
   WatchdogResult,
   WatchdogTarget,
 } from "./types";
@@ -60,6 +61,7 @@ export const api = {
     invoke<void>("snap_window_corner", { corner }),
   setClickThrough: (enabled: boolean) => invoke<boolean>("set_click_through", { enabled }),
   askLocalLlm: (prompt: string) => invoke<string>("ask_local_llm", { prompt }),
+  checkForUpdates: () => invoke<UpdateCheckResult>("check_for_updates"),
 };
 
 export const winApi = {

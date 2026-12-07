@@ -787,8 +787,13 @@ function renderSettingsPanel(container: HTMLElement): void {
     </form>
 
     <div class="settings-card">
-      <div class="section-title">Custom Quote Packs</div>
-      <div class="item-sub">Drop JSON packs into ~/.config/aegis-companion/packs/ to extend any mascot's quotes. Global shortcut: Alt+Shift+A.</div>
+      <div class="settings-row">
+        <div>
+          <div class="item-title">Updates & Custom Packs</div>
+          <div class="item-sub">Secrets stored in OS Keyring / Windows DPAPI. Packs: ~/.config/aegis-companion/packs/</div>
+        </div>
+        <button id="btn-check-updates" class="btn" type="button">Check Updates</button>
+      </div>
     </div>
   `;
 
@@ -839,6 +844,16 @@ function renderSettingsPanel(container: HTMLElement): void {
       store.autostart = await api.setAutostartEnabled(!store.autostart);
       showToast(store.autostart ? "Autostart enabled" : "Autostart disabled");
       renderPanel();
+    } catch (e) {
+      showToast(String(e));
+    }
+  });
+
+  document.getElementById("btn-check-updates")?.addEventListener("click", async () => {
+    showToast("Checking GitHub releases...");
+    try {
+      const res = await api.checkForUpdates();
+      showToast(res.message);
     } catch (e) {
       showToast(String(e));
     }

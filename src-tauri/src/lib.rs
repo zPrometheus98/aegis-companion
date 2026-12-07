@@ -229,6 +229,11 @@ async fn ask_local_llm(state: State<'_, AppState>, prompt: String) -> Result<Str
     system::query_local_llm(&endpoint, &model, &api_key, &prompt).await
 }
 
+#[tauri::command]
+async fn check_for_updates() -> system::UpdateCheckResult {
+    system::check_github_updates().await
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let initial_cfg = config::load_config();
@@ -345,7 +350,8 @@ pub fn run() {
             set_autostart_enabled,
             snap_window_corner,
             set_click_through,
-            ask_local_llm
+            ask_local_llm,
+            check_for_updates
         ])
         .run(tauri::generate_context!())
         .expect("error while running Aegis Companion");
