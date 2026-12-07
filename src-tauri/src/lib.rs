@@ -43,7 +43,16 @@ fn get_config(state: State<AppState>) -> AppConfig {
 }
 
 #[tauri::command]
-fn update_config(state: State<AppState>, new_config: AppConfig) -> Result<AppConfig, String> {
+fn update_config(state: State<AppState>, mut new_config: AppConfig) -> Result<AppConfig, String> {
+    {
+        let existing = state.config.lock().unwrap();
+        if new_config.monitoring_token.is_empty() && !existing.monitoring_token.is_empty() {
+            new_config.monitoring_token = existing.monitoring_token.clone();
+        }
+        if new_config.llm_api_key.is_empty() && !existing.llm_api_key.is_empty() {
+            new_config.llm_api_key = existing.llm_api_key.clone();
+        }
+    }
     config::save_config(&new_config)?;
     let mut cfg = state.config.lock().unwrap();
     *cfg = new_config.clone();

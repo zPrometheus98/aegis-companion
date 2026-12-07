@@ -253,8 +253,8 @@ function renderSparkline(data: number[], maxVal: number, strokeVar = "var(--acti
   return `<svg class="sparkline-svg" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><polyline fill="none" stroke="${strokeVar}" stroke-width="1.6" stroke-linejoin="round" points="${pts}"/></svg>`;
 }
 
-function esc(s: string): string {
-  return s
+function esc(s: string | null | undefined): string {
+  return String(s ?? "")
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
@@ -335,7 +335,8 @@ async function toggleQuotes(): Promise<void> {
 async function persistConfig(): Promise<void> {
   if (!isTauriRuntime()) return;
   try {
-    store.config = await api.updateConfig(store.config);
+    const saved = await api.updateConfig(store.config);
+    store.config = { ...DEFAULT_CONFIG, ...saved };
   } catch (err) {
     showToast(`Config save failed: ${String(err)}`);
   }
@@ -1155,7 +1156,8 @@ function renderSettingsPanel(container: HTMLElement): void {
 
   document.getElementById("btn-reset-cfg")?.addEventListener("click", async () => {
     try {
-      store.config = isTauriRuntime() ? await api.resetConfig() : structuredClone(DEFAULT_CONFIG);
+      const reset = isTauriRuntime() ? await api.resetConfig() : structuredClone(DEFAULT_CONFIG);
+      store.config = { ...DEFAULT_CONFIG, ...reset };
       applyTheme(store.config.theme);
       syncVisualUI();
       applyWindowClasses();
@@ -2017,7 +2019,8 @@ async function refreshDevOps(): Promise<void> {
 async function bootstrap(): Promise<void> {
   if (isTauriRuntime()) {
     try {
-      store.config = await api.getConfig();
+      const loaded = await api.getConfig();
+      store.config = { ...DEFAULT_CONFIG, ...loaded };
       store.autostart = await api.getAutostartEnabled();
       applyTheme(store.config.theme ?? "cyan");
       await winApi.setAlwaysOnTop(store.config.always_on_top);
