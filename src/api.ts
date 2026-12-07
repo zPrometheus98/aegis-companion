@@ -56,6 +56,9 @@ export const api = {
   getClipboardText: () => invoke<string | null>("get_clipboard_text"),
   getAutostartEnabled: () => invoke<boolean>("get_autostart_enabled"),
   setAutostartEnabled: (enabled: boolean) => invoke<boolean>("set_autostart_enabled", { enabled }),
+  snapWindowCorner: (corner: "top-left" | "top-right" | "bottom-left" | "bottom-right") =>
+    invoke<void>("snap_window_corner", { corner }),
+  setClickThrough: (enabled: boolean) => invoke<boolean>("set_click_through", { enabled }),
   askLocalLlm: (prompt: string) => invoke<string>("ask_local_llm", { prompt }),
 };
 

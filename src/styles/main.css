@@ -447,6 +447,11 @@ body {
   border: 1px solid var(--border-subtle);
 }
 
+.shell.night {
+  opacity: 0.78;
+  filter: saturate(0.75) brightness(0.86);
+}
+
 /* Mascot speech bubble */
 .speech-bubble {
   position: absolute;

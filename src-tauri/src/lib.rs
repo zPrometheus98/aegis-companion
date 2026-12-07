@@ -168,6 +168,50 @@ fn set_autostart_enabled(enabled: bool) -> Result<bool, String> {
 }
 
 #[tauri::command]
+fn snap_window_corner(app: tauri::AppHandle, corner: String) -> Result<(), String> {
+    let win = app
+        .get_webview_window("main")
+        .ok_or_else(|| "Main window not found".to_string())?;
+    let monitor = win
+        .current_monitor()
+        .map_err(|e| e.to_string())?
+        .ok_or_else(|| "No active monitor".to_string())?;
+    let m_pos = monitor.position();
+    let m_size = monitor.size();
+    let w_size = win.outer_size().map_err(|e| e.to_string())?;
+    let pad = 16i32;
+    let taskbar_pad = 54i32;
+
+    let (x, y) = match corner.as_str() {
+        "top-left" => (m_pos.x + pad, m_pos.y + pad),
+        "bottom-left" => (
+            m_pos.x + pad,
+            m_pos.y + (m_size.height as i32) - (w_size.height as i32) - taskbar_pad,
+        ),
+        "bottom-right" => (
+            m_pos.x + (m_size.width as i32) - (w_size.width as i32) - pad,
+            m_pos.y + (m_size.height as i32) - (w_size.height as i32) - taskbar_pad,
+        ),
+        _ => (
+            m_pos.x + (m_size.width as i32) - (w_size.width as i32) - pad,
+            m_pos.y + pad,
+        ),
+    };
+    win.set_position(tauri::PhysicalPosition::new(x, y))
+        .map_err(|e| format!("Failed to position window: {e}"))
+}
+
+#[tauri::command]
+fn set_click_through(app: tauri::AppHandle, enabled: bool) -> Result<bool, String> {
+    let win = app
+        .get_webview_window("main")
+        .ok_or_else(|| "Main window not found".to_string())?;
+    win.set_ignore_cursor_events(enabled)
+        .map_err(|e| format!("Failed to toggle click-through: {e}"))?;
+    Ok(enabled)
+}
+
+#[tauri::command]
 async fn ask_local_llm(state: State<'_, AppState>, prompt: String) -> Result<String, String> {
     let (enabled, endpoint, model, api_key) = {
         let cfg = state.config.lock().unwrap();
@@ -198,6 +242,7 @@ pub fn run() {
                 .with_handler(|app, _shortcut, event| {
                     if event.state() == ShortcutState::Pressed {
                         if let Some(win) = app.get_webview_window("main") {
+                            let _ = win.set_ignore_cursor_events(false);
                             if win.is_visible().unwrap_or(false) {
                                 let _ = win.hide();
                             } else {
@@ -214,8 +259,10 @@ pub fn run() {
             // Register system-wide summon shortcut (best-effort on Wayland)
             let _ = app.global_shortcut().register("Alt+Shift+A");
             let show_item = MenuItem::with_id(app, "toggle", "Show / Hide Aegis", true, None::<&str>)?;
+            let interactive_item =
+                MenuItem::with_id(app, "interactive", "Restore Mouse Control", true, None::<&str>)?;
             let quit_item = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
-            let menu = Menu::with_items(app, &[&show_item, &quit_item])?;
+            let menu = Menu::with_items(app, &[&show_item, &interactive_item, &quit_item])?;
 
             let mut tray_builder = TrayIconBuilder::new()
                 .menu(&menu)
@@ -223,12 +270,20 @@ pub fn run() {
                 .on_menu_event(|app, event| match event.id.as_ref() {
                     "toggle" => {
                         if let Some(win) = app.get_webview_window("main") {
+                            let _ = win.set_ignore_cursor_events(false);
                             if win.is_visible().unwrap_or(false) {
                                 let _ = win.hide();
                             } else {
                                 let _ = win.show();
                                 let _ = win.set_focus();
                             }
+                        }
+                    }
+                    "interactive" => {
+                        if let Some(win) = app.get_webview_window("main") {
+                            let _ = win.set_ignore_cursor_events(false);
+                            let _ = win.show();
+                            let _ = win.set_focus();
                         }
                     }
                     "quit" => {
@@ -287,6 +342,8 @@ pub fn run() {
             get_clipboard_text,
             get_autostart_enabled,
             set_autostart_enabled,
+            snap_window_corner,
+            set_click_through,
             ask_local_llm
         ])
         .run(tauri::generate_context!())

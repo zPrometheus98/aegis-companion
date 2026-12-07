@@ -387,6 +387,7 @@ function applyWindowClasses(): void {
   if (!shell) return;
   shell.classList.toggle("floating", store.config.floating_mode);
   shell.classList.toggle("compact", !store.config.floating_mode && store.config.compact_mode);
+  shell.classList.toggle("night", store.config.night_mode);
 
   const btnCompact = document.getElementById("btn-compact");
   if (btnCompact) {
@@ -724,6 +725,30 @@ function renderSettingsPanel(container: HTMLElement): void {
     </div>
 
     <div class="settings-card">
+      <div class="section-title">Desktop Pet Controls</div>
+      <div class="theme-grid">
+        <button class="btn" type="button" data-snap="top-left">Snap Top-Left</button>
+        <button class="btn" type="button" data-snap="top-right">Snap Top-Right</button>
+        <button class="btn" type="button" data-snap="bottom-left">Snap Bottom-Left</button>
+        <button class="btn" type="button" data-snap="bottom-right">Snap Bottom-Right</button>
+      </div>
+      <div class="settings-row">
+        <div>
+          <div class="item-title">Night / Sleep Dim</div>
+          <div class="item-sub">Soft low-glare dimming for late-night work</div>
+        </div>
+        <button id="btn-night" class="btn ${store.config.night_mode ? "active" : ""}" type="button">${store.config.night_mode ? "On" : "Off"}</button>
+      </div>
+      <div class="settings-row">
+        <div>
+          <div class="item-title">Ghost Click-Through</div>
+          <div class="item-sub">Restore via system tray or Alt+Shift+A</div>
+        </div>
+        <button id="btn-ghost-mode" class="btn" type="button">Enable</button>
+      </div>
+    </div>
+
+    <div class="settings-card">
       <div class="settings-row">
         <div>
           <div class="item-title">System Autostart</div>
@@ -755,6 +780,34 @@ function renderSettingsPanel(container: HTMLElement): void {
       await setTheme(btn.dataset.themeId as ThemeId);
       renderPanel();
     });
+  });
+
+  container.querySelectorAll<HTMLButtonElement>("[data-snap]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const corner = btn.dataset.snap as "top-left" | "top-right" | "bottom-left" | "bottom-right";
+      try {
+        await api.snapWindowCorner(corner);
+        showToast(`Snapped to ${corner}`);
+      } catch (e) {
+        showToast(String(e));
+      }
+    });
+  });
+
+  document.getElementById("btn-night")?.addEventListener("click", async () => {
+    store.config.night_mode = !store.config.night_mode;
+    applyWindowClasses();
+    await persistConfig();
+    renderPanel();
+  });
+
+  document.getElementById("btn-ghost-mode")?.addEventListener("click", async () => {
+    try {
+      await api.setClickThrough(true);
+      showToast("Click-through active (use Tray or Alt+Shift+A to restore)");
+    } catch (e) {
+      showToast(String(e));
+    }
   });
 
   document.getElementById("btn-autostart")?.addEventListener("click", async () => {
@@ -1611,6 +1664,7 @@ async function bootstrap(): Promise<void> {
   }
 
   mountShell();
+  applyWindowClasses();
   renderPanel();
   scheduleAmbientQuote();
 
