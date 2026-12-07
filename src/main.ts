@@ -9,8 +9,11 @@ import type {
   AudioStatus,
   CoreVariant,
   DockerListResult,
+  K8sPodListResult,
   MascotVariant,
+  MonitoringResult,
   PaletteOutput,
+  SshHostEntry,
   SystemdUnitStatus,
   TelemetrySnapshot,
   VisualMode,
@@ -44,7 +47,7 @@ const MASCOT_VARIANTS: { id: MascotVariant; label: string }[] = [
 ];
 
 type ActiveTab = "telemetry" | "devops" | "palette";
-type DevOpsSubTab = "docker" | "systemd" | "watchdog";
+type DevOpsSubTab = "docker" | "systemd" | "watchdog" | "ssh" | "k8s" | "alerts";
 
 interface AppStore {
   config: AppConfig;
@@ -53,6 +56,10 @@ interface AppStore {
   docker: DockerListResult | null;
   systemd: SystemdUnitStatus[];
   watchdog: WatchdogResult[];
+  sshHosts: SshHostEntry[];
+  k8s: K8sPodListResult | null;
+  monitoring: MonitoringResult | null;
+  clipboardHistory: string[];
   activeTab: ActiveTab;
   devopsSub: DevOpsSubTab;
   paletteOut: PaletteOutput | null;
@@ -66,6 +73,7 @@ const DEFAULT_CONFIG: AppConfig = {
   visual_mode: "core",
   core_variant: "aegis",
   mascot_variant: "owl",
+  theme: "cyan",
   compact_mode: false,
   floating_mode: false,
   quotes_enabled: true,
@@ -82,6 +90,13 @@ const DEFAULT_CONFIG: AppConfig = {
   ],
   alert_cpu_temp_c: 85,
   alert_cpu_pct: 90,
+  monitoring_kind: "prometheus",
+  monitoring_url: "",
+  monitoring_token: "",
+  llm_enabled: false,
+  llm_endpoint: "http://127.0.0.1:11434/v1/chat/completions",
+  llm_model: "llama3.2",
+  llm_api_key: "",
 };
 
 const store: AppStore = {
@@ -91,6 +106,10 @@ const store: AppStore = {
   docker: null,
   systemd: [],
   watchdog: [],
+  sshHosts: [],
+  k8s: null,
+  monitoring: null,
+  clipboardHistory: [],
   activeTab: "telemetry",
   devopsSub: "docker",
   paletteOut: null,
@@ -674,12 +693,16 @@ function renderTelemetryPanel(container: HTMLElement): void {
 }
 
 function renderDevOpsPanel(container: HTMLElement): void {
+  const alertCount = store.monitoring?.alerts.length ?? 0;
   const subtabsHtml = `
     <div class="section-head">
       <div class="subtabs">
         <button class="btn ${store.devopsSub === "docker" ? "active" : ""}" type="button" data-sub="docker">Docker</button>
         <button class="btn ${store.devopsSub === "systemd" ? "active" : ""}" type="button" data-sub="systemd">systemd</button>
         <button class="btn ${store.devopsSub === "watchdog" ? "active" : ""}" type="button" data-sub="watchdog">Watchdog</button>
+        <button class="btn ${store.devopsSub === "ssh" ? "active" : ""}" type="button" data-sub="ssh">SSH</button>
+        <button class="btn ${store.devopsSub === "k8s" ? "active" : ""}" type="button" data-sub="k8s">K8s</button>
+        <button class="btn ${store.devopsSub === "alerts" ? "active" : ""}" type="button" data-sub="alerts">Alerts${alertCount > 0 ? ` (${alertCount})` : ""}</button>
       </div>
       <button class="icon-btn" id="btn-devops-refresh" type="button" title="Refresh" aria-label="Refresh DevOps">${icons.refresh}</button>
     </div>
@@ -744,7 +767,7 @@ function renderDevOpsPanel(container: HTMLElement): void {
       </form>
       <div class="list">${itemsHtml || `<div class="item-sub">No units watched.</div>`}</div>
     `;
-  } else {
+  } else if (store.devopsSub === "watchdog") {
     const itemsHtml = store.watchdog
       .map(
         (w) => `
@@ -772,6 +795,78 @@ function renderDevOpsPanel(container: HTMLElement): void {
         <button class="btn primary" type="submit" aria-label="Add probe">${icons.plus}</button>
       </form>
       <div class="list">${itemsHtml || `<div class="item-sub">No watchdog probes configured.</div>`}</div>
+    `;
+  } else if (store.devopsSub === "ssh") {
+    const itemsHtml = store.sshHosts
+      .map(
+        (h) => `
+        <div class="list-item">
+          <div class="item-main">
+            <span class="item-title">${esc(h.alias)}</span>
+            <span class="item-sub">${h.user ? esc(h.user) : "default user"}${h.port ? ` :${esc(h.port)}` : ""}</span>
+          </div>
+          <div class="item-actions">
+            <button class="btn primary" type="button" data-ssh-open="${esc(h.alias)}">Connect</button>
+          </div>
+        </div>
+      `
+      )
+      .join("");
+    contentHtml = `<div class="list">${itemsHtml || `<div class="item-sub">No named hosts found in ~/.ssh/config.</div>`}</div>`;
+  } else if (store.devopsSub === "k8s") {
+    const k = store.k8s;
+    if (!k) {
+      contentHtml = `<div class="item-sub">Querying Kubernetes cluster via kubectl...</div>`;
+    } else if (!k.available) {
+      contentHtml = `<div class="notice">${esc(k.error ?? "kubectl unavailable")}</div>`;
+    } else if (k.pods.length === 0) {
+      contentHtml = `<div class="item-sub">No pods found in current kubeconfig context.</div>`;
+    } else {
+      contentHtml = `<div class="list">${k.pods
+        .map((p) => {
+          const ok = p.phase === "Running" || p.phase === "Succeeded";
+          return `
+            <div class="list-item">
+              <div class="item-main">
+                <span class="item-title">${esc(p.name)}</span>
+                <span class="item-sub">${esc(p.namespace)} · ready ${esc(p.ready)} · restarts ${p.restarts}</span>
+              </div>
+              <div class="item-actions">
+                <span class="badge ${ok ? "up" : "down"}">${esc(p.phase)}</span>
+                <button class="icon-btn" type="button" data-k8s-logs="${esc(p.name)}" data-k8s-ns="${esc(p.namespace)}" title="Pod logs" aria-label="Logs for ${esc(p.name)}">${icons.logs}</button>
+              </div>
+            </div>
+          `;
+        })
+        .join("")}</div>`;
+    }
+  } else {
+    const m = store.monitoring;
+    const itemsHtml = (m?.alerts ?? [])
+      .map(
+        (a) => `
+        <div class="list-item">
+          <div class="item-main">
+            <span class="item-title">${esc(a.title)}</span>
+            <span class="item-sub">${esc(a.source.toUpperCase())}</span>
+          </div>
+          <span class="badge ${a.severity === "critical" ? "down" : "warn"}">${esc(a.severity)}</span>
+        </div>
+      `
+      )
+      .join("");
+
+    contentHtml = `
+      <form id="form-mon-cfg" class="inline-form">
+        <select id="mon-kind" class="select" aria-label="Monitoring backend">
+          <option value="prometheus" ${store.config.monitoring_kind === "prometheus" ? "selected" : ""}>Prom</option>
+          <option value="zabbix" ${store.config.monitoring_kind === "zabbix" ? "selected" : ""}>Zabbix</option>
+        </select>
+        <input id="mon-url" class="input" type="text" value="${esc(store.config.monitoring_url)}" placeholder="http://host:9090 or Zabbix URL" aria-label="Monitoring endpoint URL" />
+        <button class="btn primary" type="submit">Save</button>
+      </form>
+      ${m?.error ? `<div class="notice">${esc(m.error)}</div>` : ""}
+      <div class="list">${itemsHtml || `<div class="item-sub">${m?.configured ? "No active firing alerts." : "Enter a Prometheus or Zabbix URL above (stored locally in ~/.config/aegis-companion/config.json)."}</div>`}</div>
     `;
   }
 
@@ -897,6 +992,43 @@ function renderDevOpsPanel(container: HTMLElement): void {
       await refreshDevOps();
     });
   });
+
+  container.querySelectorAll<HTMLButtonElement>("[data-ssh-open]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const alias = btn.dataset.sshOpen!;
+      try {
+        const msg = await api.openSshHost(alias);
+        renderer?.triggerPulse(0.75);
+        showToast(msg);
+      } catch (e) {
+        showToast(String(e));
+      }
+    });
+  });
+
+  container.querySelectorAll<HTMLButtonElement>("[data-k8s-logs]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const pod = btn.dataset.k8sLogs!;
+      const ns = btn.dataset.k8sNs!;
+      try {
+        const logs = await api.getK8sLogs(ns, pod, 80);
+        store.logModal = { title: `kubectl logs -n ${ns} ${pod}`, content: logs };
+        renderOverlayParts();
+      } catch (e) {
+        showToast(String(e));
+      }
+    });
+  });
+
+  document.getElementById("form-mon-cfg")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    store.config.monitoring_kind = (document.getElementById("mon-kind") as HTMLSelectElement)
+      .value as "prometheus" | "zabbix";
+    store.config.monitoring_url = (document.getElementById("mon-url") as HTMLInputElement).value.trim();
+    await persistConfig();
+    showToast("Monitoring endpoint saved");
+    await refreshDevOps();
+  });
 }
 
 function renderPalettePanel(container: HTMLElement): void {
@@ -930,6 +1062,33 @@ function renderPalettePanel(container: HTMLElement): void {
       </div>
     `;
 
+  const clipHtml =
+    store.clipboardHistory.length > 0
+      ? `
+      <div>
+        <div class="section-head"><span class="section-title">Wayland Clipboard History</span></div>
+        <div class="list">
+          ${store.clipboardHistory
+            .slice(0, 5)
+            .map(
+              (item, idx) => `
+            <div class="list-item">
+              <div class="item-main">
+                <span class="item-sub">${esc(item.slice(0, 68))}${item.length > 68 ? "..." : ""}</span>
+              </div>
+              <div class="item-actions">
+                <button class="chip" type="button" data-clip-act="json" data-clip-idx="${idx}">JSON</button>
+                <button class="chip" type="button" data-clip-act="b64d" data-clip-idx="${idx}">B64</button>
+                <button class="chip" type="button" data-clip-act="jwt" data-clip-idx="${idx}">JWT</button>
+              </div>
+            </div>
+          `
+            )
+            .join("")}
+        </div>
+      </div>`
+      : "";
+
   container.innerHTML = `
     <form id="palette-form" class="inline-form">
       <input id="palette-input" class="input" type="text" placeholder="/ports, /ping 1.1.1.1, /calc 42*8..." aria-label="Command palette input" autocomplete="off" />
@@ -937,6 +1096,7 @@ function renderPalettePanel(container: HTMLElement): void {
     </form>
     <div class="palette-chips">${chipsHtml}${snippetHtml}</div>
     ${outputBlock}
+    ${clipHtml}
   `;
 
   const runCmd = async (cmd: string) => {
@@ -1038,6 +1198,16 @@ function renderPalettePanel(container: HTMLElement): void {
       void runCmd(cmd);
     });
   });
+
+  container.querySelectorAll<HTMLButtonElement>("[data-clip-act]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const act = btn.dataset.clipAct!;
+      const idx = Number(btn.dataset.clipIdx);
+      const raw = store.clipboardHistory[idx];
+      if (!raw) return;
+      void runCmd(`/${act} ${raw}`);
+    });
+  });
 }
 
 function renderOverlayParts(): void {
@@ -1083,13 +1253,24 @@ async function pollTelemetry(): Promise<void> {
 async function refreshDevOps(): Promise<void> {
   if (!isTauriRuntime()) return;
   try {
-    const [docker, systemd, watchdog] = await Promise.all([
+    const [docker, systemd, watchdog, sshHosts, k8s, monitoring] = await Promise.all([
       api.getDockerContainers(),
       api.getSystemdUnits(store.config.watched_units),
       api.checkWatchdog(store.config.watchdog_targets),
+      api.getSshHosts(),
+      api.getK8sPods(),
+      api.getMonitoringAlerts(),
     ]);
     store.docker = docker;
     store.systemd = systemd;
+    store.sshHosts = sshHosts;
+    store.k8s = k8s;
+    store.monitoring = monitoring;
+
+    if (monitoring.alerts.some((a) => a.severity === "critical") && store.telemetry) {
+      store.telemetry.status_level = "critical";
+      updateStageHud();
+    }
 
     // Fire desktop notification on watchdog state transition
     for (const w of watchdog) {
@@ -1149,10 +1330,18 @@ async function bootstrap(): Promise<void> {
     window.setInterval(async () => {
       try {
         store.audio = await api.getAudioStatus();
+        const clip = await api.getClipboardText();
+        if (clip && store.clipboardHistory[0] !== clip) {
+          store.clipboardHistory = [
+            clip,
+            ...store.clipboardHistory.filter((c) => c !== clip),
+          ].slice(0, 20);
+          if (store.activeTab === "palette") renderPanel();
+        }
       } catch {
-        // ignore transient pactl errors
+        // ignore transient clipboard/pactl errors
       }
-    }, 6000);
+    }, 5000);
     window.setInterval(() => void refreshDevOps(), 15000);
   }
 }

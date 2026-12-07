@@ -1,6 +1,7 @@
 mod audio;
 mod config;
 mod devops;
+mod infra;
 mod packs;
 mod palette;
 mod telemetry;
@@ -8,6 +9,7 @@ mod telemetry;
 use audio::AudioStatus;
 use config::{AppConfig, WatchdogTarget};
 use devops::{DockerListResult, SystemdUnitStatus, WatchdogResult};
+use infra::{K8sPodListResult, MonitoringResult, SshHostEntry};
 use packs::CustomQuotePack;
 use palette::PaletteOutput;
 use std::sync::Mutex;
@@ -110,6 +112,44 @@ fn get_custom_packs() -> Vec<CustomQuotePack> {
     packs::load_custom_packs()
 }
 
+#[tauri::command]
+fn get_ssh_hosts() -> Vec<SshHostEntry> {
+    infra::list_ssh_hosts()
+}
+
+#[tauri::command]
+async fn open_ssh_host(alias: String) -> Result<String, String> {
+    infra::launch_ssh_terminal(&alias).await
+}
+
+#[tauri::command]
+async fn get_k8s_pods(namespace: Option<String>) -> K8sPodListResult {
+    infra::list_k8s_pods(namespace.as_deref()).await
+}
+
+#[tauri::command]
+async fn get_k8s_logs(namespace: String, pod: String, tail: Option<u32>) -> Result<String, String> {
+    infra::get_k8s_pod_logs(&namespace, &pod, tail.unwrap_or(60)).await
+}
+
+#[tauri::command]
+async fn get_monitoring_alerts(state: State<'_, AppState>) -> Result<MonitoringResult, String> {
+    let (kind, url, token) = {
+        let cfg = state.config.lock().unwrap();
+        (
+            cfg.monitoring_kind.clone(),
+            cfg.monitoring_url.clone(),
+            cfg.monitoring_token.clone(),
+        )
+    };
+    Ok(infra::poll_monitoring_alerts(&kind, &url, &token).await)
+}
+
+#[tauri::command]
+async fn get_clipboard_text() -> Option<String> {
+    infra::read_clipboard_text().await
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let initial_cfg = config::load_config();
@@ -203,7 +243,13 @@ pub fn run() {
             get_audio_status,
             set_audio_volume,
             toggle_audio_mute,
-            get_custom_packs
+            get_custom_packs,
+            get_ssh_hosts,
+            open_ssh_host,
+            get_k8s_pods,
+            get_k8s_logs,
+            get_monitoring_alerts,
+            get_clipboard_text
         ])
         .run(tauri::generate_context!())
         .expect("error while running Aegis Companion");

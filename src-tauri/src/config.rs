@@ -30,13 +30,31 @@ fn default_quotes_enabled() -> bool {
     true
 }
 
+fn default_theme() -> String {
+    "cyan".to_string()
+}
+
+fn default_monitoring_kind() -> String {
+    "prometheus".to_string()
+}
+
+fn default_llm_endpoint() -> String {
+    "http://127.0.0.1:11434/v1/chat/completions".to_string()
+}
+
+fn default_llm_model() -> String {
+    "llama3.2".to_string()
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AppConfig {
     pub visual_mode: String, // "core" | "mascot"
     #[serde(default = "default_core_variant")]
-    pub core_variant: String, // "aegis" | "singularity" | "prism" | "pulse"
+    pub core_variant: String,
     #[serde(default = "default_mascot_variant")]
-    pub mascot_variant: String, // "owl" | "fox" | "cat" | "ghost"
+    pub mascot_variant: String,
+    #[serde(default = "default_theme")]
+    pub theme: String, // "cyan" | "crimson" | "gold" | "emerald"
     pub compact_mode: bool,
     #[serde(default)]
     pub floating_mode: bool,
@@ -48,6 +66,20 @@ pub struct AppConfig {
     pub quick_snippets: Vec<QuickSnippet>,
     pub alert_cpu_temp_c: f32,
     pub alert_cpu_pct: f32,
+    #[serde(default = "default_monitoring_kind")]
+    pub monitoring_kind: String, // "prometheus" | "zabbix"
+    #[serde(default)]
+    pub monitoring_url: String,
+    #[serde(default)]
+    pub monitoring_token: String,
+    #[serde(default)]
+    pub llm_enabled: bool,
+    #[serde(default = "default_llm_endpoint")]
+    pub llm_endpoint: String,
+    #[serde(default = "default_llm_model")]
+    pub llm_model: String,
+    #[serde(default)]
+    pub llm_api_key: String,
 }
 
 impl Default for AppConfig {
@@ -56,6 +88,7 @@ impl Default for AppConfig {
             visual_mode: "core".to_string(),
             core_variant: default_core_variant(),
             mascot_variant: default_mascot_variant(),
+            theme: default_theme(),
             compact_mode: false,
             floating_mode: false,
             quotes_enabled: true,
@@ -101,6 +134,13 @@ impl Default for AppConfig {
             ],
             alert_cpu_temp_c: 85.0,
             alert_cpu_pct: 90.0,
+            monitoring_kind: default_monitoring_kind(),
+            monitoring_url: String::new(),
+            monitoring_token: String::new(),
+            llm_enabled: false,
+            llm_endpoint: default_llm_endpoint(),
+            llm_model: default_llm_model(),
+            llm_api_key: String::new(),
         }
     }
 }

@@ -775,7 +775,8 @@ body {
 /* Sub-tabs & inputs */
 .subtabs {
   display: flex;
-  gap: 6px;
+  flex-wrap: wrap;
+  gap: 5px;
 }
 
 .btn {

@@ -21,6 +21,7 @@ export type MascotVariant =
   | "creeper"
   | "ordis"
   | "excalibur";
+export type ThemeId = "cyan" | "crimson" | "gold" | "emerald";
 export type StatusLevel = "nominal" | "elevated" | "critical";
 
 export interface TempReading {
@@ -75,6 +76,7 @@ export interface AppConfig {
   visual_mode: VisualMode;
   core_variant: CoreVariant;
   mascot_variant: MascotVariant;
+  theme: ThemeId;
   compact_mode: boolean;
   floating_mode: boolean;
   quotes_enabled: boolean;
@@ -84,6 +86,13 @@ export interface AppConfig {
   quick_snippets: QuickSnippet[];
   alert_cpu_temp_c: number;
   alert_cpu_pct: number;
+  monitoring_kind: "prometheus" | "zabbix";
+  monitoring_url: string;
+  monitoring_token: string;
+  llm_enabled: boolean;
+  llm_endpoint: string;
+  llm_model: string;
+  llm_api_key: string;
 }
 
 export interface DockerContainer {
@@ -139,4 +148,36 @@ export interface CustomQuotePack {
   idle: string[];
   click: string[];
   alert: string[];
+}
+
+export interface SshHostEntry {
+  alias: string;
+  user: string | null;
+  port: string | null;
+}
+
+export interface K8sPodInfo {
+  name: string;
+  namespace: string;
+  phase: string;
+  ready: string;
+  restarts: number;
+}
+
+export interface K8sPodListResult {
+  available: boolean;
+  error: string | null;
+  pods: K8sPodInfo[];
+}
+
+export interface MonitoringAlert {
+  source: string;
+  title: string;
+  severity: string;
+}
+
+export interface MonitoringResult {
+  configured: boolean;
+  error: string | null;
+  alerts: MonitoringAlert[];
 }

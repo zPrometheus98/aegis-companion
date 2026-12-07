@@ -5,7 +5,10 @@ import type {
   AudioStatus,
   CustomQuotePack,
   DockerListResult,
+  K8sPodListResult,
+  MonitoringResult,
   PaletteOutput,
+  SshHostEntry,
   SystemdUnitStatus,
   TelemetrySnapshot,
   WatchdogResult,
@@ -42,6 +45,13 @@ export const api = {
   setAudioVolume: (pct: number) => invoke<AudioStatus>("set_audio_volume", { pct }),
   toggleAudioMute: () => invoke<AudioStatus>("toggle_audio_mute"),
   getCustomPacks: () => invoke<CustomQuotePack[]>("get_custom_packs"),
+  getSshHosts: () => invoke<SshHostEntry[]>("get_ssh_hosts"),
+  openSshHost: (alias: string) => invoke<string>("open_ssh_host", { alias }),
+  getK8sPods: (namespace?: string) => invoke<K8sPodListResult>("get_k8s_pods", { namespace }),
+  getK8sLogs: (namespace: string, pod: string, tail = 60) =>
+    invoke<string>("get_k8s_logs", { namespace, pod, tail }),
+  getMonitoringAlerts: () => invoke<MonitoringResult>("get_monitoring_alerts"),
+  getClipboardText: () => invoke<string | null>("get_clipboard_text"),
 };
 
 export const winApi = {
