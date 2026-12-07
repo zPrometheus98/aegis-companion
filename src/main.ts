@@ -56,11 +56,19 @@ const MASCOT_VARIANTS: { id: MascotVariant; label: string }[] = [
   { id: "excalibur", label: "WF Excalibur" },
 ];
 
-const HD_MASCOT_ASSETS: Partial<Record<MascotVariant, string>> = {
+const HD_MASCOT_ASSETS: Record<MascotVariant, string> = {
   owl: "/assets/aegis-mascot.png",
   fox: "/assets/mascots/fox.png",
   cat: "/assets/mascots/cat.png",
   ghost: "/assets/mascots/ghost.png",
+  poro: "/assets/mascots/poro.png",
+  blitz: "/assets/mascots/blitz.png",
+  servoskull: "/assets/mascots/servoskull.png",
+  spacemarine: "/assets/mascots/spacemarine.png",
+  allay: "/assets/mascots/allay.png",
+  creeper: "/assets/mascots/creeper.png",
+  ordis: "/assets/mascots/ordis.png",
+  excalibur: "/assets/mascots/excalibur.png",
 };
 
 type ActiveTab = "telemetry" | "devops" | "palette" | "settings";
@@ -405,10 +413,23 @@ async function setCoreVariant(variant: CoreVariant): Promise<void> {
   await persistConfig();
 }
 
+let hdPulseTimer = 0;
+
+function triggerHdMascotPulse(): void {
+  const img = document.getElementById("mascot-img");
+  if (!img) return;
+  img.classList.remove("is-pulsing");
+  void img.offsetWidth;
+  img.classList.add("is-pulsing");
+  window.clearTimeout(hdPulseTimer);
+  hdPulseTimer = window.setTimeout(() => img.classList.remove("is-pulsing"), 220);
+}
+
 async function setMascotVariant(variant: MascotVariant): Promise<void> {
   store.config.mascot_variant = variant;
   store.config.visual_mode = "mascot";
   syncVisualUI();
+  triggerHdMascotPulse();
   playSfx("switch", store.config.sfx_enabled);
   triggerMascotQuote("click");
   await persistConfig();
@@ -655,6 +676,7 @@ function mountShell(): void {
     }
     renderer?.triggerPulse(0.9);
     mascotRenderer?.triggerPulse(0.9);
+    triggerHdMascotPulse();
     playSfx("click", store.config.sfx_enabled);
     if (store.config.visual_mode === "mascot") {
       triggerMascotQuote("click");
@@ -733,6 +755,11 @@ function updateStageHud(): void {
     status: t.status_level,
   });
   mascotRenderer?.setMetrics(t.cpu_total, t.status_level);
+  const mascotLayer = document.getElementById("mascot-layer");
+  if (mascotLayer) {
+    const tempo = Math.max(0.55, 1 - (t.cpu_total / 100) * 0.45);
+    mascotLayer.style.setProperty("--mascot-tempo", tempo.toFixed(2));
+  }
 
   if (t.status_level !== lastStatusLevel) {
     if (t.status_level === "critical" && store.config.visual_mode === "mascot") {
@@ -921,7 +948,7 @@ function renderSettingsPanel(container: HTMLElement): void {
       <div class="settings-row">
         <div>
           <div class="item-title">HD Mascot Skins</div>
-          <div class="item-sub">Use 3D PNG renders for Owl, Fox, Cat & Ghost (game mascots stay Canvas2D)</div>
+          <div class="item-sub">Use animated 3D PNG renders for all 12 mascots (or switch to Canvas2D)</div>
         </div>
         <button id="btn-set-hd-skins" class="btn ${store.config.mascot_hd_skins !== false ? "active" : ""}" type="button">${store.config.mascot_hd_skins !== false ? "HD" : "Canvas2D"}</button>
       </div>
