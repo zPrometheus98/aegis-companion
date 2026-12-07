@@ -4,6 +4,7 @@ import { icons } from "./icons";
 import { pickMascotQuote, registerCustomPacks } from "./quotes";
 import { CompanionRenderer } from "./renderer/coreRenderer";
 import { MascotCanvasRenderer } from "./renderer/mascotRenderer";
+import { LiveAudioReactor, playSfx } from "./sfx";
 import type {
   AppConfig,
   AudioStatus,
@@ -134,6 +135,10 @@ const store: AppStore = {
 
 let renderer: CompanionRenderer | null = null;
 let mascotRenderer: MascotCanvasRenderer | null = null;
+const audioReactor = new LiveAudioReactor((level) => {
+  renderer?.triggerPulse(level * 0.85);
+  mascotRenderer?.triggerPulse(level * 0.85);
+});
 let toastTimer = 0;
 let quoteTimer = 0;
 let quoteAutoTimer = 0;
@@ -190,6 +195,7 @@ function updateTimerVisual(): void {
     pill.classList.remove("active");
     renderer?.triggerPulse(1.0);
     mascotRenderer?.triggerPulse(1.0);
+    playSfx("alert", store.config.sfx_enabled);
     showToast(`Timer complete: ${doneLabel}`);
     void api.notifyDesktop("Aegis Focus Timer", `${doneLabel} finished!`, "normal");
     return;
@@ -352,6 +358,7 @@ function syncVisualUI(): void {
 async function setVisualMode(mode: VisualMode): Promise<void> {
   store.config.visual_mode = mode;
   syncVisualUI();
+  playSfx("switch", store.config.sfx_enabled);
   await persistConfig();
 }
 
@@ -359,6 +366,7 @@ async function setCoreVariant(variant: CoreVariant): Promise<void> {
   store.config.core_variant = variant;
   store.config.visual_mode = "core";
   syncVisualUI();
+  playSfx("switch", store.config.sfx_enabled);
   await persistConfig();
 }
 
@@ -366,6 +374,7 @@ async function setMascotVariant(variant: MascotVariant): Promise<void> {
   store.config.mascot_variant = variant;
   store.config.visual_mode = "mascot";
   syncVisualUI();
+  playSfx("switch", store.config.sfx_enabled);
   triggerMascotQuote("click");
   await persistConfig();
 }
@@ -604,6 +613,7 @@ function mountShell(): void {
     }
     renderer?.triggerPulse(0.9);
     mascotRenderer?.triggerPulse(0.9);
+    playSfx("click", store.config.sfx_enabled);
     if (store.config.visual_mode === "mascot") {
       triggerMascotQuote("click");
     }
@@ -741,6 +751,13 @@ function renderSettingsPanel(container: HTMLElement): void {
       </div>
       <div class="settings-row">
         <div>
+          <div class="item-title">UI & Companion SFX</div>
+          <div class="item-sub">Synthesized WebAudio feedback (zero audio files)</div>
+        </div>
+        <button id="btn-sfx" class="btn ${store.config.sfx_enabled ? "active" : ""}" type="button">${store.config.sfx_enabled ? "On" : "Off"}</button>
+      </div>
+      <div class="settings-row">
+        <div>
           <div class="item-title">Ghost Click-Through</div>
           <div class="item-sub">Restore via system tray or Alt+Shift+A</div>
         </div>
@@ -797,6 +814,13 @@ function renderSettingsPanel(container: HTMLElement): void {
   document.getElementById("btn-night")?.addEventListener("click", async () => {
     store.config.night_mode = !store.config.night_mode;
     applyWindowClasses();
+    await persistConfig();
+    renderPanel();
+  });
+
+  document.getElementById("btn-sfx")?.addEventListener("click", async () => {
+    store.config.sfx_enabled = !store.config.sfx_enabled;
+    if (store.config.sfx_enabled) playSfx("click", true);
     await persistConfig();
     renderPanel();
   });
@@ -913,6 +937,7 @@ function renderTelemetryPanel(container: HTMLElement): void {
         <button id="btn-audio-mute" class="icon-btn" type="button" aria-label="Toggle mute" title="Mute / Unmute">${store.audio.muted ? icons.volumeOff : icons.volume}</button>
         <input id="audio-slider" class="audio-slider" type="range" min="0" max="150" value="${store.audio.volume_pct}" aria-label="System audio volume" />
         <span class="item-sub">${store.audio.muted ? "MUTE" : `${store.audio.volume_pct}%`}</span>
+        <button id="btn-fft-react" class="btn ${audioReactor.isActive() ? "active" : ""}" type="button" title="Live FFT audio reactivity">FFT</button>
       </div>`
         : ""
     }
@@ -941,6 +966,21 @@ function renderTelemetryPanel(container: HTMLElement): void {
     } catch (err) {
       showToast(String(err));
     }
+  });
+
+  document.getElementById("btn-fft-react")?.addEventListener("click", async () => {
+    if (audioReactor.isActive()) {
+      audioReactor.stop();
+      showToast("Live FFT audio reactivity stopped");
+    } else {
+      try {
+        await audioReactor.start();
+        showToast("Live FFT audio reactivity active");
+      } catch (e) {
+        showToast(`Audio capture unavailable: ${String(e)}`);
+      }
+    }
+    renderPanel();
   });
 }
 
@@ -1378,6 +1418,18 @@ function renderPalettePanel(container: HTMLElement): void {
   const runCmd = async (cmd: string) => {
     const trimmed = cmd.trim();
     if (!trimmed) return;
+    if (trimmed === "/sfx on" || trimmed === "/sfx off") {
+      store.config.sfx_enabled = trimmed.endsWith("on");
+      await persistConfig();
+      store.paletteOut = {
+        ok: true,
+        title: "SFX",
+        body: store.config.sfx_enabled ? "WebAudio SFX enabled" : "WebAudio SFX disabled",
+        elapsed_ms: 1,
+      };
+      renderPanel();
+      return;
+    }
     if (trimmed.startsWith("/timer")) {
       const rest = trimmed.slice(6).trim();
       if (!rest || rest === "stop" || rest === "cancel") {

@@ -74,7 +74,7 @@ pub struct AppConfig {
     pub monitoring_kind: String, // "prometheus" | "zabbix"
     #[serde(default)]
     pub monitoring_url: String,
-    #[serde(default)]
+    #[serde(default, skip_serializing)]
     pub monitoring_token: String,
     #[serde(default = "default_monitoring_min_severity")]
     pub monitoring_min_severity: String, // "info" | "warning" | "critical"
@@ -88,7 +88,7 @@ pub struct AppConfig {
     pub llm_endpoint: String,
     #[serde(default = "default_llm_model")]
     pub llm_model: String,
-    #[serde(default)]
+    #[serde(default, skip_serializing)]
     pub llm_api_key: String,
 }
 
@@ -205,7 +205,18 @@ pub fn config_path() -> PathBuf {
 pub fn load_config() -> AppConfig {
     let path = config_path();
     if let Ok(raw) = fs::read_to_string(&path) {
-        if let Ok(cfg) = serde_json::from_str::<AppConfig>(&raw) {
+        if let Ok(mut cfg) = serde_json::from_str::<AppConfig>(&raw) {
+            // Migrate any legacy plaintext tokens into OS secret store and load from keyring/DPAPI
+            if !cfg.monitoring_token.is_empty() {
+                crate::secrets::store_secret("monitoring_token", &cfg.monitoring_token);
+            } else {
+                cfg.monitoring_token = crate::secrets::load_secret("monitoring_token");
+            }
+            if !cfg.llm_api_key.is_empty() {
+                crate::secrets::store_secret("llm_api_key", &cfg.llm_api_key);
+            } else {
+                cfg.llm_api_key = crate::secrets::load_secret("llm_api_key");
+            }
             return cfg;
         }
     }
@@ -215,6 +226,8 @@ pub fn load_config() -> AppConfig {
 }
 
 pub fn save_config(cfg: &AppConfig) -> Result<(), String> {
+    crate::secrets::store_secret("monitoring_token", &cfg.monitoring_token);
+    crate::secrets::store_secret("llm_api_key", &cfg.llm_api_key);
     let path = config_path();
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent).map_err(|e| format!("Failed to create config dir: {e}"))?;

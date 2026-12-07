@@ -5,6 +5,7 @@ mod devops;
 mod infra;
 mod packs;
 mod palette;
+mod secrets;
 mod system;
 mod telemetry;
 
