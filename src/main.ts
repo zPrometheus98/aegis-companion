@@ -781,9 +781,13 @@ function mountShell(): void {
     renderer?.triggerPulse(0.9);
     mascotRenderer?.triggerPulse(0.9);
     triggerHdMascotPulse();
-    playSfx("click", store.config.sfx_enabled);
     if (store.config.visual_mode === "mascot") {
+      if (!store.config.voice_enabled) {
+        playSfx("click", store.config.sfx_enabled);
+      }
       triggerMascotQuote("click");
+    } else {
+      playSfx("click", store.config.sfx_enabled);
     }
   });
 

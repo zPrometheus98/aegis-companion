@@ -2,7 +2,7 @@
 
 let audioCtx: AudioContext | null = null;
 
-function ensureCtx(): AudioContext | null {
+export function getSharedAudioContext(): AudioContext | null {
   if (typeof window === "undefined") return null;
   if (!audioCtx) {
     const Ctor = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
@@ -10,9 +10,13 @@ function ensureCtx(): AudioContext | null {
     audioCtx = new Ctor();
   }
   if (audioCtx.state === "suspended") {
-    void audioCtx.resume();
+    void audioCtx.resume().catch(() => {});
   }
   return audioCtx;
+}
+
+function ensureCtx(): AudioContext | null {
+  return getSharedAudioContext();
 }
 
 export function playSfx(kind: "click" | "switch" | "alert", enabled: boolean): void {
