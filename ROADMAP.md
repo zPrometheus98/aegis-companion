@@ -1,16 +1,176 @@
-# Aegis Companion — Roadmap
+# Aegis Companion — Roadmap до v1.0.0
 
-All planned milestones across Phases 1–3, v0.2, and v0.3 have been implemented.
+> Актуальная версия: **v0.3.4**  
+> Цель v1.0.0: стабильный, кроссплатформенный, минималистичный и расширяемый DevOps HUD & Desktop Companion с предсказуемым потреблением ресурсов, модульной архитектурой, безопасной работой с инфраструктурой и мастерской пользовательских компаньонов.
 
-## Completed (v0.1 – v0.2)
-- [x] **Multi-OS CI & GitHub Releases** (`.github/workflows/build-windows.yml` — Windows `.exe`/`.msi` + Linux `.deb`/`.AppImage` + automatic tagged releases) + 1-click self-updater.
-- [x] **OS Keyring / DPAPI Secret Storage** (`secret-tool` on Linux, Windows DPAPI on Windows — tokens never stored in plaintext `config.json`).
-- [x] **DevOps Deck 2.0**: telemetry SVG sparklines, 1-click Docker `exec` shell launcher, `/timer` Pomodoro with live stage progress ring, alert severity filter, SSH quick-connect, Kubernetes pods/logs, Wayland/Windows clipboard history.
-- [x] **Desktop Pet 2.0**: frameless transparent floating mode, monitor corner edge-snap, KDE Wayland `Always on Top` (KWin D-Bus), ghost click-through mode, night dim mode, responsive narrow/wide split-HUD layout.
-- [x] **Audio & Visuals**: 8 WebGL2 GLSL cores, 12 animated HD 3D mascots (with Canvas2D toggle & canon quotes), PipeWire/CoreAudio volume control, live WebAudio FFT audio-reactivity, synthesized zero-asset SFX.
+---
 
-## Completed (v0.3.0)
-- [x] **Live GPU Telemetry**: native Linux AMD `sysfs` (utilization, VRAM, temp, fan) + NVIDIA `nvidia-smi` support on Linux & Windows.
-- [x] **DevOps 3.0**: Kubernetes context switcher (`kubectl config use-context`), live auto-refreshing log viewer (`Live: On/Off`), and GitHub Actions CI workflow tracker with failure alerts.
-- [x] **UX & Localization**: RU / EN interface switcher, configurable global summon hotkey, persistent window position/size across restarts, and in-app Quick Snippets editor.
-- [x] **Release Integrity**: `SHA256SUMS.txt` generated in GitHub Releases CI and verified in-app before applying updates.
+## Выполнено (v0.1.0 – v0.3.4)
+
+- [x] **Multi-OS CI & Releases**: автоматическая сборка Windows (`.exe` NSIS, `.msi`), Linux (`.AppImage`, `.deb`, `.rpm`) и `SHA256SUMS.txt` через GitHub Actions.
+- [x] **Надёжный 1-click Auto-Updater**: semver-сравнение, проверка SHA-256, web-fallback через `releases/latest` (устойчив к лимитам GitHub API 403).
+- [x] **Безопасное хранение секретов**: OS Keyring (`secret-tool`) на Linux и Windows DPAPI — токены и ключи не сохраняются в `config.json` в открытом виде.
+- [x] **Система и телеметрия**: CPU (общая + по потокам + 3m sparkline), RAM/Swap, диск, сеть RX/TX, датчики температуры, топ процессов, live GPU-телеметрия (Linux AMD `sysfs`, NVIDIA `nvidia-smi` на Linux/Windows).
+- [x] **DevOps Deck 3.0**: Docker (`start/stop/restart`, `exec`, `logs`), `systemd` / Windows Services, TCP/HTTP Watchdog с уведомлениями, SSH quick-connect, Kubernetes (переключение контекстов, поды, live-логи `Live: On/Off`), GitHub Actions CI tracker, Prometheus/Zabbix алерты с фильтром критичности.
+- [x] **Офлайн-палитра команд (`Ctrl+K`)**: `/ports`, `/ip`, `/docker`, `/ping`, `/http`, `/b64e`, `/b64d`, `/jwt`, `/json`, `/calc`, `/clip`, `/timer`, `/ai`, пользовательские Quick Snippets и история буфера обмена.
+- [x] **Визуальный движок и Desktop Pet 2.0**: 8 WebGL2 GLSL ядер, 13 анимированных HD 3D маскотов (включая `Ordis`, `Excalibur`, `Excalibur Umbra`) с переключением HD/Canvas2D, плавающий и компактный режимы, edge-snap по углам, KDE Wayland `Always on Top` (KWin D-Bus), Ghost Click-Through, Night Dim, WebAudio FFT и синтезированные SFX.
+- [x] **Пользовательские визуалы**: ручная загрузка своих Mascot и Core с проверкой magic bytes, альфа-канала, разрешения и пропорций.
+- [x] **Локализация**: полная русская и английская локализация интерфейса и каноничных фраз всех 13 маскотов (RU/EN).
+
+---
+
+## v0.4.0 — Архитектурный фундамент и качество (Foundation & Stability)
+
+**Фокус:** разгрузить кодовую базу перед дальнейшим ростом, закрыть пробелы в тестах и довести UX/диагностику до продакшен-уровня.
+
+### Архитектура и рефакторинг
+- [ ] Разбить монолитный `src/main.ts` (~2700 строк) на независимые модули:
+  - `src/store.ts` — состояние, подписки и синхронизация конфига;
+  - `src/ui/stage.ts` — сцена, маскот/ядро, HUD-пилюли, облачко фраз;
+  - `src/ui/telemetry.ts` — вкладка System;
+  - `src/ui/devops.ts` — вкладка DevOps и модальное окно логов;
+  - `src/ui/palette.ts` — командная палитра и сниппеты;
+  - `src/ui/settings.ts` — настройки, апдейтер и загрузчик паков.
+- [ ] Ввести версионирование схемы конфигурации (`schema_version` в `config.json`) и автоматическую миграцию при обновлении клиента.
+
+### Тестирование и надёжность
+- [ ] Подключить `Vitest` для фронтенда: тесты на `i18n` (паритет ключей EN/RU), `quotes`, форматирование метрик и парсинг команд.
+- [ ] Расширить `cargo test`: тесты миграций `config.rs`, парсера `SHA256SUMS.txt` и `semver`, валидации `packs.rs`, таймаутов `watchdog`.
+- [ ] Автоматический запуск `tsc --noEmit`, `vitest` и `cargo test` на каждый PR и push в CI.
+
+### UX, локализация и диагностика
+- [ ] Довести локализацию до 100%: перевести все toast-уведомления, заголовки модальных окон, системные подсказки и коды ошибок Rust-бэкенда.
+- [ ] Добавить ротацию `startup.log` и встроенный блок **Diagnostics** (версия ОС, WebView/WebGL2, доступность `docker`/`kubectl`/`ssh`, пути конфигов, кнопка «Скопировать диагностику»).
+- [ ] Экспорт / импорт конфигурации в JSON (с автоматическим исключением секретов).
+
+---
+
+## v0.5.0 — Телеметрия 2.0 и управление процессами
+
+**Фокус:** сделать вкладку System полноценным лёгким системным монитором для Linux и Windows.
+
+### Кроссплатформенное железо
+- [ ] **Windows GPU**: нативный сбор метрик AMD (ADL/DXGI/PDH), NVIDIA (`nvidia-smi` / NVML) и Intel GPU на Windows без всплывающих окон консоли.
+- [ ] **Диски и I/O**: отображение всех смонтированных разделов (Linux/Windows), текущие скорости чтения/записи (MB/s), предупреждение при заполнении > 90%.
+- [ ] **Сеть по интерфейсам**: выбор активного сетевого интерфейса (Ethernet / Wi-Fi / VPN), отображение локального IP и суммарного трафика за сессию.
+- [ ] **Ноутбуки и сенсоры**: индикатор батареи (заряд, статус зарядки, оставшееся время, энергопотребление в Вт) и расширенные сенсоры (`hwmon` / `lm-sensors`).
+
+### История метрик и Process Manager
+- [ ] Кольцевой буфер истории в Rust с переключением окна графиков (`3m` / `15m` / `1h`) для CPU, RAM, GPU и сети.
+- [ ] Экспорт текущего снапшота телеметрии в JSON / CSV.
+- [ ] **Интерактивный список процессов**: поиск по имени/PID, сортировка по CPU/RAM, просмотр командной строки, завершение процесса (`SIGTERM` / `kill`) с подтверждением.
+
+---
+
+## v0.6.0 — DevOps 4.0 и Incident-Driven Companion
+
+**Фокус:** превратить компаньона в активного участника повседневной эксплуатации и мониторинга.
+
+### Docker & Kubernetes 2.0
+- [ ] **Docker Compose**: группировка контейнеров по `com.docker.compose.project`, действия над стеком (`up`/`down`/`restart`), отображение CPU/RAM на контейнер (`docker stats`).
+- [ ] **Поиск и фильтрация логов**: строка фильтрации (`grep`), подсветка уровней (`ERROR`/`WARN`/`INFO`), копирование и сохранение лога в файл.
+- [ ] **Kubernetes**: выбор `namespace` (включая `All`), просмотр `Deployments` / `Events`, `rollout restart`, 1-click `port-forward` с индикацией активных пробросов и `exec` в под.
+
+### CI/CD, SSH-туннели и Webhooks
+- [ ] Поддержка **GitHub PAT** (через Keyring/DPAPI) для приватных репозиториев и повышенных лимитов API + базовая поддержка **GitLab CI**.
+- [ ] **SSH-туннели**: запуск и контроль локальных/SOCKS-туннелей (`-L` / `-D`) с индикацией статуса и быстрым перезапуском.
+- [ ] **Локальный Webhook-приёмник** (опциональный `127.0.0.1` порт): приём алертов от Alertmanager, Grafana или пользовательских скриптов.
+
+### Incident Reactions (живой отклик компаньона)
+- [ ] Реакция маскота и ядра на реальные DevOps-инциденты (падение контейнера, CrashLoopBackOff пода, красный билд CI, недоступность Watchdog):
+  - автоматическая смена цветовой ауры и анимации тревоги;
+  - тематическая фраза с именем упавшего ресурса;
+  - кнопка быстрого перехода к логам прямо из уведомления / HUD.
+
+---
+
+## v0.7.0 — Desktop Pet 3.0 и Мастерская компаньонов (Creator Studio)
+
+**Фокус:** дать пользователям удобный инструмент кастомизации без ручного редактирования JSON.
+
+### Редактор паков и форматы
+- [ ] **Формат `.aegispack`**: импорт/экспорт пакетов (архив с ассетами, манифестом, фразами и настройками анимации) с полной валидацией при импорте.
+- [ ] **Встроенный редактор фраз**: добавление и редактирование собственных реплик (`idle` / `click` / `alert`, RU/EN) для любого встроенного или пользовательского маскота.
+- [ ] **Анимированные ассеты**: поддержка `APNG`, анимированного `WebP` и sprite-sheet для пользовательских маскотов.
+- [ ] **Пользовательские GLSL-шейдеры** для режима Core с проверкой компиляции и безопасным fallback при ошибке шейдера.
+
+### Поведение компаньона и мультимонитор
+- [ ] **Контекстные состояния**: адаптация поведения компаньона под режим дня (утро/день/ночь), активный Pomodoro-таймер и длительный простой.
+- [ ] **Drag & Drop на компаньона**: перетаскивание файла на окно для быстрого расчёта SHA-256, валидации JSON/YAML или отправки содержимого в `/ai`.
+- [ ] **Умный мультимонитор**: отдельные сохранённые координаты для Full / Compact / Floating режимов, привязка к выбранному монитору и безопасный возврат в видимую область при изменении конфигурации экранов.
+
+---
+
+## v0.8.0 — AI Copilot, Runbooks и плагины
+
+**Фокус:** ускорение расследования инцидентов и расширяемость без пересборки приложения.
+
+### Контекстный `/ai` (DevOps Copilot)
+- [ ] Потоковый вывод ответов (SSE streaming) для Ollama и OpenAI-compatible API.
+- [ ] Быстрые контекстные действия: «Объясни ошибку в логах» (из модального окна Docker/K8s/systemd), «Разбери метрики нагрузки», «Сгенерируй команду».
+- [ ] История запросов в сессии и кнопка «Копировать команду в палитру» (без автозапуска для безопасности).
+
+### Runbooks и Spotlight-палитра
+- [ ] **Runbooks (цепочки команд)**: многошаговые сценарии с переменными (например, проверка порта → перезапуск сервиса → проверка healthcheck) и отчётом по каждому шагу.
+- [ ] **Отдельный Spotlight-оверлей палитры**: мгновенный вызов компактной строки команд по глобальному хоткею поверх любых окон без разворачивания основного HUD.
+
+### Лёгкая система плагинов
+- [ ] Декларативный формат локальных плагинов (`~/.config/aegis-companion/plugins/`):
+  - пользовательские slash-команды палитры;
+  - пользовательские виджеты телеметрии;
+  - кастомные источники алертов.
+- [ ] Явное управление разрешениями плагинов в UI (вкл/выкл, таймауты выполнения, аудит вывода).
+
+---
+
+## v0.9.0 — Release Candidate: Безопасность, Производительность и Дистрибуция
+
+**Фокус:** стабилизация, аудит безопасности, оптимизация ресурсов и подготовка к широкому релизу.
+
+### Безопасность
+- [ ] Аудит всех вызовов внешних команд (строгая передача аргументов без shell-интерполяции там, где она не требуется, санитизация имён контейнеров/юнитов/подов).
+- [ ] Ревизия Tauri v2 Capabilities и CSP (минимально необходимые права).
+- [ ] Опциональный **Read-Only режим** (блокировка `stop`/`restart`/`kill`/shell-команд — только наблюдение).
+
+### Производительность и профилирование
+- [ ] Профилирование CPU/GPU/RAM на Linux (Wayland/X11) и Windows 10/11.
+- [ ] Целевые показатели в простое: **< 1% CPU**, **< 60 MB RAM** в свернутом виде, **0% GPU** при скрытии в трей.
+- [ ] Проверка отсутствия утечек WebGL2-ресурсов, Canvas2D-таймеров и фоновых поллеров при длительной работе (24h+ soak test).
+
+### Дистрибуция и онбординг
+- [ ] **Первый запуск (Onboarding Wizard)**: короткий мастер выбора языка, темы, режима (Core/Mascot), глобального хоткея и автозапуска.
+- [ ] Пакеты для дистрибуции:
+  - Linux: `AppImage`, `.deb`, `.rpm`, `PKGBUILD` (AUR);
+  - Windows: NSIS `.exe`, `.msi`, манифест `winget`;
+  - macOS (best-effort): `.dmg` (arm64/x64) и `launchd` autostart.
+- [ ] Полная актуализация `README.md` + документация по созданию `.aegispack` и плагинов.
+
+---
+
+## v1.0.0 — General Availability (GA)
+
+**Фокус:** стабильный публичный релиз с гарантией обратной совместимости.
+
+- [ ] Заморозка стабильных спецификаций:
+  - `config.json` (`schema_version: 1`) с гарантией совместимости миграций в ветке `1.x`;
+  - формат пакетов `.aegispack` v1;
+  - формат локальных плагинов v1.
+- [ ] 100% прохождение матрицы тестирования:
+  - Linux: KDE Plasma 6 (Wayland / X11), GNOME (Wayland);
+  - Windows: Windows 10 / 11 (чистая установка + обновление поверх `v0.9.x`).
+- [ ] Верификация полного цикла автообновления `v0.9.x → v1.0.0` с проверкой `SHA256SUMS.txt`.
+- [ ] Публикация релиза `v1.0.0` с полным changelog, превью-скринкастами и стабильной веткой поддержки.
+
+---
+
+## Критерии готовности v1.0.0 (Definition of Done)
+
+| Критерий | Целевой показатель |
+| --- | --- |
+| Модульность фронтенда | Разделённые UI/Store модули, 0 монолитных файлов > 600 строк |
+| Покрытие тестами | CI проверяет `tsc`, `vitest`, `cargo test` на каждый коммит |
+| Локализация | 100% UI, ошибок и реплик доступны на RU и EN |
+| Потребление ресурсов | < 1% CPU в idle, < 60 MB RAM в трее, 0% GPU при скрытом окне |
+| Стабильность | 24+ часа непрерывной работы без утечек памяти и падений WebView |
+| Обновления | 1-click автообновление с проверкой SHA-256 работает на Linux и Windows |
+| Безопасность | 0 секретов в plaintext, аудит CLI-вызовов, поддержка Read-Only режима |
