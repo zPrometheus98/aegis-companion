@@ -1333,6 +1333,109 @@ body {
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
 }
 
+/* Responsive layout adaptation across narrow, short, and wide/maximized windows */
+@media (max-width: 360px) {
+  .shell:not(.floating) .titlebar {
+    padding: 5px 8px;
+    gap: 4px;
+  }
+  .shell:not(.floating) .brand-host {
+    display: none;
+  }
+  .shell:not(.floating) .win-controls .icon-btn {
+    width: 24px;
+    height: 24px;
+  }
+  .shell:not(.compact):not(.floating) .stage {
+    height: 168px;
+  }
+  .shell:not(.compact):not(.floating) .mascot-layer {
+    width: 124px;
+    height: 124px;
+  }
+  .shell:not(.floating) #pill-status {
+    display: none;
+  }
+  .shell:not(.floating) .stage-top-row,
+  .shell:not(.floating) .stage-bottom-row {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .tab-btn span {
+    display: none;
+  }
+  .settings-row {
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+  .range-row {
+    width: 100%;
+  }
+  .settings-select {
+    max-width: 100%;
+    width: 100%;
+  }
+  .threshold-grid,
+  .theme-grid,
+  .metrics-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-height: 540px) {
+  .shell:not(.compact):not(.floating) .stage {
+    height: 148px;
+  }
+  .shell:not(.compact):not(.floating) .mascot-layer {
+    width: 112px;
+    height: 112px;
+  }
+}
+
+@media (max-height: 400px) {
+  .shell:not(.compact):not(.floating) .stage {
+    height: 114px;
+  }
+  .shell:not(.compact):not(.floating) .mascot-layer {
+    width: 84px;
+    height: 84px;
+  }
+}
+
+@media (min-width: 700px) {
+  .shell:not(.compact):not(.floating) {
+    display: grid;
+    grid-template-columns: minmax(270px, 38%) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .shell:not(.compact):not(.floating) .titlebar {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+  .shell:not(.compact):not(.floating) .stage {
+    grid-column: 1;
+    grid-row: 2;
+    height: 100%;
+    border-bottom: none;
+    border-right: 1px solid var(--border-subtle);
+  }
+  .shell:not(.compact):not(.floating) .mascot-layer {
+    width: min(240px, 78%);
+    height: min(240px, 68%);
+  }
+  .shell:not(.compact):not(.floating) .deck {
+    grid-column: 2;
+    grid-row: 2;
+    min-height: 0;
+  }
+  .shell:not(.compact):not(.floating) .metrics-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .shell:not(.compact):not(.floating) .theme-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .mascot-img {
     animation: none;

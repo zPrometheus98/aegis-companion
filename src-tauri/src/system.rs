@@ -423,12 +423,12 @@ pub async fn install_github_update(
             let _ = std::fs::set_permissions(&dest, std::fs::Permissions::from_mode(0o755));
         }
         let path_str = dest.to_string_lossy().to_string();
-        return Ok(UpdateInstallResult {
+        Ok(UpdateInstallResult {
             ok: true,
             restarting: false,
             saved_path: Some(path_str.clone()),
             message: format!("Downloaded update to {path_str}"),
-        });
+        })
     }
 
     #[cfg(target_os = "windows")]
@@ -487,6 +487,60 @@ pub fn open_external_url(url: &str) -> Result<(), String> {
             .map_err(|e| format!("Failed opening URL: {e}"))?;
         Ok(())
     }
+}
+
+#[cfg(not(target_os = "windows"))]
+pub fn apply_wayland_keep_above(window_title: &str, enabled: bool) -> bool {
+    if std::env::var("WAYLAND_DISPLAY").map(|s| s.is_empty()).unwrap_or(true) {
+        return false;
+    }
+    let qdbus = ["qdbus6", "qdbus", "qdbus-qt6"]
+        .iter()
+        .find(|bin| {
+            std::process::Command::new("which")
+                .arg(bin)
+                .output()
+                .map(|o| o.status.success())
+                .unwrap_or(false)
+        })
+        .copied();
+    let Some(bin) = qdbus else {
+        return false;
+    };
+
+    let escaped_title = window_title.replace('\\', "\\\\").replace('"', "\\\"");
+    let flag = if enabled { "true" } else { "false" };
+    let script = format!(
+        "(function(){{var list=(typeof workspace.windowList==='function')?workspace.windowList():workspace.clientList();for(var i=0;i<list.length;i++){{var w=list[i];var cap=String(w.caption||'');var cls=String(w.resourceClass||'');if(cap.indexOf(\"{escaped_title}\")!==-1||cls.toLowerCase().indexOf('aegis')!==-1){{w.keepAbove={flag};}}}}}})();"
+    );
+    let script_path = std::env::temp_dir().join("aegis-companion-keepabove.js");
+    if std::fs::write(&script_path, script).is_err() {
+        return false;
+    }
+    let path_str = script_path.to_string_lossy().to_string();
+
+    let _ = std::process::Command::new(bin)
+        .args(["org.kde.KWin", "/Scripting", "org.kde.kwin.Scripting.unloadScript", "aegis_keepabove"])
+        .output();
+    let loaded = std::process::Command::new(bin)
+        .args(["org.kde.KWin", "/Scripting", "org.kde.kwin.Scripting.loadScript", &path_str, "aegis_keepabove"])
+        .output()
+        .map(|o| o.status.success())
+        .unwrap_or(false);
+    if !loaded {
+        let _ = std::fs::remove_file(&script_path);
+        return false;
+    }
+    let started = std::process::Command::new(bin)
+        .args(["org.kde.KWin", "/Scripting", "org.kde.kwin.Scripting.start"])
+        .output()
+        .map(|o| o.status.success())
+        .unwrap_or(false);
+    let _ = std::process::Command::new(bin)
+        .args(["org.kde.KWin", "/Scripting", "org.kde.kwin.Scripting.unloadScript", "aegis_keepabove"])
+        .output();
+    let _ = std::fs::remove_file(&script_path);
+    started
 }
 
 pub fn open_config_folder() -> Result<String, String> {

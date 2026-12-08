@@ -222,6 +222,28 @@ fn set_click_through(app: tauri::AppHandle, enabled: bool) -> Result<bool, Strin
 }
 
 #[tauri::command]
+fn set_always_on_top(app: tauri::AppHandle, enabled: bool) -> Result<bool, String> {
+    let win = app
+        .get_webview_window("main")
+        .ok_or_else(|| "Main window not found".to_string())?;
+    let native_res = win.set_always_on_top(enabled);
+    #[cfg(not(target_os = "windows"))]
+    {
+        let wayland_ok = system::apply_wayland_keep_above("Aegis Companion", enabled);
+        if let Err(err) = native_res {
+            if !wayland_ok {
+                return Err(format!("Failed to toggle always-on-top: {err}"));
+            }
+        }
+    }
+    #[cfg(target_os = "windows")]
+    {
+        native_res.map_err(|e| format!("Failed to toggle always-on-top: {e}"))?;
+    }
+    Ok(enabled)
+}
+
+#[tauri::command]
 async fn ask_local_llm(state: State<'_, AppState>, prompt: String) -> Result<String, String> {
     let (enabled, endpoint, model, api_key) = {
         let cfg = state.config.lock().unwrap();
@@ -369,6 +391,17 @@ pub fn run() {
                 tray_builder = tray_builder.icon(icon);
             }
             let _ = tray_builder.build(app)?;
+
+            #[cfg(not(target_os = "windows"))]
+            {
+                let want_top = app.state::<AppState>().config.lock().unwrap().always_on_top;
+                if want_top {
+                    tauri::async_runtime::spawn(async {
+                        tokio::time::sleep(std::time::Duration::from_millis(550)).await;
+                        let _ = system::apply_wayland_keep_above("Aegis Companion", true);
+                    });
+                }
+            }
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -399,6 +432,7 @@ pub fn run() {
             set_autostart_enabled,
             snap_window_corner,
             set_click_through,
+            set_always_on_top,
             ask_local_llm,
             check_for_updates,
             install_update,

@@ -77,7 +77,7 @@ export const winApi = {
   },
   async setAlwaysOnTop(value: boolean): Promise<void> {
     if (!isTauriRuntime()) return;
-    await getCurrentWindow().setAlwaysOnTop(value);
+    await invoke<boolean>("set_always_on_top", { enabled: value });
   },
   async setWindowLayout(mode: "full" | "compact" | "floating"): Promise<void> {
     if (!isTauriRuntime()) return;

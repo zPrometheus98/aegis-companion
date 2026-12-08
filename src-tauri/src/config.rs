@@ -257,3 +257,38 @@ pub fn save_config(cfg: &AppConfig) -> Result<(), String> {
         .map_err(|e| format!("Failed to serialize config: {e}"))?;
     fs::write(&path, json).map_err(|e| format!("Failed to write config: {e}"))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_config_legacy_json_defaults() {
+        let legacy = r#"{
+            "visual_mode": "mascot",
+            "compact_mode": false,
+            "always_on_top": true,
+            "watched_units": [],
+            "watchdog_targets": [],
+            "quick_snippets": [],
+            "alert_cpu_temp_c": 85.0,
+            "alert_cpu_pct": 90.0
+        }"#;
+        let cfg: AppConfig = serde_json::from_str(legacy).expect("legacy config should parse");
+        assert!(cfg.auto_check_updates);
+        assert!(cfg.mascot_hd_skins);
+        assert!((cfg.window_opacity - 1.0).abs() < f32::EPSILON);
+    }
+
+    #[test]
+    fn test_config_skips_secrets_on_serialize() {
+        let cfg = AppConfig {
+            llm_api_key: "sk-super-secret".to_string(),
+            monitoring_token: "tok-super-secret".to_string(),
+            ..Default::default()
+        };
+        let json = serde_json::to_string(&cfg).expect("serialize");
+        assert!(!json.contains("sk-super-secret"));
+        assert!(!json.contains("tok-super-secret"));
+    }
+}
