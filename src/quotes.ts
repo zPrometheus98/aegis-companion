@@ -9,6 +9,7 @@ interface BilingualQuote {
   en: string;
   ru: string;
   audio?: string;
+  audioRu?: string;
 }
 
 interface QuotePool {
@@ -233,6 +234,12 @@ const MASCOT_QUOTES: Record<MascotVariant, QuotePool> = {
   blitz: {
     idle: [
       {
+        en: "Fired up and ready to serve.",
+        ru: "Заведён и готов служить!",
+        audio: "/assets/voices/blitz/en_choose.mp3",
+        audioRu: "/assets/voices/blitz/ru_choose.mp3",
+      },
+      {
         en: "A rolling golem gathers no rust.",
         ru: "Катящийся голем не ржавеет.",
         audio: "/assets/voices/blitz/rolling_golem.mp3",
@@ -255,6 +262,18 @@ const MASCOT_QUOTES: Record<MascotVariant, QuotePool> = {
     ],
     click: [
       {
+        en: "Fired up and ready to serve.",
+        ru: "Заведён и готов служить!",
+        audio: "/assets/voices/blitz/en_choose.mp3",
+        audioRu: "/assets/voices/blitz/ru_choose.mp3",
+      },
+      {
+        en: "As long as it takes.",
+        ru: "Пока я здесь, вам не о чем беспокоиться.",
+        audio: "/assets/voices/blitz/en_ban.mp3",
+        audioRu: "/assets/voices/blitz/ru_ban.mp3",
+      },
+      {
         en: "Precisely.",
         ru: "Именно так.",
         audio: "/assets/voices/blitz/precisely.mp3",
@@ -268,11 +287,6 @@ const MASCOT_QUOTES: Record<MascotVariant, QuotePool> = {
         en: "I put the 'go' in 'golem'. That was humor. Other golems find that to be appropriately funny.",
         ru: "Я — двигатель в слове «голем». Это был юмор. Другие големы находят это достаточно смешным.",
         audio: "/assets/voices/blitz/joke.mp3",
-      },
-      {
-        en: "A rolling golem gathers no rust.",
-        ru: "Катящийся голем не ржавеет.",
-        audio: "/assets/voices/blitz/rolling_golem.mp3",
       },
     ],
     alert: [
@@ -636,6 +650,7 @@ export function pickMascotQuote(
   const candidates = list.length > 1 ? list.filter((q) => (lang === "ru" ? q.ru : q.en) !== prev) : list;
   const chosen = candidates[Math.floor(Math.random() * candidates.length)] ?? list[0];
   const text = lang === "ru" ? chosen.ru : chosen.en;
+  const audio = lang === "ru" ? (chosen.audioRu ?? chosen.audio) : chosen.audio;
   lastQuoteByMascot.set(variant, text);
-  return { text, audio: chosen.audio };
+  return { text, audio };
 }
