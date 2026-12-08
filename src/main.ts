@@ -6,6 +6,7 @@ import { pickMascotQuote, registerCustomPacks } from "./quotes";
 import { CompanionRenderer } from "./renderer/coreRenderer";
 import { MascotCanvasRenderer } from "./renderer/mascotRenderer";
 import { LiveAudioReactor, playSfx } from "./sfx";
+import { playMascotSynthVoice, playMascotVoice, stopMascotVoice } from "./voice";
 import type {
   AppConfig,
   AudioStatus,
@@ -150,6 +151,9 @@ const DEFAULT_CONFIG: AppConfig = {
   window_w: null,
   window_h: null,
   github_repos: ["zPrometheus98/aegis-companion"],
+  voice_enabled: true,
+  voice_volume: 0.75,
+  voice_on_idle: false,
 };
 
 const store: AppStore = {
@@ -321,10 +325,17 @@ function showToast(msg: string): void {
   }, 3200);
 }
 
+function setMascotSpeaking(speaking: boolean): void {
+  const layer = document.getElementById("mascot-layer");
+  if (layer) layer.classList.toggle("speaking", speaking);
+}
+
 function hideQuote(): void {
   const el = document.getElementById("speech-bubble");
   if (el) el.classList.remove("visible");
   window.clearTimeout(quoteTimer);
+  stopMascotVoice();
+  setMascotSpeaking(false);
 }
 
 function triggerMascotQuote(trigger: "idle" | "click", force = false): void {
@@ -334,21 +345,55 @@ function triggerMascotQuote(trigger: "idle" | "click", force = false): void {
   if (!el) return;
 
   const status = store.telemetry?.status_level ?? "nominal";
-  const text = pickMascotQuote(
+  const quote = pickMascotQuote(
     store.config.mascot_variant,
     trigger,
     status,
     store.config.language ?? "en"
   );
-  if (!text) return;
+  if (!quote?.text) return;
 
-  el.textContent = text;
+  el.textContent = quote.text;
   el.classList.add("visible");
   window.clearTimeout(quoteTimer);
-  const duration = Math.min(8000, Math.max(4200, text.length * 65));
+  const baseDuration = Math.min(11000, Math.max(4600, quote.text.length * 70));
+
+  const shouldSpeak =
+    (store.config.voice_enabled ?? true) &&
+    (trigger === "click" || status === "critical" || Boolean(store.config.voice_on_idle));
+
+  if (shouldSpeak && !document.hidden) {
+    const vol = store.config.voice_volume ?? 0.75;
+    const onSpeak = (speaking: boolean) => {
+      setMascotSpeaking(speaking);
+      if (!speaking) {
+        window.clearTimeout(quoteTimer);
+        quoteTimer = window.setTimeout(() => {
+          el.classList.remove("visible");
+        }, 1600);
+      }
+    };
+    if (quote.audio) {
+      playMascotVoice(quote.audio, vol, onSpeak);
+      // Safety fallback timeout in case audio doesn't fire onended
+      quoteTimer = window.setTimeout(() => {
+        el.classList.remove("visible");
+        setMascotSpeaking(false);
+      }, 14000);
+      return;
+    } else {
+      playMascotSynthVoice(
+        store.config.mascot_variant,
+        status === "critical" ? "alert" : trigger,
+        vol,
+        onSpeak
+      );
+    }
+  }
+
   quoteTimer = window.setTimeout(() => {
     el.classList.remove("visible");
-  }, duration);
+  }, baseDuration);
 }
 
 function scheduleAmbientQuote(): void {
@@ -455,6 +500,7 @@ function syncVisualUI(): void {
 }
 
 async function setVisualMode(mode: VisualMode): Promise<void> {
+  if (mode === "core") stopMascotVoice();
   store.config.visual_mode = mode;
   syncVisualUI();
   playSfx("switch", store.config.sfx_enabled);
@@ -1119,6 +1165,27 @@ function renderSettingsPanel(container: HTMLElement): void {
       </div>
       <div class="settings-row">
         <div>
+          <div class="item-title">${T("lbl.voice")}</div>
+          <div class="item-sub">${T("sub.voice")}</div>
+        </div>
+        <button id="btn-voice" class="btn ${store.config.voice_enabled !== false ? "active" : ""}" type="button">${store.config.voice_enabled !== false ? T("btn.on") : T("btn.off")}</button>
+      </div>
+      <div class="settings-row">
+        <div>
+          <div class="item-title">${T("lbl.voiceVolume")}</div>
+          <div class="item-sub">${T("sub.voiceVolume")} (<span id="lbl-voice-vol">${Math.round((store.config.voice_volume ?? 0.75) * 100)}%</span>)</div>
+        </div>
+        <input id="rng-voice-vol" class="settings-range" type="range" min="0" max="100" step="5" value="${Math.round((store.config.voice_volume ?? 0.75) * 100)}" aria-label="${T("lbl.voiceVolume")}" />
+      </div>
+      <div class="settings-row">
+        <div>
+          <div class="item-title">${T("lbl.voiceIdle")}</div>
+          <div class="item-sub">${T("sub.voiceIdle")}</div>
+        </div>
+        <button id="btn-voice-idle" class="btn ${store.config.voice_on_idle ? "active" : ""}" type="button">${store.config.voice_on_idle ? T("btn.on") : T("btn.off")}</button>
+      </div>
+      <div class="settings-row">
+        <div>
           <div class="item-title">${T("lbl.ghostMode")}</div>
           <div class="item-sub">${T("sub.ghostMode")}</div>
         </div>
@@ -1548,6 +1615,34 @@ function renderSettingsPanel(container: HTMLElement): void {
   document.getElementById("btn-sfx")?.addEventListener("click", async () => {
     store.config.sfx_enabled = !store.config.sfx_enabled;
     if (store.config.sfx_enabled) playSfx("click", true);
+    await persistConfig();
+    renderPanel();
+  });
+
+  document.getElementById("btn-voice")?.addEventListener("click", async () => {
+    store.config.voice_enabled = store.config.voice_enabled === false;
+    if (!store.config.voice_enabled) {
+      stopMascotVoice();
+    } else if (store.config.visual_mode === "mascot") {
+      triggerMascotQuote("click", true);
+    }
+    await persistConfig();
+    renderPanel();
+  });
+
+  const rngVoiceVol = document.getElementById("rng-voice-vol") as HTMLInputElement | null;
+  rngVoiceVol?.addEventListener("input", () => {
+    const pct = Number(rngVoiceVol.value);
+    store.config.voice_volume = Math.max(0, Math.min(1, pct / 100));
+    const lbl = document.getElementById("lbl-voice-vol");
+    if (lbl) lbl.textContent = `${pct}%`;
+  });
+  rngVoiceVol?.addEventListener("change", () => {
+    void persistConfig();
+  });
+
+  document.getElementById("btn-voice-idle")?.addEventListener("click", async () => {
+    store.config.voice_on_idle = !store.config.voice_on_idle;
     await persistConfig();
     renderPanel();
   });

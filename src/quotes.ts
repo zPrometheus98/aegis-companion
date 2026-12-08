@@ -1,477 +1,641 @@
 import type { CustomQuotePack, MascotVariant, StatusLevel } from "./types";
 
+export interface QuoteItem {
+  text: string;
+  audio?: string;
+}
+
+interface BilingualQuote {
+  en: string;
+  ru: string;
+  audio?: string;
+}
+
 interface QuotePool {
-  idle: string[];
-  click: string[];
-  alert: string[];
+  idle: BilingualQuote[];
+  click: BilingualQuote[];
+  alert: BilingualQuote[];
 }
 
 const MASCOT_QUOTES: Record<MascotVariant, QuotePool> = {
   owl: {
     idle: [
-      "All telemetry streams nominal. Watching the perimeter.",
-      "Thermal sensors steady. Zero anomalous spikes.",
-      "Standing watch over local daemons and sockets.",
-      "Optical array calibrated. Host health optimal.",
+      {
+        en: "All telemetry streams nominal. Watching the perimeter.",
+        ru: "Телеметрия в норме. Периметр чист.",
+      },
+      {
+        en: "Thermal sensors steady. Zero anomalous spikes.",
+        ru: "Датчики температуры стабильны. Аномалий нет.",
+      },
+      {
+        en: "Standing watch over local daemons and sockets.",
+        ru: "Оптика откалибрована. Слежу за демонами и портами.",
+      },
+      {
+        en: "Optical array calibrated. Host health optimal.",
+        ru: "Тихая вахта — признак здорового прода.",
+      },
     ],
     click: [
-      "Aegis online. Press Ctrl+K for command palette.",
-      "Systems responsive. Ready for your next command.",
-      "Diagnostic ping acknowledged.",
+      {
+        en: "Aegis online. Press Ctrl+K for command palette.",
+        ru: "Aegis на связи. Нажми Ctrl+K для палитры команд.",
+      },
+      {
+        en: "Systems responsive. Ready for your next command.",
+        ru: "Сенсоры в фокусе. Все метрики под контролем.",
+      },
+      {
+        en: "Diagnostic ping acknowledged.",
+        ru: "Угу. Твои контейнеры под присмотром.",
+      },
     ],
     alert: [
-      "Elevated host load detected. Inspecting top processes.",
-      "Thermal or CPU threshold crossed. Recommend review.",
+      {
+        en: "Elevated host load detected. Inspecting top processes.",
+        ru: "Внимание: зафиксирован скачок нагрузки на хосте!",
+      },
+      {
+        en: "Thermal or CPU threshold crossed. Recommend review.",
+        ru: "Температура или CPU выше порога — проверь вкладку Система.",
+      },
     ],
   },
   fox: {
     idle: [
-      "Packet trails look clean across all interfaces.",
-      "Ears up. Scanning for runaway containers.",
-      "Low latency, quiet fans. Good hunting weather.",
+      {
+        en: "Packet trails look clean across all interfaces.",
+        ru: "Уши-антенны настроены. В сети тихо.",
+      },
+      {
+        en: "Ears up. Scanning for runaway containers.",
+        ru: "Выслеживаю утечки RAM и сбойные контейнеры... пока чисто.",
+      },
+      {
+        en: "Low latency, quiet fans. Good hunting weather.",
+        ru: "Низкий пинг, тихие кулеры — довольный кибер-лис.",
+      },
     ],
     click: [
-      "Vulpis unit synced. Need a quick /ports scan?",
-      "Sharp signal. What are we debugging?",
-      "Thrusters steady. Point me at a host.",
+      {
+        en: "Vulpis unit synced. Need a quick /ports scan?",
+        ru: "Готов к рывку! Нужен быстрый /ports скан?",
+      },
+      {
+        en: "Sharp signal. What are we debugging?",
+        ru: "Хвост заряжен. Какие логи разбираем?",
+      },
+      {
+        en: "Thrusters steady. Point me at a host.",
+        ru: "Сигнал отличный, кэш прогрет.",
+      },
     ],
     alert: [
-      "Heat signature spiking! Something is chewing CPU.",
-      "Alert: load spike caught on radar.",
+      {
+        en: "Heat signature spiking! Something is chewing CPU.",
+        ru: "Ой! Датчики горят — что-то пожирает CPU!",
+      },
+      {
+        en: "Alert: load spike caught on radar.",
+        ru: "Тревога: скачок нагрузки на радаре!",
+      },
     ],
   },
   cat: {
     idle: [
-      "Purring at 60 FPS. Memory footprint minimal.",
-      "Watching processes drift by...",
-      "All services tucked in and running cleanly.",
+      {
+        en: "Purring at 60 FPS. Memory footprint minimal.",
+        ru: "Мурр... 60 FPS, все процессы спят спокойно.",
+      },
+      {
+        en: "Watching processes drift by...",
+        ru: "Греюсь на радиаторе. Температура идеальная.",
+      },
+      {
+        en: "All services tucked in and running cleanly.",
+        ru: "Смотрю за твоими Docker-контейнерами.",
+      },
     ],
     click: [
-      "Neko-Unit awake. Do not touch the production DB.",
-      "Visor calibrated. Need a systemd restart?",
-      "Tail stabilizer nominal.",
+      {
+        en: "Neko-Unit awake. Do not touch the production DB.",
+        ru: "Мяу! Только не трогай прод-базу без бэкапа.",
+      },
+      {
+        en: "Visor calibrated. Need a systemd restart?",
+        ru: "Визор откалиброван. Перезапустить systemd-сервис?",
+      },
+      {
+        en: "Tail stabilizer nominal.",
+        ru: "Лапки на клавиатуре. Что запускаем?",
+      },
     ],
     alert: [
-      "Hiss! CPU temperature climbing fast!",
-      "Warning: system load is getting uncomfortable.",
+      {
+        en: "Hiss! CPU temperature climbing fast!",
+        ru: "Шшш! Становится слишком горячо — проверь кулер и CPU!",
+      },
+      {
+        en: "Warning: system load is getting uncomfortable.",
+        ru: "Тревога! Что-то пожирает ресурсы системы!",
+      },
     ],
   },
   ghost: {
     idle: [
-      "Eyes up, Guardian. Local infrastructure is holding.",
-      "Scanning telemetry frequencies... all clear.",
-      "Shell segments aligned. Zero dropped probes.",
+      {
+        en: "Eyes up, Guardian. Local infrastructure is holding.",
+        ru: "Глаза наверх, Страж. Локальная инфраструктура держится.",
+      },
+      {
+        en: "Scanning telemetry frequencies... all clear.",
+        ru: "Орбитальное сканирование: аномалий не обнаружено.",
+      },
+      {
+        en: "Shell segments aligned. Zero dropped probes.",
+        ru: "Оптическая апертура активна. Потерь пакетов нет.",
+      },
     ],
     click: [
-      "I live in your desktop tray now. Still better than a backpack.",
-      "Aperture focused. Where to next?",
-      "Transmat ready. Ctrl+K opens local tools.",
+      {
+        en: "I live in your desktop tray now. Still better than a backpack.",
+        ru: "Теперь я живу в системном трее. Всё равно лучше рюкзака.",
+      },
+      {
+        en: "Aperture focused. Where to next?",
+        ru: "Диагностика пройдена. Куда дальше?",
+      },
+      {
+        en: "Transmat ready. Ctrl+K opens local tools.",
+        ru: "Трансмат готов. Ctrl+K открывает палитру команд.",
+      },
     ],
     alert: [
-      "Guardian, we have a serious thermal spike on this host!",
-      "Warning: heavy load inbound!",
+      {
+        en: "Guardian, we have a serious thermal spike on this host!",
+        ru: "Страж, критический перегрев на этом хосте!",
+      },
+      {
+        en: "Warning: heavy load inbound!",
+        ru: "Предупреждение: зафиксирован критический скачок нагрузки!",
+      },
     ],
   },
   poro: {
     idle: [
-      "Blep! *happy Freljord panting*",
-      "*sniffing around for Poro-Snax...*",
-      "*rolls happily across the desktop*",
-      "Fluff density: 100%. Ready for the Howling Abyss.",
+      {
+        en: "*happy Freljord sniffing and fluff wiggle*",
+        ru: "*довольное пушистое сопение и шевеление усами*",
+        audio: "/assets/voices/poro/ghost_1.mp3",
+      },
+      {
+        en: "*curious little Poro squeak while watching telemetry*",
+        ru: "*любопытный писк Поро во время наблюдения за телеметрией*",
+        audio: "/assets/voices/poro/ghost_2.mp3",
+      },
+      {
+        en: "*munching on a Poro-Snax happily*",
+        ru: "*счастливо хрустит Поро-снэком*",
+        audio: "/assets/voices/poro/snax_1.mp3",
+      },
     ],
     click: [
-      "Blep! Got any Poro-Snax?",
-      "*excited tail wagging and tongue wiggle*",
-      "*nuzzles cursor affectionately*",
-      "Arf! *mustache fluff intensifies*",
+      {
+        en: "*excited Poro-Snax crunch & happy wiggle!*",
+        ru: "*радостно хрустит Поро-снэком и виляет хвостом!*",
+        audio: "/assets/voices/poro/snax_2.mp3",
+      },
+      {
+        en: "*delighted Poro chirp — got more snacks?*",
+        ru: "*восторженный писк Поро — есть ещё вкусняшка?*",
+        audio: "/assets/voices/poro/snax_3.mp3",
+      },
+      {
+        en: "*happy Freljord blep & nuzzle!*",
+        ru: "*высовывает язычок и радостно тычется носом!*",
+        audio: "/assets/voices/poro/ghost_1.mp3",
+      },
     ],
     alert: [
-      "Too warm for Freljord! Fans spinning up!",
-      "*panting heavily* Host CPU is getting toasty!",
+      {
+        en: "*startled Poro squeak!* Host CPU is getting too toasty!",
+        ru: "*встревоженный писк Поро!* Хост перегревается!",
+        audio: "/assets/voices/poro/ghost_2.mp3",
+      },
+      {
+        en: "*frantic fluff shake!* Too warm for Freljord!",
+        ru: "*испуганно прячет ушки!* Слишком жарко для Фрельйорда!",
+        audio: "/assets/voices/poro/snax_3.mp3",
+      },
     ],
   },
   blitz: {
     idle: [
-      "Fired up and ready to serve.",
-      "A rolling golem gathers no rust.",
-      "The time of man has come to an end.",
-      "Metal is harder than flesh.",
+      {
+        en: "A rolling golem gathers no rust.",
+        ru: "Катящийся голем не ржавеет.",
+        audio: "/assets/voices/blitz/rolling_golem.mp3",
+      },
+      {
+        en: "I remain focused.",
+        ru: "Я сохраняю концентрацию.",
+        audio: "/assets/voices/blitz/focused.mp3",
+      },
+      {
+        en: "The time of man has come to an end.",
+        ru: "Эпоха людей подошла к концу.",
+        audio: "/assets/voices/blitz/time_of_man.mp3",
+      },
+      {
+        en: "Metal is harder than flesh.",
+        ru: "Металл крепче плоти.",
+        audio: "/assets/voices/blitz/metal.mp3",
+      },
     ],
     click: [
-      "Beep boop. Fuck the turret... I mean, systems nominal.",
-      "Look. You're leaking.",
-      "Exterminate. Exterminate.",
-      "Rocket Grab armed. Point me at a stuck container.",
+      {
+        en: "Precisely.",
+        ru: "Именно так.",
+        audio: "/assets/voices/blitz/precisely.mp3",
+      },
+      {
+        en: "Look. You're leaking.",
+        ru: "Смотри. У тебя утечка.",
+        audio: "/assets/voices/blitz/leaking.mp3",
+      },
+      {
+        en: "I put the 'go' in 'golem'. That was humor. Other golems find that to be appropriately funny.",
+        ru: "Я — двигатель в слове «голем». Это был юмор. Другие големы находят это достаточно смешным.",
+        audio: "/assets/voices/blitz/joke.mp3",
+      },
+      {
+        en: "A rolling golem gathers no rust.",
+        ru: "Катящийся голем не ржавеет.",
+        audio: "/assets/voices/blitz/rolling_golem.mp3",
+      },
     ],
     alert: [
-      "Overdrive engaged! Static Field charging!",
-      "Warning: steam pressure critical! Check CPU load!",
+      {
+        en: "Your steam is escaping.",
+        ru: "У тебя пар выходит! (Проверь температуру CPU!)",
+        audio: "/assets/voices/blitz/steam.mp3",
+      },
+      {
+        en: "Exterminate. Exterminate.",
+        ru: "Уничтожить. Уничтожить. (Критическая нагрузка!)",
+        audio: "/assets/voices/blitz/exterminate.mp3",
+      },
     ],
   },
   servoskull: {
     idle: [
-      "Praise the Omnissiah. The Machine Spirit is appeased.",
-      "From the moment I understood the weakness of my flesh, it disgusted me.",
-      "01001111 01101101 01101110 01101001 01110011 01110011 01101001 01100001 01101000.",
-      "Reciting the Canticle of Stable Uptime.",
+      {
+        en: "From the moment I understood the weakness of my flesh, it disgusted me.",
+        ru: "С того момента, как я осознал слабость своей плоти, она стала мне противна.",
+        audio: "/assets/voices/servoskull/weakness_of_flesh.mp3",
+      },
+      {
+        en: "*sacred Mechanicus binaric chant resonates across the Noosphere*",
+        ru: "*священное бинарное песнопение Механикус звучит в Ноосфере*",
+        audio: "/assets/voices/servoskull/chant.mp3",
+      },
+      {
+        en: "*cogitator gears and servo-drives hum in rhythmic litany*",
+        ru: "*шестерни когитатора и сервоприводы гудят в такт литании*",
+        audio: "/assets/voices/servoskull/gears.mp3",
+      },
     ],
     click: [
-      "The flesh is weak, yet the kernel endures.",
-      "Applying sacred unguents to thermal paste.",
-      "Cogitator telemetry verified by order of Mars.",
-      "Even in death, I still monitor Docker.",
+      {
+        en: "Even in death, I serve the Omnissiah.",
+        ru: "Даже в смерти я служу Омниссии.",
+        audio: "/assets/voices/servoskull/even_in_death.mp3",
+      },
+      {
+        en: "From the moment I understood the weakness of my flesh, it disgusted me.",
+        ru: "С того момента, как я осознал слабость своей плоти, она стала мне противна.",
+        audio: "/assets/voices/servoskull/weakness_of_flesh.mp3",
+      },
+      {
+        en: "*servo-skull cogitator gears engage — telemetry verified*",
+        ru: "*шестерни сервочерепа пришли в движение — телеметрия проверена*",
+        audio: "/assets/voices/servoskull/gears.mp3",
+      },
     ],
     alert: [
-      "ALERT: The Machine Spirit is enraged! Initiate cooling rites!",
-      "Thermal heresy detected! Check top processes immediately!",
+      {
+        en: "*urgent Mechanicus canticle!* The Machine Spirit is enraged — check CPU load!",
+        ru: "*тревожная кантика Механикус!* Дух Машины в гневе — проверь нагрузку CPU!",
+        audio: "/assets/voices/servoskull/chant.mp3",
+      },
+      {
+        en: "Even in death, I serve the Omnissiah. Initiate cooling rites!",
+        ru: "Даже в смерти я служу Омниссии. Немедленно проведи ритуал охлаждения!",
+        audio: "/assets/voices/servoskull/even_in_death.mp3",
+      },
     ],
   },
   spacemarine: {
     idle: [
-      "Courage and Honour!",
-      "We march for Macragge.",
-      "The Codex Astartes supports this action.",
-      "A moment of laxity spawns a lifetime of heresy.",
+      {
+        en: "For the Emperor!",
+        ru: "За Императора!",
+        audio: "/assets/voices/spacemarine/for_the_emperor.mp3",
+      },
+      {
+        en: "Brother!",
+        ru: "Брат!",
+        audio: "/assets/voices/spacemarine/brother.mp3",
+      },
     ],
     click: [
-      "For the Emperor!",
-      "Know no fear. Especially not production deploys.",
-      "My armor is contempt. My shield is backups.",
-      "Brother, the host stands firm.",
+      {
+        en: "For the Emperor!",
+        ru: "За Императора!",
+        audio: "/assets/voices/spacemarine/for_the_emperor.mp3",
+      },
+      {
+        en: "Space Marines, attack!",
+        ru: "Космодесант, в атаку!",
+        audio: "/assets/voices/spacemarine/attack.mp3",
+      },
+      {
+        en: "Brother!",
+        ru: "Брат!",
+        audio: "/assets/voices/spacemarine/brother.mp3",
+      },
     ],
     alert: [
-      "Hold the line, brother! CPU load is critical!",
-      "Thermal levels rising! Purge the runaway process!",
+      {
+        en: "I need an Apothecary! (Critical host load!)",
+        ru: "Мне нужен Апотекарий! (Критическая нагрузка на хосте!)",
+        audio: "/assets/voices/spacemarine/apothecary.mp3",
+      },
+      {
+        en: "Space Marines, attack! Purge the runaway process!",
+        ru: "Космодесант, в атаку! Выжги сбойный процесс!",
+        audio: "/assets/voices/spacemarine/attack.mp3",
+      },
     ],
   },
   allay: {
     idle: [
-      "*gentle chime* Following the note block rhythm...",
-      "*humming softly while sorting dropped packets*",
-      "*sparkling chime* Nearby chunks are calm.",
+      {
+        en: "*gentle Allay chime* Following the rhythm of local telemetry...",
+        ru: "*мягкий перезвон Эллея* Слежу за ритмом телеметрии...",
+        audio: "/assets/voices/allay/idle_1.mp3",
+      },
+      {
+        en: "*soft melodic hum* Holding onto your clean metrics.",
+        ru: "*нежное мелодичное напевание* Держу метрики в порядке.",
+        audio: "/assets/voices/allay/idle_2.mp3",
+      },
     ],
     click: [
-      "*bright happy chime!* Found a shiny config file!",
-      "*excited wing flutter*",
-      "*melodic bell chime* Ready to fetch logs!",
+      {
+        en: "*bright happy chime!* Ready to fetch your logs!",
+        ru: "*радостный звон колокольчика!* Готов принести логи!",
+        audio: "/assets/voices/allay/happy_1.mp3",
+      },
+      {
+        en: "*sparkling musical trill!* Found a shiny config!",
+        ru: "*весёлая музыкальная трель!* Нашёл блестящий конфиг!",
+        audio: "/assets/voices/allay/happy_2.mp3",
+      },
     ],
     alert: [
-      "*rapid anxious chimes!* Server ticks are lagging!",
-      "*flapping furiously* Host load is super high!",
+      {
+        en: "*anxious Allay cry!* Host load is spiking!",
+        ru: "*тревожный вскрик Эллея!* Нагрузка на хост резко выросла!",
+        audio: "/assets/voices/allay/alert_1.mp3",
+      },
     ],
   },
   creeper: {
     idle: [
-      "Sssss... that's a very nice uptime you have there...",
-      "Tssss... just admiring your Docker containers.",
-      "Hiss... (don't worry, no explosions today)",
+      {
+        en: "Sssssss... that's a very nice uptime you have there...",
+        ru: "Шшшшшш... какой красивый у тебя аптайм...",
+        audio: "/assets/voices/creeper/fuse.mp3",
+      },
+      {
+        en: "*quiet Creeper rustle* Just watching your containers.",
+        ru: "*тихий шорох Крипера* Просто смотрю на твои контейнеры.",
+        audio: "/assets/voices/creeper/hurt_1.mp3",
+      },
     ],
     click: [
-      "Tssssss...! Just kidding.",
-      "Sssss... keep your hands off my fuse.",
-      "Hiss... maybe check your backups?",
+      {
+        en: "Tssssssss...! Just kidding.",
+        ru: "Тшшшшшш...! Да шучу я.",
+        audio: "/assets/voices/creeper/fuse.mp3",
+      },
+      {
+        en: "*startled Creeper hiss!* Watch the fuse!",
+        ru: "*испуганное шипение Крипера!* Осторожней с фитилём!",
+        audio: "/assets/voices/creeper/hurt_2.mp3",
+      },
     ],
     alert: [
-      "TSSSSSSSSSS!! (Charged Creeper mode — cool down the CPU!)",
-      "CRITICAL FUSE! Host temperature spiking!",
+      {
+        en: "TSSSSSSSSSS!! (Charged Creeper — cool down the CPU!)",
+        ru: "ТШШШШШШШШШ!! (Заряженный Крипер — охлади CPU!)",
+        audio: "/assets/voices/creeper/fuse.mp3",
+      },
+      {
+        en: "*critical overload hiss!* Check top processes now!",
+        ru: "*критическое шипение перегрузки!* Проверь топ процессов!",
+        audio: "/assets/voices/creeper/death.mp3",
+      },
     ],
   },
   ordis: {
     idle: [
-      "Ordis has been counting stars, Operator. All accounted for.",
-      "Everything in Ordis, Operator? Is that a pun?!",
-      "Operator, the system is running smoothly—COVERED IN BLOOD—ahem, smoothly.",
-      "Stand by while I analyze the intelligence profile of the Grineer. Error: not a number.",
+      {
+        en: "Operator, I've run diagnostic regressions. All systems nominal. You don't need to thank me.",
+        ru: "Оператор, я провёл диагностику. Все системы в норме. Не стоит благодарности.",
+        audio: "/assets/voices/ordis/systems_nominal.mp3",
+      },
+      {
+        en: "Ordis has been counting stars, Operator. All accounted for.",
+        ru: "Ордис считал звёзды, Оператор. Все на месте.",
+        audio: "/assets/voices/ordis/counting_stars.mp3",
+      },
+      {
+        en: "Everything in Ordis, Operator? Is that a pun?! Hmm... I will attempt to bypass this fault.",
+        ru: "Всё в Ордисе, Оператор? Это что, каламбур?! Хм... Попытаюсь обойти этот сбой.",
+        audio: "/assets/voices/ordis/pun.mp3",
+      },
+      {
+        en: "Stand by while I analyze the intelligence profiles of the Grineer. Error, not a number! Did the Operator enjoy this witticism?",
+        ru: "Подождите, анализирую интеллект Гринир. Ошибка: не число! Оператору понравилась эта острота?",
+        audio: "/assets/voices/ordis/grineer.mp3",
+      },
     ],
     click: [
-      "Operator! Did you hear that? It said—cosmic background radiation is a riot!",
-      "Do not lift the veil, Operator. Do not show the door.",
-      "Ordis is hap—ANGRY—hmm, I may require maintenance after all.",
-      "My sensors are—BLEEDING—pleased to assist you, Operator.",
+      {
+        en: "Operator! Did you hear that? It said—Cosmic background radiation is a riot!",
+        ru: "Оператор! Вы слышали? Оно сказало — реликтовое излучение просто угар!",
+        audio: "/assets/voices/ordis/radiation.mp3",
+      },
+      {
+        en: "Ordis is hap—ANGRY. Hmm, I may require maintenance after all.",
+        ru: "Ордис счаст—В ЯРОСТИ. Хм, пожалуй, мне всё же нужно техобслуживание.",
+        audio: "/assets/voices/ordis/angry.mp3",
+      },
+      {
+        en: "Operator, Ordis is sorry—happy—to report that all my good jokes... Argon.",
+        ru: "Оператор, Ордис с сожалением—радостью—сообщает, что все хорошие шутки... Аргон.",
+        audio: "/assets/voices/ordis/argon.mp3",
+      },
+      {
+        en: "Operator, I've run diagnostic regressions. All systems nominal. You don't need to thank me.",
+        ru: "Оператор, я провёл диагностику. Все системы в норме. Не стоит благодарности.",
+        audio: "/assets/voices/ordis/systems_nominal.mp3",
+      },
     ],
     alert: [
-      "Operator! Thermal core—UNLEASH THE VOID—please check CPU load!",
-      "CRITICAL! Host systems are—GOING TO EXPLODE—experiencing elevated load!",
+      {
+        en: "Operator, Ordis is picking up a distress signal... Wait, no, it's just the Corpus peddling their wares again. Get off the emergency frequency!",
+        ru: "Оператор, Ордис ловит сигнал бедствия... Нет, опять Корпус торгует. Убирайтесь с аварийной частоты!",
+        audio: "/assets/voices/ordis/distress.mp3",
+      },
+      {
+        en: "Ordis is hap—ANGRY. Hmm, I may require maintenance after all.",
+        ru: "Ордис счаст—В ЯРОСТИ. Хм, пожалуй, системе нужно техобслуживание!",
+        audio: "/assets/voices/ordis/angry.mp3",
+      },
     ],
   },
   excalibur: {
     idle: [
-      "... (Exalted Blade hums quietly)",
-      "Transference signal stable. Standing watch.",
-      "Silence is focus. Host telemetry nominal.",
+      {
+        en: "... (Exalted Blade hums quietly — Transference stable)",
+        ru: "... (Величественный Клинок тихо гудит — Перенос стабилен)",
+        audio: "/assets/voices/excalibur/exalted_blade.mp3",
+      },
+      {
+        en: "... (Radial Blind resonance — perimeter clear)",
+        ru: "... (Резонанс Ослепляющего Света — периметр чист)",
+        audio: "/assets/voices/excalibur/radial_blind.mp3",
+      },
     ],
     click: [
-      "Howl all you want. It won't bring the uptime back.",
-      "... (Void energy surges along the crest)",
-      "Blade drawn. Ready to slice through logs.",
+      {
+        en: "... (Exalted Blade drawn — ready to slice through logs)",
+        ru: "... (Величественный Клинок обнажён — готов резать логи)",
+        audio: "/assets/voices/excalibur/exalted_blade.mp3",
+      },
+      {
+        en: "... (Slash Dash surge!)",
+        ru: "... (Рывок Рассечения!)",
+        audio: "/assets/voices/excalibur/slash_dash.mp3",
+      },
     ],
     alert: [
-      "Radial Howl! Critical load detected on host.",
-      "... (Exalted Blade flaring — check system load)",
+      {
+        en: "... (Radial Javelin unleashed — critical host load!)",
+        ru: "... (Сияющее Копьё — критическая нагрузка на хосте!)",
+        audio: "/assets/voices/excalibur/radial_javelin.mp3",
+      },
+      {
+        en: "... (Radial Blind flare — check CPU temperature!)",
+        ru: "... (Вспышка Ослепляющего Света — проверь температуру CPU!)",
+        audio: "/assets/voices/excalibur/radial_blind.mp3",
+      },
     ],
   },
   umbra: {
     idle: [
-      "... (The scarf stirs in silent Void wind)",
-      "Memory endures. Transference steady, Tenno.",
-      "Shadows hold the line. Host systems nominal.",
+      {
+        en: "... (Exalted Umbra Blade resonates in silent Void wind)",
+        ru: "... (Величественный Клинок Умбры гудит в тишине Бездны)",
+        audio: "/assets/voices/umbra/exalted_blade.mp3",
+      },
+      {
+        en: "... (Shadow Slash Dash — standing watch over the host)",
+        ru: "... (Теневой Рывок — стою на страже хоста)",
+        audio: "/assets/voices/umbra/slash_dash.mp3",
+      },
     ],
     click: [
-      "Howl all you want. It won't bring the uptime back.",
-      "... (Orokin gold crest pulses with Void fury)",
-      "Umbra stands ready. Show me the failing pods.",
+      {
+        en: "... (Umbra Radial Howl echoes across the Orbiter)",
+        ru: "... (Вой Бездны Умбры разносится эхом)",
+        audio: "/assets/voices/umbra/howl_cast.mp3",
+      },
+      {
+        en: "... (Exalted Umbra Blade ignited — show me the failing pods)",
+        ru: "... (Величественный Клинок Умбры зажжён — покажи сбойные поды)",
+        audio: "/assets/voices/umbra/exalted_blade.mp3",
+      },
+      {
+        en: "... (Umbra Slash Dash!)",
+        ru: "... (Рывок Умбры!)",
+        audio: "/assets/voices/umbra/slash_dash.mp3",
+      },
     ],
     alert: [
-      "RADIAL HOWL! Critical thermal or CPU spike detected!",
-      "... (Exalted Umbra Blade ignited — inspect host now)",
+      {
+        en: "RADIAL HOWL! (Critical thermal or CPU spike detected!)",
+        ru: "ВОЙ БЕЗДНЫ! (Зафиксирован критический скачок CPU или температуры!)",
+        audio: "/assets/voices/umbra/radial_howl.mp3",
+      },
+      {
+        en: "... (Umbra fury unleashed — inspect host immediately!)",
+        ru: "... (Ярость Умбры пробудилась — немедленно проверь хост!)",
+        audio: "/assets/voices/umbra/howl_cast.mp3",
+      },
     ],
   },
 };
 
-const MASCOT_QUOTES_RU: Record<string, QuotePool> = {
-  owl: {
-    idle: [
-      "Телеметрия в норме. Периметр чист.",
-      "Оптика откалибрована. Слежу за демонами и портами.",
-      "Тихая вахта — признак здорового прода.",
-    ],
-    click: [
-      "Aegis на связи. Какой сервис проверяем?",
-      "Сенсоры в фокусе. Все метрики под контролем.",
-      "Угу. Твои контейнеры под присмотром.",
-    ],
-    alert: [
-      "Внимание: зафиксирован скачок нагрузки на хосте!",
-      "Температура или CPU выше порога — проверь вкладку Система.",
-    ],
-  },
-  fox: {
-    idle: [
-      "Уши-антенны настроены. В сети тихо.",
-      "Выслеживаю утечки RAM... пока чисто.",
-      "Шустрый хост — довольный кибер-лис.",
-    ],
-    click: [
-      "Готов к рывку! Открываем Palette?",
-      "Хвост заряжен. Какие логи разбираем?",
-      "Сигнал отличный, кэш прогрет.",
-    ],
-    alert: [
-      "Ой! Датчики горят — проверь нагрузку CPU!",
-      "Обнаружена аномалия в телеметрии!",
-    ],
-  },
-  cat: {
-    idle: [
-      "Мурр... все процессы спят спокойно.",
-      "Греюсь на радиаторе. Температура идеальная.",
-      "Смотрю за твоими Docker-контейнерами.",
-    ],
-    click: [
-      "Мяу! Не забудь сделать git push.",
-      "Могу проверить порты, если погладишь.",
-      "Лапки на клавиатуре. Что запускаем?",
-    ],
-    alert: [
-      "Шшш! Становится слишком горячо — проверь кулер и CPU!",
-      "Тревога! Что-то пожирает ресурсы системы!",
-    ],
-  },
-  ghost: {
-    idle: [
-      "Орбитальное сканирование: аномалий не обнаружено.",
-      "Оптическая апертура активна. Всё стабильно.",
-      "Наблюдаю за хостом с низкой орбиты.",
-    ],
-    click: [
-      "Глаза наверх, Страж. Сервисы в строю.",
-      "Диагностика пройдена. Готов к командам.",
-      "Подключаюсь к локальному терминалу...",
-    ],
-    alert: [
-      "Предупреждение: критический порог телеметрии!",
-      "Зафиксирован всплеск нагрузки — требуется вмешательство.",
-    ],
-  },
-  poro: {
-    idle: [
-      "*довольное пушистое сопение*",
-      "Есть Поро-снэк? А свободный RAM?",
-      "*качается и смотрит за FPS*",
-    ],
-    click: [
-      "*радостный прыжок!* Покорми меня аптаймом!",
-      "*высовывает язычок* Всё работает!",
-      "Пушистый мониторинг на максималках!",
-    ],
-    alert: [
-      "*встревоженно пищит* Хост перегревается!",
-      "*прячет ушки* Слишком высокая нагрузка!",
-    ],
-  },
-  blitz: {
-    idle: [
-      "Время големов наступило.",
-      "Давление пара стабильное. Порты открыты.",
-      "Мои шестерни вращаются ровно. Хост в норме.",
-    ],
-    click: [
-      "Бип-буп. Ракетный захват готов вытянуть логи!",
-      "Заунская инженерия не подводит!",
-      "Энергоядро заряжено. Запускаем DevOps-проверку?",
-    ],
-    alert: [
-      "Внимание: перегрузка парового котла! Проверь CPU!",
-      "Статическое поле на максимуме — критическая нагрузка!",
-    ],
-  },
-  servoskull: {
-    idle: [
-      "Во славу Омниссии. Дух Машины спокоен.",
-      "Сканирую системные регистры... ереси не найдено.",
-      "Благословенны стабильные сервисы systemd.",
-    ],
-    click: [
-      "Слабость плоти мне отвратительна. Только чистый uptime.",
-      "Печать чистоты подтверждена. Логи готовы к чтению.",
-      "Омниссия хранит этот Linux-хост.",
-    ],
-    alert: [
-      "Дух Машины в гневе! Немедленно проверь температуру!",
-      "Обнаружена техно-ересь: критическая нагрузка CPU!",
-    ],
-  },
-  spacemarine: {
-    idle: [
-      "Мужество и Честь. Периметр защищён.",
-      "За Императора! Ни один контейнер не падёт.",
-      "Бдительность — наш щит. Метрики в норме.",
-    ],
-    click: [
-      "Кодекс Астартес одобряет этот аптайм.",
-      "Брат, готов зачистить зависшие процессы!",
-      "Долг не заканчивается, пока зелёный CI.",
-    ],
-    alert: [
-      "К бою, брат! Критическая нагрузка на хосте!",
-      "Вражеский всплеск CPU — немедленно проверь процессы!",
-    ],
-  },
-  allay: {
-    idle: [
-      "*тихонько напевает мелодию*",
-      "Ищу потерянные пакеты и свободный RAM...",
-      "*порхает рядом с окном*",
-    ],
-    click: [
-      "*радостно звенит!* Принести тебе логи?",
-      "Всё сияет! Сервисы работают ровно.",
-      "*кружится в воздухе* Готов помочь!",
-    ],
-    alert: [
-      "*тревожно звенит!* Слишком высокая температура!",
-      "Ой-ой! Нагрузка подскочила до красной зоны!",
-    ],
-  },
-  creeper: {
-    idle: [
-      "Сссссс... пока тихо.",
-      "Очень красивый у тебя прод... было бы жаль, если бы он упал.",
-      "Тихо подкрадываюсь к утечке памяти...",
-    ],
-    click: [
-      "СССССС... шучу, бэкапы же есть?",
-      "Не нажимай слишком быстро, а то взорвусь!",
-      "Хм... Docker выглядит подозрительно спокойно.",
-    ],
-    alert: [
-      "СССССССС! КРИТИЧЕСКИЙ ПЕРЕГРЕВ — СЕЙЧАС РВАНЁТ!",
-      "Фитиль зажжён! Срочно проверь CPU и температуру!",
-    ],
-  },
-  ordis: {
-    idle: [
-      "Оператор, все системы Орбитера в норме.",
-      "Ордис считает звёзды... и ваши процессы. Всё стабильно.",
-      "Готов к трансмиссии, Оператор.",
-    ],
-    click: [
-      "Мои сенсоры—КРОВОТОЧАТ—рады служить вам, Оператор!",
-      "Оператор, вы выглядите сегодня—ПОТРЯСАЮЩЕ—продуктивно!",
-      "Всё в порядке, Оператор! *помехи* ...абсолютно!",
-    ],
-    alert: [
-      "Оператор! Ядро—ВЫПУСТИТЕ БЕЗДНУ—проверьте нагрузку CPU!",
-      "КРИТИЧНО! Хост—СЕЙЧАС ВЗОРВЁТСЯ—испытывает перегрузку!",
-    ],
-  },
-  excalibur: {
-    idle: [
-      "... (Величественный Клинок тихо гудит)",
-      "Сигнал Переноса стабилен. Стою на страже.",
-      "Тишина — это фокус. Телеметрия в норме.",
-    ],
-    click: [
-      "... (энергия Бездны вспыхивает вдоль гребня)",
-      "Клинок обнажён. Готов рассечь логи.",
-      "Тэнно, система под защитой.",
-    ],
-    alert: [
-      "Сияющий Клинок вспыхнул — критическая нагрузка на хосте!",
-      "Внимание, Тэнно: скачок температуры или CPU!",
-    ],
-  },
-  umbra: {
-    idle: [
-      "... (шарф колышется в тихом ветре Бездны)",
-      "Память жива. Перенос стабилен, Тэнно.",
-      "Тени держат строй. Системы хоста в норме.",
-    ],
-    click: [
-      "Вой сколько угодно — аптайм сам себя не вернёт.",
-      "... (орокинское золото пульсирует энергией Бездны)",
-      "Умбра на посту. Покажи мне упавшие поды.",
-    ],
-    alert: [
-      "РАДИАЛЬНЫЙ ВОЙ! Критический скачок CPU или температуры!",
-      "... (Клинок Умбры зажжён — немедленно проверь хост!)",
-    ],
-  },
-};
-
-const lastQuoteByMascot = new Map<string, string>();
+const customQuotePools = new Map<string, { idle: string[]; click: string[]; alert: string[] }>();
 
 export function registerCustomPacks(packs: CustomQuotePack[]): void {
-  for (const pack of packs) {
-    const key = pack.mascot.toLowerCase() as MascotVariant;
-    const pool = MASCOT_QUOTES[key];
-    if (!pool) continue;
-    if (pack.idle.length) pool.idle.push(...pack.idle);
-    if (pack.click.length) pool.click.push(...pack.click);
-    if (pack.alert.length) pool.alert.push(...pack.alert);
+  customQuotePools.clear();
+  for (const p of packs) {
+    if (!p.mascot) continue;
+    customQuotePools.set(p.mascot, {
+      idle: p.idle ?? [],
+      click: p.click ?? [],
+      alert: p.alert ?? [],
+    });
   }
 }
+
+const lastQuoteByMascot = new Map<string, string>();
 
 export function pickMascotQuote(
   variant: MascotVariant,
   trigger: "idle" | "click",
   status: StatusLevel,
-  lang: string = "en"
-): string {
-  const table = lang === "ru" ? MASCOT_QUOTES_RU : MASCOT_QUOTES;
-  const pool = table[variant] ?? table.owl;
-  const list =
-    status !== "nominal" && (trigger === "idle" || Math.random() < 0.65)
-      ? pool.alert
-      : trigger === "click"
-        ? pool.click
-        : pool.idle;
+  lang: "en" | "ru" = "en"
+): QuoteItem {
+  const custom = customQuotePools.get(variant);
+  if (custom) {
+    const cList =
+      status === "critical" && custom.alert.length > 0
+        ? custom.alert
+        : trigger === "click" && custom.click.length > 0
+          ? custom.click
+          : custom.idle;
+    if (cList.length > 0) {
+      const prev = lastQuoteByMascot.get(variant);
+      const candidates = cList.length > 1 ? cList.filter((q) => q !== prev) : cList;
+      const chosen = candidates[Math.floor(Math.random() * candidates.length)] ?? cList[0];
+      lastQuoteByMascot.set(variant, chosen);
+      return { text: chosen };
+    }
+  }
 
-  if (list.length === 0) return "";
-  const cacheKey = `${lang}:${variant}`;
-  const prev = lastQuoteByMascot.get(cacheKey);
-  const candidates = list.length > 1 ? list.filter((q) => q !== prev) : list;
-  const chosen = candidates[Math.floor(Math.random() * candidates.length)];
-  lastQuoteByMascot.set(cacheKey, chosen);
-  return chosen;
+  const pool = MASCOT_QUOTES[variant] ?? MASCOT_QUOTES.owl;
+  const list = status === "critical" ? pool.alert : trigger === "click" ? pool.click : pool.idle;
+  const prev = lastQuoteByMascot.get(variant);
+  const candidates = list.length > 1 ? list.filter((q) => (lang === "ru" ? q.ru : q.en) !== prev) : list;
+  const chosen = candidates[Math.floor(Math.random() * candidates.length)] ?? list[0];
+  const text = lang === "ru" ? chosen.ru : chosen.en;
+  lastQuoteByMascot.set(variant, text);
+  return { text, audio: chosen.audio };
 }

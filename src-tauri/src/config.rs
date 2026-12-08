@@ -30,6 +30,14 @@ fn default_quotes_enabled() -> bool {
     true
 }
 
+fn default_voice_enabled() -> bool {
+    true
+}
+
+fn default_voice_volume() -> f32 {
+    0.75
+}
+
 fn default_theme() -> String {
     "cyan".to_string()
 }
@@ -134,6 +142,12 @@ pub struct AppConfig {
     pub window_h: Option<u32>,
     #[serde(default = "default_github_repos")]
     pub github_repos: Vec<String>,
+    #[serde(default = "default_voice_enabled")]
+    pub voice_enabled: bool,
+    #[serde(default = "default_voice_volume")]
+    pub voice_volume: f32,
+    #[serde(default)]
+    pub voice_on_idle: bool,
 }
 
 impl Default for AppConfig {
@@ -247,6 +261,9 @@ impl Default for AppConfig {
             window_w: None,
             window_h: None,
             github_repos: default_github_repos(),
+            voice_enabled: default_voice_enabled(),
+            voice_volume: default_voice_volume(),
+            voice_on_idle: false,
         }
     }
 }

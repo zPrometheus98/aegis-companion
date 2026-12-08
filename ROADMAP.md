@@ -1,12 +1,12 @@
 # Aegis Companion — Roadmap до v1.0.0
 
-> Актуальная версия: **v0.3.4**  
+> Актуальная версия: **v0.3.5**  
 > Формат поставок: каждый минорный цикл (`v0.X`) разбивается на атомарные мини-релизы (`v0.X.0`, `v0.X.1`, `v0.X.2` …), каждый из которых полностью собирается, тестируется и готов к выкатке через автообновление.  
 > Цель v1.0.0: стабильный, кроссплатформенный, минималистичный и расширяемый DevOps HUD & Desktop Companion с предсказуемым потреблением ресурсов, модульной архитектурой, безопасной работой с инфраструктурой и мастерской пользовательских компаньонов.
 
 ---
 
-## Выполнено (v0.1.0 – v0.3.4)
+## Выполнено (v0.1.0 – v0.3.5)
 
 ### v0.1.0 – v0.2.2 (База, Multi-OS, Desktop Pet 2.0)
 - [x] **Multi-OS CI & Releases**: автоматическая сборка Windows (`.exe` NSIS, `.msi`), Linux (`.AppImage`, `.deb`, `.rpm`) и `SHA256SUMS.txt` через GitHub Actions.
@@ -14,12 +14,13 @@
 - [x] **Система и DevOps Deck 2.0**: CPU/RAM/диск/сеть/температуры/процессы, Docker (`start/stop/restart/exec/logs`), `systemd` / Windows Services, TCP/HTTP Watchdog, SSH quick-connect, K8s поды/логи, Prometheus/Zabbix, офлайн-палитра `Ctrl+K`.
 - [x] **Визуальный движок**: 8 WebGL2 GLSL ядер, 12 анимированных HD 3D маскотов (с Canvas2D fallback), плавающий/компактный режимы, edge-snap, KDE Wayland `Always on Top`, Ghost Click-Through, Night Dim, FFT и SFX.
 
-### v0.3.0 – v0.3.4 (GPU, DevOps 3.0, Custom Visuals, RU)
+### v0.3.0 – v0.3.5 (GPU, DevOps 3.0, Custom Visuals, RU, Озвучка)
 - [x] **v0.3.0**: Live GPU telemetry (Linux AMD `sysfs` + NVIDIA `nvidia-smi`), K8s context switcher, live-логи (`Live: On/Off`), GitHub Actions CI tracker, RU/EN переключатель, настраиваемый хоткей, Quick Snippets, проверка `SHA256SUMS.txt`.
 - [x] **v0.3.1**: 13-й маскот (`Excalibur Umbra`), исправление падения на старте Windows (`RPC_E_CHANGED_MODE` COM/WebView2), `startup.log`, обновлённые HD-рендеры `Ordis`/`Excalibur`/`Blitzcrank`.
 - [x] **v0.3.2**: Ручное добавление пользовательских Mascot и Core с валидацией изображения (magic bytes, альфа-канал, разрешение, пропорции, размер) и 12 юнит-тестами.
 - [x] **v0.3.3**: Rate-limit-proof апдейтер (`releases/latest` redirect + `SHA256SUMS.txt` web-fallback без GitHub API 403) + 3-минутный throttle опроса GitHub CI.
 - [x] **v0.3.4**: Полная русская локализация интерфейса, тултипов, чеклистов и каноничных фраз всех 13 маскотов (с сохранением технических терминов на английском).
+- [x] **v0.3.5**: Озвучка всех 13 маскотов — 47 оригинальных голосовых реплик и звуков персонажей (`Ordis`, `Blitzcrank`, `Poro`, `Excalibur`, `Umbra`, `Allay`, `Creeper`, `Space Marine`, `Servo-Skull`), 100% синхронизированных с текстовыми репликами (EN/RU), + фирменные кибер-сигналы для `Owl`/`Fox`/`Cat`/`Ghost`, регулятор громкости и тумблеры в Настройках.
 
 ---
 

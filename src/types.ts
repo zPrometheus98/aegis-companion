@@ -120,6 +120,9 @@ export interface AppConfig {
   window_w: number | null;
   window_h: number | null;
   github_repos: string[];
+  voice_enabled: boolean;
+  voice_volume: number;
+  voice_on_idle: boolean;
 }
 
 export interface DockerContainer {
