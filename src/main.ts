@@ -1983,7 +1983,7 @@ function renderDevOpsPanel(container: HTMLElement): void {
     });
   });
 
-  document.getElementById("btn-devops-refresh")?.addEventListener("click", () => void refreshDevOps());
+  document.getElementById("btn-devops-refresh")?.addEventListener("click", () => void refreshDevOps(store.devopsSub === "ci"));
 
   container.querySelectorAll<HTMLButtonElement>("[data-docker-act]").forEach((btn) => {
     btn.addEventListener("click", async () => {
@@ -2050,7 +2050,7 @@ function renderDevOpsPanel(container: HTMLElement): void {
       .filter(Boolean);
     await persistConfig();
     showToast("GitHub CI repos saved");
-    await refreshDevOps();
+    await refreshDevOps(true);
   });
 
   container.querySelectorAll<HTMLButtonElement>("[data-ci-url]").forEach((btn) => {
@@ -2531,9 +2531,13 @@ async function pollTelemetry(): Promise<void> {
   }
 }
 
-async function refreshDevOps(): Promise<void> {
+let lastCiFetchAt = 0;
+
+async function refreshDevOps(forceCi = false): Promise<void> {
   if (!isTauriRuntime()) return;
   try {
+    const now = Date.now();
+    const shouldFetchCi = forceCi || now - lastCiFetchAt > 180_000;
     const [docker, systemd, watchdog, sshHosts, k8s, k8sContexts, githubCi, monitoring] = await Promise.all([
       api.getDockerContainers(),
       api.getSystemdUnits(store.config.watched_units),
@@ -2541,9 +2545,10 @@ async function refreshDevOps(): Promise<void> {
       api.getSshHosts(),
       api.getK8sPods(),
       api.getK8sContexts(),
-      api.getGitHubCiRuns(),
+      shouldFetchCi ? api.getGitHubCiRuns() : Promise.resolve(store.githubCi),
       api.getMonitoringAlerts(),
     ]);
+    if (shouldFetchCi) lastCiFetchAt = now;
     store.docker = docker;
     store.systemd = systemd;
     store.sshHosts = sshHosts;
@@ -2552,7 +2557,7 @@ async function refreshDevOps(): Promise<void> {
     store.githubCi = githubCi;
     store.monitoring = monitoring;
 
-    for (const run of githubCi.runs) {
+    for (const run of githubCi?.runs ?? []) {
       const key = `${run.repo}:${run.workflow}`;
       const prev = store.lastCiState.get(key);
       if (prev && prev !== run.conclusion && run.conclusion === "failure") {

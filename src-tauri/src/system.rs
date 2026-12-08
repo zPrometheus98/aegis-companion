@@ -294,6 +294,113 @@ pub fn verify_sha256_manifest(bytes: &[u8], asset_name: &str, manifest: &str) ->
     Ok(())
 }
 
+fn pick_asset_from_names(
+    names: &[String],
+    tag: &str,
+    is_windows: bool,
+    is_appimage: bool,
+) -> Option<(String, String, bool)> {
+    let base = format!("https://github.com/zPrometheus98/aegis-companion/releases/download/v{tag}");
+    if is_windows {
+        if let Some(n) = names.iter().find(|n| {
+            let l = n.to_lowercase();
+            l.ends_with("-setup.exe") || l.ends_with(".msi")
+        }) {
+            return Some((n.clone(), format!("{base}/{n}"), true));
+        }
+        if let Some(n) = names.iter().find(|n| n.to_lowercase().ends_with(".exe")) {
+            return Some((n.clone(), format!("{base}/{n}"), true));
+        }
+        return None;
+    }
+    if is_appimage {
+        if let Some(n) = names.iter().find(|n| n.ends_with(".AppImage")) {
+            return Some((n.clone(), format!("{base}/{n}"), true));
+        }
+    }
+    if let Some(n) = names.iter().find(|n| n.ends_with(".AppImage")) {
+        return Some((n.clone(), format!("{base}/{n}"), false));
+    }
+    if let Some(n) = names.iter().find(|n| n.ends_with(".deb")) {
+        return Some((n.clone(), format!("{base}/{n}"), false));
+    }
+    None
+}
+
+async fn check_github_updates_web_fallback(
+    client: &reqwest::Client,
+    current: &str,
+    repo_url: &str,
+) -> Option<UpdateCheckResult> {
+    let resp = client
+        .get("https://github.com/zPrometheus98/aegis-companion/releases/latest")
+        .send()
+        .await
+        .ok()?;
+    let final_url = resp.url().as_str().to_string();
+    let tag = final_url
+        .rsplit("/tag/")
+        .next()
+        .filter(|s| *s != final_url)
+        .map(|s| s.trim_start_matches('v').trim().to_string())?;
+    if tag.is_empty() {
+        return None;
+    }
+
+    let sums_url = format!(
+        "https://github.com/zPrometheus98/aegis-companion/releases/download/v{tag}/SHA256SUMS.txt"
+    );
+    let mut names: Vec<String> = Vec::new();
+    let mut has_sums = false;
+    if let Ok(sr) = client.get(&sums_url).send().await {
+        if sr.status().is_success() {
+            if let Ok(body) = sr.text().await {
+                has_sums = true;
+                for line in body.lines() {
+                    let mut parts = line.split_whitespace();
+                    let _hash = parts.next();
+                    if let Some(fname) = parts.next() {
+                        let clean = fname.trim().trim_start_matches('*').to_string();
+                        if !clean.is_empty() {
+                            names.push(clean);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    let is_windows = cfg!(target_os = "windows");
+    let is_appimage = std::env::var("APPIMAGE").map(|s| !s.is_empty()).unwrap_or(false);
+    let picked = pick_asset_from_names(&names, &tag, is_windows, is_appimage);
+    let (asset_name, asset_url, can_self_update) = match picked {
+        Some((n, u, su)) => (Some(n), Some(u), su),
+        None => (None, None, false),
+    };
+    let update_available = is_newer_version(&tag, current);
+    Some(UpdateCheckResult {
+        current_version: current.to_string(),
+        latest_version: Some(tag.clone()),
+        update_available,
+        release_url: if final_url.contains("/tag/") {
+            final_url
+        } else {
+            repo_url.to_string()
+        },
+        asset_name,
+        asset_url,
+        asset_size_bytes: None,
+        checksums_url: if has_sums { Some(sums_url) } else { None },
+        can_self_update: update_available && can_self_update,
+        release_notes: None,
+        message: if update_available {
+            format!("New release v{tag} available")
+        } else {
+            format!("Up to date (v{current})")
+        },
+    })
+}
+
 pub async fn check_github_updates() -> UpdateCheckResult {
     let current = env!("CARGO_PKG_VERSION").to_string();
     let repo_url = "https://github.com/zPrometheus98/aegis-companion/releases".to_string();
@@ -307,6 +414,7 @@ pub async fn check_github_updates() -> UpdateCheckResult {
 
     match client
         .get("https://api.github.com/repos/zPrometheus98/aegis-companion/releases/latest")
+        .header("Accept", "application/vnd.github+json")
         .send()
         .await
     {
@@ -383,12 +491,22 @@ pub async fn check_github_updates() -> UpdateCheckResult {
             repo_url,
             format!("Running v{current} (no tagged release published yet)"),
         ),
-        Ok(resp) => empty_update_result(
-            current,
-            repo_url,
-            format!("GitHub API HTTP {}", resp.status()),
-        ),
-        Err(e) => empty_update_result(current, repo_url, format!("Offline or unreachable: {e}")),
+        Ok(resp) => {
+            if let Some(fb) = check_github_updates_web_fallback(&client, &current, &repo_url).await {
+                return fb;
+            }
+            empty_update_result(
+                current,
+                repo_url,
+                format!("GitHub API HTTP {}", resp.status()),
+            )
+        }
+        Err(e) => {
+            if let Some(fb) = check_github_updates_web_fallback(&client, &current, &repo_url).await {
+                return fb;
+            }
+            empty_update_result(current, repo_url, format!("Offline or unreachable: {e}"))
+        }
     }
 }
 
