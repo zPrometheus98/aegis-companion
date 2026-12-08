@@ -1006,7 +1006,7 @@ function renderSettingsPanel(container: HTMLElement): void {
   const u = store.updateInfo;
   const lang = store.config.language ?? "en";
   const T = (k: string) => tr(lang, k);
-  const verDisplay = u?.current_version ? `v${esc(u.current_version)}` : "v0.3.5";
+  const verDisplay = u?.current_version ? `v${esc(u.current_version)}` : "v0.3.6";
   const updateStatusText = store.updateChecking
     ? T("btn.checking")
     : u
