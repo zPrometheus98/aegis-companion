@@ -334,7 +334,12 @@ function triggerMascotQuote(trigger: "idle" | "click", force = false): void {
   if (!el) return;
 
   const status = store.telemetry?.status_level ?? "nominal";
-  const text = pickMascotQuote(store.config.mascot_variant, trigger, status);
+  const text = pickMascotQuote(
+    store.config.mascot_variant,
+    trigger,
+    status,
+    store.config.language ?? "en"
+  );
   if (!text) return;
 
   el.textContent = text;
@@ -572,12 +577,12 @@ function mountShell(): void {
           <span class="brand-host" id="brand-host">linux</span>
         </div>
         <div class="win-controls">
-          <button id="btn-quotes" class="icon-btn" type="button" title="Toggle mascot quotes" aria-label="Toggle mascot quotes" aria-pressed="${store.config.quotes_enabled}">${icons.chat}</button>
-          <button id="btn-float" class="icon-btn" type="button" title="Floating companion (Ctrl+Shift+F)" aria-label="Floating companion mode" aria-pressed="${store.config.floating_mode}">${icons.float}</button>
-          <button id="btn-pin" class="icon-btn" type="button" title="Always on top" aria-label="Always on top" aria-pressed="${store.config.always_on_top}">${icons.pin}</button>
-          <button id="btn-compact" class="icon-btn" type="button" title="Compact mode" aria-label="Compact mode">${store.config.compact_mode ? icons.expand : icons.minimize}</button>
-          <button id="btn-hide" class="icon-btn" type="button" title="Hide to tray" aria-label="Hide to tray">${icons.hide}</button>
-          <button id="btn-close" class="icon-btn danger" type="button" title="Quit" aria-label="Quit">${icons.close}</button>
+          <button id="btn-quotes" class="icon-btn" type="button" data-i18n-title="tip.quotes" title="${tr(store.config.language, "tip.quotes")}" aria-label="${tr(store.config.language, "tip.quotes")}" aria-pressed="${store.config.quotes_enabled}">${icons.chat}</button>
+          <button id="btn-float" class="icon-btn" type="button" data-i18n-title="tip.float" title="${tr(store.config.language, "tip.float")}" aria-label="${tr(store.config.language, "tip.float")}" aria-pressed="${store.config.floating_mode}">${icons.float}</button>
+          <button id="btn-pin" class="icon-btn" type="button" data-i18n-title="tip.pin" title="${tr(store.config.language, "tip.pin")}" aria-label="${tr(store.config.language, "tip.pin")}" aria-pressed="${store.config.always_on_top}">${icons.pin}</button>
+          <button id="btn-compact" class="icon-btn" type="button" data-i18n-title="tip.compact" title="${tr(store.config.language, "tip.compact")}" aria-label="${tr(store.config.language, "tip.compact")}">${store.config.compact_mode ? icons.expand : icons.minimize}</button>
+          <button id="btn-hide" class="icon-btn" type="button" data-i18n-title="tip.hide" title="${tr(store.config.language, "tip.hide")}" aria-label="${tr(store.config.language, "tip.hide")}">${icons.hide}</button>
+          <button id="btn-close" class="icon-btn danger" type="button" data-i18n-title="tip.close" title="${tr(store.config.language, "tip.close")}" aria-label="${tr(store.config.language, "tip.close")}">${icons.close}</button>
         </div>
       </header>
 
@@ -595,8 +600,8 @@ function mountShell(): void {
         <div id="speech-bubble" class="speech-bubble" role="status" aria-live="polite" title="Click to dismiss"></div>
         <div class="stage-hud-overlay">
           <div class="stage-top-row">
-            <span class="hud-pill" id="pill-status">STATE <strong>NOMINAL</strong></span>
-            <button id="btn-float-exit" class="icon-btn float-exit-btn" type="button" title="Expand HUD" aria-label="Expand HUD">${icons.expand}</button>
+            <span class="hud-pill" id="pill-status">${tr(store.config.language, "stage.state")} <strong>${tr(store.config.language, "status.nominal")}</strong></span>
+            <button id="btn-float-exit" class="icon-btn float-exit-btn" type="button" data-i18n-title="tip.expand" title="${tr(store.config.language, "tip.expand")}" aria-label="${tr(store.config.language, "tip.expand")}">${icons.expand}</button>
             <div class="stage-controls-right">
               <div class="variant-switcher" role="group" aria-label="Visual variant">
                 <button id="btn-var-prev" class="variant-btn" type="button" title="Previous variant" aria-label="Previous variant">${icons.chevronLeft}</button>
@@ -790,7 +795,9 @@ function updateStageHud(): void {
 
   const statusPill = document.getElementById("pill-status");
   if (statusPill) {
-    statusPill.innerHTML = `STATE <strong>${t.status_level.toUpperCase()}</strong>`;
+    const lang = store.config.language;
+    const stText = tr(lang, `status.${t.status_level}`);
+    statusPill.innerHTML = `${tr(lang, "stage.state")} <strong>${esc(stText)}</strong>`;
   }
   const cpuPill = document.getElementById("pill-cpu");
   if (cpuPill) cpuPill.innerHTML = `CPU <strong>${t.cpu_total.toFixed(0)}%</strong>`;
@@ -859,18 +866,20 @@ function renderUpdateBanner(): void {
     slot.innerHTML = "";
     return;
   }
+  const T = (k: string) => tr(store.config.language, k);
   const ver = esc(u.latest_version ?? "new");
   const installLabel = store.updateInstalling
-    ? "Updating..."
+    ? T("btn.updating")
     : u.can_self_update
-      ? `Install v${ver}`
-      : `Download v${ver}`;
+      ? `${T("upd.install")} v${ver}`
+      : `${T("upd.download")} v${ver}`;
+  const suffix = T("upd.availableSuffix");
   slot.innerHTML = `
     <div class="update-banner" role="status">
-      <span>Update <strong>v${ver}</strong> available</span>
+      <span>${esc(T("upd.available"))} <strong>v${ver}</strong>${suffix ? ` ${esc(suffix)}` : ""}</span>
       <div class="update-banner-actions">
         ${u.asset_url && u.asset_name ? `<button id="btn-banner-install" class="btn primary" type="button" ${store.updateInstalling ? "disabled" : ""}>${installLabel}</button>` : ""}
-        <button id="btn-banner-release" class="btn" type="button">Notes</button>
+        <button id="btn-banner-release" class="btn" type="button">${esc(T("btn.notes"))}</button>
         <button id="btn-banner-dismiss" class="icon-btn" type="button" aria-label="Dismiss update banner">${icons.close}</button>
       </div>
     </div>
@@ -945,15 +954,15 @@ function renderSettingsPanel(container: HTMLElement): void {
 
   const opacityPct = Math.round(Math.max(0.55, Math.min(1, store.config.window_opacity ?? 1)) * 100);
   const u = store.updateInfo;
-  const verDisplay = u?.current_version ? `v${esc(u.current_version)}` : "v0.3.3";
-  const updateStatusText = store.updateChecking
-    ? "Checking GitHub releases..."
-    : u
-      ? `${u.message}${u.asset_size_bytes ? fmtBytesMb(u.asset_size_bytes) : ""}`
-      : "Auto-check on startup enabled";
-
   const lang = store.config.language ?? "en";
   const T = (k: string) => tr(lang, k);
+  const verDisplay = u?.current_version ? `v${esc(u.current_version)}` : "v0.3.3";
+  const updateStatusText = store.updateChecking
+    ? T("btn.checking")
+    : u
+      ? `${u.message}${u.asset_size_bytes ? fmtBytesMb(u.asset_size_bytes) : ""}`
+      : T("upd.autoReady");
+
   const snippetsHtml = (store.config.quick_snippets ?? [])
     .map(
       (s) => `
@@ -983,66 +992,66 @@ function renderSettingsPanel(container: HTMLElement): void {
       <div class="settings-row">
         <div>
           <div class="item-title">${T("lbl.visualMode")}</div>
-          <div class="item-sub">WebGL2 holographic core or 2D sentinel mascot</div>
+          <div class="item-sub">${T("sub.visualMode")}</div>
         </div>
         <div class="btn-row">
-          <button id="btn-set-core" class="btn ${isCore ? "active" : ""}" type="button">Core</button>
-          <button id="btn-set-mascot" class="btn ${!isCore ? "active" : ""}" type="button">Mascot</button>
+          <button id="btn-set-core" class="btn ${isCore ? "active" : ""}" type="button">${T("mode.core")}</button>
+          <button id="btn-set-mascot" class="btn ${!isCore ? "active" : ""}" type="button">${T("mode.mascot")}</button>
         </div>
       </div>
       <div class="settings-row">
         <div>
-          <div class="item-title">${isCore ? "Core Variant" : "Mascot Variant"}</div>
-          <div class="item-sub">Select active companion appearance</div>
+          <div class="item-title">${isCore ? T("lbl.coreVariant") : T("lbl.mascotVariant")}</div>
+          <div class="item-sub">${T("sub.variant")}</div>
         </div>
         <select id="sel-variant" class="settings-select" aria-label="Companion variant">${variantOpts}</select>
       </div>
       <div class="settings-row">
         <div>
-          <div class="item-title">Always on Top</div>
-          <div class="item-sub">Keep companion pinned above other windows</div>
+          <div class="item-title">${T("lbl.alwaysOnTop")}</div>
+          <div class="item-sub">${T("sub.alwaysOnTop")}</div>
         </div>
-        <button id="btn-set-pin" class="btn ${store.config.always_on_top ? "active" : ""}" type="button">${store.config.always_on_top ? "On" : "Off"}</button>
+        <button id="btn-set-pin" class="btn ${store.config.always_on_top ? "active" : ""}" type="button">${store.config.always_on_top ? T("btn.on") : T("btn.off")}</button>
       </div>
       <div class="settings-row">
         <div>
-          <div class="item-title">Window Layout</div>
-          <div class="item-sub">Switch between full HUD, compact, or floating pet</div>
+          <div class="item-title">${T("lbl.windowLayout")}</div>
+          <div class="item-sub">${T("sub.windowLayout")}</div>
         </div>
         <div class="btn-row">
-          <button id="btn-set-compact" class="btn ${!store.config.floating_mode && store.config.compact_mode ? "active" : ""}" type="button">Compact</button>
-          <button id="btn-set-float" class="btn ${store.config.floating_mode ? "active" : ""}" type="button">Float</button>
+          <button id="btn-set-compact" class="btn ${!store.config.floating_mode && store.config.compact_mode ? "active" : ""}" type="button">${T("btn.compact")}</button>
+          <button id="btn-set-float" class="btn ${store.config.floating_mode ? "active" : ""}" type="button">${T("btn.float")}</button>
         </div>
       </div>
       <div class="settings-row">
         <div>
-          <div class="item-title">Window Opacity</div>
-          <div class="item-sub">HUD transparency (<span id="lbl-opacity">${opacityPct}%</span>)</div>
+          <div class="item-title">${T("lbl.windowOpacity")}</div>
+          <div class="item-sub">${T("sub.windowOpacity")} (<span id="lbl-opacity">${opacityPct}%</span>)</div>
         </div>
         <div class="range-row">
-          <input id="rng-opacity" class="audio-slider" type="range" min="55" max="100" step="5" value="${opacityPct}" aria-label="Window opacity" />
+          <input id="rng-opacity" class="audio-slider" type="range" min="55" max="100" step="5" value="${opacityPct}" aria-label="${T("lbl.windowOpacity")}" />
         </div>
       </div>
       <div class="settings-row">
         <div>
-          <div class="item-title">HD Mascot Skins</div>
-          <div class="item-sub">Use animated 3D PNG renders for all 12 mascots (or switch to Canvas2D)</div>
+          <div class="item-title">${T("lbl.hdSkins")}</div>
+          <div class="item-sub">${T("sub.hdSkins")}</div>
         </div>
         <button id="btn-set-hd-skins" class="btn ${store.config.mascot_hd_skins !== false ? "active" : ""}" type="button">${store.config.mascot_hd_skins !== false ? "HD" : "Canvas2D"}</button>
       </div>
       <div class="settings-row">
         <div>
-          <div class="item-title">Character Quotes</div>
-          <div class="item-sub">Ambient & click speech bubbles</div>
+          <div class="item-title">${T("lbl.quotes")}</div>
+          <div class="item-sub">${T("sub.quotes")}</div>
         </div>
-        <button id="btn-set-quotes" class="btn ${store.config.quotes_enabled ? "active" : ""}" type="button">${store.config.quotes_enabled ? "On" : "Off"}</button>
+        <button id="btn-set-quotes" class="btn ${store.config.quotes_enabled ? "active" : ""}" type="button">${store.config.quotes_enabled ? T("btn.on") : T("btn.off")}</button>
       </div>
       <div class="settings-row">
         <div>
           <div class="item-title">${T("lbl.autostart")}</div>
-          <div class="item-sub">KDE/XDG autostart (.desktop) / Windows HKCU Run</div>
+          <div class="item-sub">${T("sub.autostart")}</div>
         </div>
-        <button id="btn-autostart" class="btn ${store.autostart ? "active" : ""}" type="button">${store.autostart ? "Enabled" : "Disabled"}</button>
+        <button id="btn-autostart" class="btn ${store.autostart ? "active" : ""}" type="button">${store.autostart ? T("btn.enabled") : T("btn.disabled")}</button>
       </div>
       <form id="form-hotkey" class="inline-form">
         <input id="inp-hotkey" class="input" type="text" value="${esc(store.config.global_hotkey || "Alt+Shift+A")}" placeholder="Alt+Shift+A" aria-label="${T("lbl.hotkey")}" />
@@ -1051,86 +1060,86 @@ function renderSettingsPanel(container: HTMLElement): void {
     </div>
 
     <div class="settings-card">
-      <div class="section-title">Accent Theme</div>
+      <div class="section-title">${T("sec.theme")}</div>
       <div class="theme-grid">${themeBtns}</div>
     </div>
 
     <form id="form-thresholds" class="settings-card">
-      <div class="section-title">Alert Thresholds</div>
+      <div class="section-title">${T("sec.thresholds")}</div>
       <div class="threshold-grid">
         <label class="threshold-field">
-          <span>CPU Usage (%)</span>
+          <span>${T("lbl.cpuPct")}</span>
           <input id="inp-alert-cpu" class="input" type="number" min="40" max="100" step="1" value="${Math.round(store.config.alert_cpu_pct)}" />
         </label>
         <label class="threshold-field">
-          <span>CPU Temp (°C)</span>
+          <span>${T("lbl.cpuTemp")}</span>
           <input id="inp-alert-temp" class="input" type="number" min="45" max="110" step="1" value="${Math.round(store.config.alert_cpu_temp_c)}" />
         </label>
       </div>
-      <button class="btn primary" type="submit">Save Thresholds</button>
+      <button class="btn primary" type="submit">${T("btn.saveThresholds")}</button>
     </form>
 
     <div class="settings-card">
       <div class="settings-row">
         <div>
-          <div class="item-title">Client Auto-Update (${verDisplay})</div>
+          <div class="item-title">${T("sec.updates")} (${verDisplay})</div>
           <div class="item-sub">${esc(updateStatusText)}</div>
         </div>
-        <button id="btn-auto-upd" class="btn ${store.config.auto_check_updates ? "active" : ""}" type="button">${store.config.auto_check_updates ? "Auto: On" : "Auto: Off"}</button>
+        <button id="btn-auto-upd" class="btn ${store.config.auto_check_updates ? "active" : ""}" type="button">${store.config.auto_check_updates ? T("btn.autoOn") : T("btn.autoOff")}</button>
       </div>
       ${u?.update_available && u.release_notes ? `<div class="update-notes">${esc(u.release_notes)}</div>` : ""}
       <div class="btn-row">
-        <button id="btn-check-updates" class="btn" type="button" ${store.updateChecking ? "disabled" : ""}>${store.updateChecking ? "Checking..." : "Check Now"}</button>
-        ${u?.update_available && u.asset_url && u.asset_name ? `<button id="btn-install-update" class="btn primary" type="button" ${store.updateInstalling ? "disabled" : ""}>${store.updateInstalling ? "Updating..." : u.can_self_update ? `Install v${esc(u.latest_version ?? "")}` : `Download v${esc(u.latest_version ?? "")}`}</button>` : ""}
-        <button id="btn-open-release" class="btn" type="button">Releases</button>
+        <button id="btn-check-updates" class="btn" type="button" ${store.updateChecking ? "disabled" : ""}>${store.updateChecking ? T("btn.checking") : T("btn.checkNow")}</button>
+        ${u?.update_available && u.asset_url && u.asset_name ? `<button id="btn-install-update" class="btn primary" type="button" ${store.updateInstalling ? "disabled" : ""}>${store.updateInstalling ? T("btn.updating") : u.can_self_update ? `${T("upd.install")} v${esc(u.latest_version ?? "")}` : `${T("upd.download")} v${esc(u.latest_version ?? "")}`}</button>` : ""}
+        <button id="btn-open-release" class="btn" type="button">${T("btn.releases")}</button>
       </div>
     </div>
 
     <div class="settings-card">
-      <div class="section-title">Desktop Pet Controls</div>
+      <div class="section-title">${T("sec.pet")}</div>
       <div class="theme-grid">
-        <button class="btn" type="button" data-snap="top-left">Snap Top-Left</button>
-        <button class="btn" type="button" data-snap="top-right">Snap Top-Right</button>
-        <button class="btn" type="button" data-snap="bottom-left">Snap Bottom-Left</button>
-        <button class="btn" type="button" data-snap="bottom-right">Snap Bottom-Right</button>
+        <button class="btn" type="button" data-snap="top-left">${T("btn.snapTL")}</button>
+        <button class="btn" type="button" data-snap="top-right">${T("btn.snapTR")}</button>
+        <button class="btn" type="button" data-snap="bottom-left">${T("btn.snapBL")}</button>
+        <button class="btn" type="button" data-snap="bottom-right">${T("btn.snapBR")}</button>
       </div>
       <div class="settings-row">
         <div>
-          <div class="item-title">Night / Sleep Dim</div>
-          <div class="item-sub">Soft low-glare dimming for late-night work</div>
+          <div class="item-title">${T("lbl.nightDim")}</div>
+          <div class="item-sub">${T("sub.nightDim")}</div>
         </div>
-        <button id="btn-night" class="btn ${store.config.night_mode ? "active" : ""}" type="button">${store.config.night_mode ? "On" : "Off"}</button>
+        <button id="btn-night" class="btn ${store.config.night_mode ? "active" : ""}" type="button">${store.config.night_mode ? T("btn.on") : T("btn.off")}</button>
       </div>
       <div class="settings-row">
         <div>
-          <div class="item-title">UI & Companion SFX</div>
-          <div class="item-sub">Synthesized WebAudio feedback (zero audio files)</div>
+          <div class="item-title">${T("lbl.sfx")}</div>
+          <div class="item-sub">${T("sub.sfx")}</div>
         </div>
-        <button id="btn-sfx" class="btn ${store.config.sfx_enabled ? "active" : ""}" type="button">${store.config.sfx_enabled ? "On" : "Off"}</button>
+        <button id="btn-sfx" class="btn ${store.config.sfx_enabled ? "active" : ""}" type="button">${store.config.sfx_enabled ? T("btn.on") : T("btn.off")}</button>
       </div>
       <div class="settings-row">
         <div>
-          <div class="item-title">Ghost Click-Through</div>
-          <div class="item-sub">Restore via system tray or Alt+Shift+A</div>
+          <div class="item-title">${T("lbl.ghostMode")}</div>
+          <div class="item-sub">${T("sub.ghostMode")}</div>
         </div>
-        <button id="btn-ghost-mode" class="btn" type="button">Enable</button>
+        <button id="btn-ghost-mode" class="btn" type="button">${T("btn.enable")}</button>
       </div>
     </div>
 
     <form id="form-llm-cfg" class="settings-card">
       <div class="settings-row">
-        <div class="section-title">Optional Local LLM (Ollama / OpenAI)</div>
-        <label class="item-sub"><input id="llm-enabled" type="checkbox" ${store.config.llm_enabled ? "checked" : ""} /> Enable /ai</label>
+        <div class="section-title">${T("sec.llm")}</div>
+        <label class="item-sub"><input id="llm-enabled" type="checkbox" ${store.config.llm_enabled ? "checked" : ""} /> ${T("lbl.enableAi")}</label>
       </div>
       <input id="llm-endpoint" class="input" type="text" value="${esc(store.config.llm_endpoint)}" placeholder="http://127.0.0.1:11434/v1/chat/completions" aria-label="LLM endpoint URL" />
       <input id="llm-model" class="input" type="text" value="${esc(store.config.llm_model)}" placeholder="llama3.2" aria-label="LLM model name" />
-      <input id="llm-key" class="input" type="password" value="${esc(store.config.llm_api_key)}" placeholder="Optional API key (stored in OS Keyring / DPAPI)" aria-label="Optional LLM API key" />
-      <button class="btn primary" type="submit">Save LLM Settings</button>
+      <input id="llm-key" class="input" type="password" value="${esc(store.config.llm_api_key)}" placeholder="${T("ph.llmKey")}" aria-label="Optional LLM API key" />
+      <button class="btn primary" type="submit">${T("btn.saveLlm")}</button>
     </form>
 
     <div class="settings-card">
       <div class="section-title">${T("sec.customVisuals")}</div>
-      <div class="item-sub">Mascot: PNG/WebP с прозрачностью · Core: PNG/WebP/JPEG · 128–2048px, ~1:1, ≤ 4 MB</div>
+      <div class="item-sub">${T("sub.customVisuals")}</div>
       <form id="form-add-visual" class="settings-card" style="padding:8px;gap:6px">
         <div class="btn-row">
           <select id="cv-kind" class="settings-select" aria-label="Visual kind">
@@ -1149,7 +1158,7 @@ function renderSettingsPanel(container: HTMLElement): void {
             <option value="glitch">Anim: Glitch</option>
           </select>
         </div>
-        <input id="cv-label" class="input" type="text" maxlength="32" placeholder="Display name (e.g. Cyber Wolf)" aria-label="Custom visual name" />
+        <input id="cv-label" class="input" type="text" maxlength="32" placeholder="${T("ph.cvName")}" aria-label="Custom visual name" />
         <input id="cv-file" class="input" type="file" accept="image/png,image/webp,image/jpeg" aria-label="Select image file" />
         <div id="cv-preview-slot"></div>
         <button id="btn-cv-submit" class="btn primary" type="submit" disabled>${T("btn.add")}</button>
@@ -1167,33 +1176,33 @@ function renderSettingsPanel(container: HTMLElement): void {
                   <span class="item-sub">${cv.width}×${cv.height} · ${Math.round(cv.size_bytes / 1024)} KB${cv.kind === "mascot" ? ` · ${esc(cv.animation)}` : ""}</span>
                 </div>
                 <div class="item-actions">
-                  <button class="btn" type="button" data-use-cv="${esc(cv.id)}" data-use-kind="${esc(cv.kind)}">Use</button>
+                  <button class="btn" type="button" data-use-cv="${esc(cv.id)}" data-use-kind="${esc(cv.kind)}">${T("btn.use")}</button>
                   <button class="icon-btn danger" type="button" data-del-cv="${esc(cv.id)}" aria-label="Delete custom visual">${icons.close}</button>
                 </div>
               </div>`
                 )
                 .join("")
-            : `<div class="item-sub">No custom mascots or cores added yet.</div>`
+            : `<div class="item-sub">${T("sub.customVisualsEmpty")}</div>`
         }
       </div>
     </div>
 
     <div class="settings-card">
       <div class="section-title">${T("sec.snippets")}</div>
-      <div class="list">${snippetsHtml || `<div class="item-sub">No custom snippets yet.</div>`}</div>
+      <div class="list">${snippetsHtml || `<div class="item-sub">${T("sub.snippetsEmpty")}</div>`}</div>
       <form id="form-add-snippet" class="inline-form">
-        <input id="inp-snip-name" class="input" type="text" placeholder="Name" aria-label="Snippet name" />
-        <input id="inp-snip-cmd" class="input" type="text" placeholder="Command" aria-label="Snippet command" />
+        <input id="inp-snip-name" class="input" type="text" placeholder="${T("ph.snipName")}" aria-label="Snippet name" />
+        <input id="inp-snip-cmd" class="input" type="text" placeholder="${T("ph.snipCmd")}" aria-label="Snippet command" />
         <button class="btn primary" type="submit">${T("btn.add")}</button>
       </form>
     </div>
 
     <div class="settings-card">
       <div class="section-title">${T("sec.maintenance")}</div>
-      <div class="item-sub">Secrets stored in OS Keyring / Windows DPAPI. Packs: ~/.config/aegis-companion/packs/</div>
+      <div class="item-sub">${T("sub.maintenance")}</div>
       <div class="btn-row">
-        <button id="btn-open-cfg-dir" class="btn" type="button">Open Config Folder</button>
-        <button id="btn-reset-cfg" class="btn" type="button">Reset Defaults</button>
+        <button id="btn-open-cfg-dir" class="btn" type="button">${T("btn.openConfig")}</button>
+        <button id="btn-reset-cfg" class="btn" type="button">${T("btn.resetDefaults")}</button>
       </div>
     </div>
   `;
@@ -1204,6 +1213,16 @@ function renderSettingsPanel(container: HTMLElement): void {
       const key = el.dataset.i18n;
       if (key) el.textContent = tr(next, key);
     });
+    document.querySelectorAll<HTMLElement>("[data-i18n-title]").forEach((el) => {
+      const key = el.dataset.i18nTitle;
+      if (key) {
+        const val = tr(next, key);
+        el.setAttribute("title", val);
+        el.setAttribute("aria-label", val);
+      }
+    });
+    updateStageHud();
+    renderUpdateBanner();
     await persistConfig();
     renderPanel();
   };
@@ -1285,15 +1304,15 @@ function renderSettingsPanel(container: HTMLElement): void {
     }
 
     const checks: { ok: boolean; text: string }[] = [
-      { ok: mimeOk, text: `Format: ${file.type || "unknown"} (${kind === "mascot" ? "PNG/WebP" : "PNG/WebP/JPEG"})` },
-      { ok: sizeOk, text: `Size: ${(file.size / 1024).toFixed(0)} KB (≤ 4096 KB)` },
-      { ok: dimsOk, text: `Resolution: ${w}×${h} (128–2048 px)` },
-      { ok: aspectOk, text: `Aspect ratio: ${aspect.toFixed(2)} (0.75–1.35)` },
+      { ok: mimeOk, text: `${T("chk.format")}: ${file.type || "unknown"} (${kind === "mascot" ? "PNG/WebP" : "PNG/WebP/JPEG"})` },
+      { ok: sizeOk, text: `${T("chk.size")}: ${(file.size / 1024).toFixed(0)} KB (≤ 4096 KB)` },
+      { ok: dimsOk, text: `${T("chk.resolution")}: ${w}×${h} (128–2048 px)` },
+      { ok: aspectOk, text: `${T("chk.aspect")}: ${aspect.toFixed(2)} (0.75–1.35)` },
     ];
     if (kind === "mascot") {
       checks.push({
         ok: hasTransparency,
-        text: hasTransparency ? "Transparency: alpha channel detected" : "Transparency: no transparent pixels found",
+        text: hasTransparency ? T("chk.alphaOk") : T("chk.alphaErr"),
       });
     }
 
@@ -1589,9 +1608,10 @@ function renderSettingsPanel(container: HTMLElement): void {
 }
 
 function renderTelemetryPanel(container: HTMLElement): void {
+  const T = (k: string) => tr(store.config.language, k);
   const t = store.telemetry;
   if (!t) {
-    container.innerHTML = `<div class="item-sub">Collecting live Linux telemetry...</div>`;
+    container.innerHTML = `<div class="item-sub">${T("tel.loading")}</div>`;
     return;
   }
 
@@ -1622,7 +1642,7 @@ function renderTelemetryPanel(container: HTMLElement): void {
   container.innerHTML = `
     <div class="lead-metric">
       <div>
-        <div class="lead-label">CPU Load (${t.cpu_cores.length} threads)</div>
+        <div class="lead-label">${T("tel.cpuLoad")} (${t.cpu_cores.length} ${T("tel.threads")})</div>
         <div class="lead-value">${t.cpu_total.toFixed(1)}%</div>
       </div>
       <div class="lead-meta">
@@ -1632,20 +1652,20 @@ function renderTelemetryPanel(container: HTMLElement): void {
     </div>
 
     <div class="metric-box">
-      <div class="metric-head"><span>Per-thread & 3m CPU trend</span><span>${t.max_temp_c !== null ? `${t.max_temp_c.toFixed(1)} C max` : "No thermal sensor"}</span></div>
+      <div class="metric-head"><span>${T("tel.cpuTrend")}</span><span>${t.max_temp_c !== null ? `${t.max_temp_c.toFixed(1)} C max` : T("tel.noThermal")}</span></div>
       <div class="core-bars">${barsHtml}</div>
       ${renderSparkline(cpuHistory, 100)}
     </div>
 
     <div class="metric-row">
       <div class="metric-box">
-        <div class="metric-head"><span>Memory</span><span>${t.mem_pct.toFixed(0)}%</span></div>
+        <div class="metric-head"><span>${T("tel.memory")}</span><span>${t.mem_pct.toFixed(0)}%</span></div>
         <div class="metric-val">${(t.mem_used_mb / 1024).toFixed(1)} / ${(t.mem_total_mb / 1024).toFixed(1)} GB</div>
         <div class="progress-track"><div class="progress-fill" style="width:${Math.min(100, t.mem_pct)}%"></div></div>
         ${renderSparkline(memHistory, 100)}
       </div>
       <div class="metric-box">
-        <div class="metric-head"><span>System Disk</span><span>${t.disk_pct.toFixed(0)}%</span></div>
+        <div class="metric-head"><span>${T("tel.disk")}</span><span>${t.disk_pct.toFixed(0)}%</span></div>
         <div class="metric-val">${t.disk_used_gb.toFixed(0)} / ${t.disk_total_gb.toFixed(0)} GB</div>
         <div class="progress-track"><div class="progress-fill" style="width:${Math.min(100, t.disk_pct)}%"></div></div>
         ${renderSparkline(netHistory, 100, "var(--status-nominal)")}
@@ -1654,11 +1674,11 @@ function renderTelemetryPanel(container: HTMLElement): void {
 
     <div class="metric-row">
       <div class="metric-box">
-        <div class="metric-head"><span>Network RX</span><span>Live</span></div>
+        <div class="metric-head"><span>${T("tel.netRx")}</span><span>${T("tel.live")}</span></div>
         <div class="metric-val">${fmtSpeed(t.net_rx_kbps)}</div>
       </div>
       <div class="metric-box">
-        <div class="metric-head"><span>Network TX</span><span>Live</span></div>
+        <div class="metric-head"><span>${T("tel.netTx")}</span><span>${T("tel.live")}</span></div>
         <div class="metric-val">${fmtSpeed(t.net_tx_kbps)}</div>
       </div>
     </div>
@@ -1679,7 +1699,7 @@ function renderTelemetryPanel(container: HTMLElement): void {
       <div class="metric-box">
         <div class="metric-head">
           <span>${esc(g.name)}</span>
-          <span>${g.util_pct != null ? `${g.util_pct.toFixed(0)}%` : "--"}${g.temp_c != null ? ` · ${g.temp_c.toFixed(0)}°C` : ""}${g.fan_pct != null ? ` · Fan ${g.fan_pct}%` : ""}</span>
+          <span>${g.util_pct != null ? `${g.util_pct.toFixed(0)}%` : "--"}${g.temp_c != null ? ` · ${g.temp_c.toFixed(0)}°C` : ""}${g.fan_pct != null ? ` · ${T("tel.fan")} ${g.fan_pct}%` : ""}</span>
         </div>
         <div class="metric-val">VRAM ${vramTxt}</div>
         <div class="progress-track"><div class="progress-fill" style="width:${vramPct.toFixed(1)}%"></div></div>
@@ -1702,7 +1722,7 @@ function renderTelemetryPanel(container: HTMLElement): void {
     }
 
     <div>
-      <div class="section-head"><span class="section-title">Top Processes</span></div>
+      <div class="section-head"><span class="section-title">${T("tel.topProcs")}</span></div>
       <div class="list">${procsHtml}</div>
     </div>
   `;
@@ -1744,19 +1764,20 @@ function renderTelemetryPanel(container: HTMLElement): void {
 }
 
 function renderDevOpsPanel(container: HTMLElement): void {
+  const T = (k: string) => tr(store.config.language, k);
   const alertCount = store.monitoring?.alerts.length ?? 0;
   const subtabsHtml = `
     <div class="section-head">
       <div class="subtabs">
         <button class="btn ${store.devopsSub === "docker" ? "active" : ""}" type="button" data-sub="docker">Docker</button>
-        <button class="btn ${store.devopsSub === "systemd" ? "active" : ""}" type="button" data-sub="systemd">Services</button>
+        <button class="btn ${store.devopsSub === "systemd" ? "active" : ""}" type="button" data-sub="systemd">${T("devops.services")}</button>
         <button class="btn ${store.devopsSub === "watchdog" ? "active" : ""}" type="button" data-sub="watchdog">Watchdog</button>
         <button class="btn ${store.devopsSub === "ssh" ? "active" : ""}" type="button" data-sub="ssh">SSH</button>
         <button class="btn ${store.devopsSub === "k8s" ? "active" : ""}" type="button" data-sub="k8s">K8s</button>
         <button class="btn ${store.devopsSub === "ci" ? "active" : ""}" type="button" data-sub="ci">CI</button>
-        <button class="btn ${store.devopsSub === "alerts" ? "active" : ""}" type="button" data-sub="alerts">Alerts${alertCount > 0 ? ` (${alertCount})` : ""}</button>
+        <button class="btn ${store.devopsSub === "alerts" ? "active" : ""}" type="button" data-sub="alerts">${T("devops.alerts")}${alertCount > 0 ? ` (${alertCount})` : ""}</button>
       </div>
-      <button class="icon-btn" id="btn-devops-refresh" type="button" title="Refresh" aria-label="Refresh DevOps">${icons.refresh}</button>
+      <button class="icon-btn" id="btn-devops-refresh" type="button" title="${T("devops.refresh")}" aria-label="${T("devops.refresh")}">${icons.refresh}</button>
     </div>
   `;
 
@@ -1765,11 +1786,11 @@ function renderDevOpsPanel(container: HTMLElement): void {
   if (store.devopsSub === "docker") {
     const d = store.docker;
     if (!d) {
-      contentHtml = `<div class="item-sub">Querying Docker daemon...</div>`;
+      contentHtml = `<div class="item-sub">${T("devops.dockerLoading")}</div>`;
     } else if (!d.available) {
       contentHtml = `<div class="notice">${esc(d.error ?? "Docker unavailable")}</div>`;
     } else if (d.containers.length === 0) {
-      contentHtml = `<div class="item-sub">No Docker containers found on this host.</div>`;
+      contentHtml = `<div class="item-sub">${T("devops.dockerEmpty")}</div>`;
     } else {
       contentHtml = `<div class="list">${d.containers
         .map((c) => {
@@ -1815,10 +1836,10 @@ function renderDevOpsPanel(container: HTMLElement): void {
 
     contentHtml = `
       <form id="form-add-unit" class="inline-form">
-        <input id="input-unit" class="input" type="text" placeholder="Add unit (e.g. nginx.service)" aria-label="Systemd unit name" />
-        <button class="btn primary" type="submit" aria-label="Add unit">${icons.plus}<span>Add</span></button>
+        <input id="input-unit" class="input" type="text" placeholder="${T("devops.unitPlaceholder")}" aria-label="Systemd unit name" />
+        <button class="btn primary" type="submit" aria-label="${T("devops.add")}">${icons.plus}<span>${T("devops.add")}</span></button>
       </form>
-      <div class="list">${itemsHtml || `<div class="item-sub">No units watched.</div>`}</div>
+      <div class="list">${itemsHtml || `<div class="item-sub">${T("devops.servicesEmpty")}</div>`}</div>
     `;
   } else if (store.devopsSub === "watchdog") {
     const itemsHtml = store.watchdog
@@ -1844,10 +1865,10 @@ function renderDevOpsPanel(container: HTMLElement): void {
           <option value="tcp">TCP</option>
           <option value="http">HTTP</option>
         </select>
-        <input id="wd-target" class="input" type="text" placeholder="host:port or https://..." aria-label="Watchdog target" />
-        <button class="btn primary" type="submit" aria-label="Add probe">${icons.plus}</button>
+        <input id="wd-target" class="input" type="text" placeholder="${T("devops.wdTarget")}" aria-label="Watchdog target" />
+        <button class="btn primary" type="submit" aria-label="${T("devops.add")}">${icons.plus}</button>
       </form>
-      <div class="list">${itemsHtml || `<div class="item-sub">No watchdog probes configured.</div>`}</div>
+      <div class="list">${itemsHtml || `<div class="item-sub">${T("devops.watchdogEmpty")}</div>`}</div>
     `;
   } else if (store.devopsSub === "ssh") {
     const itemsHtml = store.sshHosts
@@ -1856,16 +1877,16 @@ function renderDevOpsPanel(container: HTMLElement): void {
         <div class="list-item">
           <div class="item-main">
             <span class="item-title">${esc(h.alias)}</span>
-            <span class="item-sub">${h.user ? esc(h.user) : "default user"}${h.port ? ` :${esc(h.port)}` : ""}</span>
+            <span class="item-sub">${h.user ? esc(h.user) : T("devops.defaultUser")}${h.port ? ` :${esc(h.port)}` : ""}</span>
           </div>
           <div class="item-actions">
-            <button class="btn primary" type="button" data-ssh-open="${esc(h.alias)}">Connect</button>
+            <button class="btn primary" type="button" data-ssh-open="${esc(h.alias)}">${T("devops.connect")}</button>
           </div>
         </div>
       `
       )
       .join("");
-    contentHtml = `<div class="list">${itemsHtml || `<div class="item-sub">No named hosts found in ~/.ssh/config.</div>`}</div>`;
+    contentHtml = `<div class="list">${itemsHtml || `<div class="item-sub">${T("devops.sshEmpty")}</div>`}</div>`;
   } else if (store.devopsSub === "k8s") {
     const k = store.k8s;
     const ctxInfo = store.k8sContexts;
@@ -1873,7 +1894,7 @@ function renderDevOpsPanel(container: HTMLElement): void {
       ctxInfo && ctxInfo.contexts.length > 0
         ? `
       <div class="settings-row">
-        <span class="item-sub">Context</span>
+        <span class="item-sub">${T("devops.context")}</span>
         <select id="sel-k8s-ctx" class="settings-select" aria-label="Kubernetes context">
           ${ctxInfo.contexts
             .map(
@@ -1884,11 +1905,11 @@ function renderDevOpsPanel(container: HTMLElement): void {
       </div>`
         : "";
     if (!k) {
-      contentHtml = `${ctxBar}<div class="item-sub">Querying Kubernetes cluster via kubectl...</div>`;
+      contentHtml = `${ctxBar}<div class="item-sub">${T("devops.k8sLoading")}</div>`;
     } else if (!k.available) {
       contentHtml = `${ctxBar}<div class="notice">${esc(k.error ?? "kubectl unavailable")}</div>`;
     } else if (k.pods.length === 0) {
-      contentHtml = `${ctxBar}<div class="item-sub">No pods found in current kubeconfig context.</div>`;
+      contentHtml = `${ctxBar}<div class="item-sub">${T("devops.k8sEmpty")}</div>`;
     } else {
       contentHtml = `${ctxBar}<div class="list">${k.pods
         .map((p) => {
@@ -1897,7 +1918,7 @@ function renderDevOpsPanel(container: HTMLElement): void {
             <div class="list-item">
               <div class="item-main">
                 <span class="item-title">${esc(p.name)}</span>
-                <span class="item-sub">${esc(p.namespace)} · ready ${esc(p.ready)} · restarts ${p.restarts}</span>
+                <span class="item-sub">${esc(p.namespace)} · ${T("devops.ready")} ${esc(p.ready)} · ${T("devops.restarts")} ${p.restarts}</span>
               </div>
               <div class="item-actions">
                 <span class="badge ${ok ? "up" : "down"}">${esc(p.phase)}</span>
@@ -1921,18 +1942,18 @@ function renderDevOpsPanel(container: HTMLElement): void {
             </div>
             <div class="item-actions">
               <span class="badge ${cls}">${esc(r.conclusion || r.status)}</span>
-              ${r.html_url ? `<button class="btn" type="button" data-ci-url="${esc(r.html_url)}">Open</button>` : ""}
+              ${r.html_url ? `<button class="btn" type="button" data-ci-url="${esc(r.html_url)}">${T("devops.open")}</button>` : ""}
             </div>
           </div>`;
       })
       .join("");
     contentHtml = `
       <form id="form-ci-repos" class="inline-form">
-        <input id="inp-ci-repos" class="input" type="text" value="${esc((store.config.github_repos ?? []).join(", "))}" placeholder="owner/repo, owner/repo2" aria-label="Tracked GitHub repositories" />
-        <button class="btn primary" type="submit">Save</button>
+        <input id="inp-ci-repos" class="input" type="text" value="${esc((store.config.github_repos ?? []).join(", "))}" placeholder="${T("devops.ciPlaceholder")}" aria-label="Tracked GitHub repositories" />
+        <button class="btn primary" type="submit">${T("devops.save")}</button>
       </form>
       ${ci?.error ? `<div class="notice">${esc(ci.error)}</div>` : ""}
-      <div class="list">${runsHtml || `<div class="item-sub">No GitHub Actions runs loaded yet.</div>`}</div>
+      <div class="list">${runsHtml || `<div class="item-sub">${T("devops.ciEmpty")}</div>`}</div>
     `;
   } else {
     const m = store.monitoring;
@@ -1964,11 +1985,11 @@ function renderDevOpsPanel(container: HTMLElement): void {
           <option value="warning" ${store.config.monitoring_min_severity === "warning" ? "selected" : ""}>Warn+</option>
           <option value="critical" ${store.config.monitoring_min_severity === "critical" ? "selected" : ""}>Crit</option>
         </select>
-        <input id="mon-url" class="input" type="text" value="${esc(store.config.monitoring_url)}" placeholder="http://host:9090 or Zabbix URL" aria-label="Monitoring endpoint URL" />
-        <button class="btn primary" type="submit">Save</button>
+        <input id="mon-url" class="input" type="text" value="${esc(store.config.monitoring_url)}" placeholder="${T("devops.monPlaceholder")}" aria-label="Monitoring endpoint URL" />
+        <button class="btn primary" type="submit">${T("devops.save")}</button>
       </form>
       ${m?.error ? `<div class="notice">${esc(m.error)}</div>` : ""}
-      <div class="list">${itemsHtml || `<div class="item-sub">${m?.configured ? "No active alerts matching severity filter." : "Enter a Prometheus or Zabbix URL above."}</div>`}</div>
+      <div class="list">${itemsHtml || `<div class="item-sub">${m?.configured ? T("devops.alertsNone") : T("devops.alertsSetup")}</div>`}</div>
     `;
   }
 
@@ -2205,8 +2226,8 @@ function renderPalettePanel(container: HTMLElement): void {
     `
     : `
       <div class="terminal-out">
-        <div class="terminal-meta"><span>Ready (local runner, Ctrl+K)</span><span>offline</span></div>
-        <div>Type a slash command (/ports, /ip, /docker, /ping, /http, /jwt, /b64d, /json, /calc, /clip) or any local shell command.</div>
+        <div class="terminal-meta"><span>${tr(store.config.language, "pal.ready")}</span><span>${tr(store.config.language, "pal.offline")}</span></div>
+        <div>${tr(store.config.language, "pal.help")}</div>
       </div>
     `;
 
@@ -2214,7 +2235,7 @@ function renderPalettePanel(container: HTMLElement): void {
     store.clipboardHistory.length > 0
       ? `
       <div>
-        <div class="section-head"><span class="section-title">Clipboard History</span></div>
+        <div class="section-head"><span class="section-title">${tr(store.config.language, "pal.clipboard")}</span></div>
         <div class="list">
           ${store.clipboardHistory
             .slice(0, 5)
