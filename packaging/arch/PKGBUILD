@@ -1,6 +1,6 @@
 # Maintainer: zPrometheus98
 pkgname=aegis-companion
-pkgver=0.3.0
+pkgver=0.3.1
 pkgrel=1
 pkgdesc="Lightweight Linux desktop HUD & DevOps companion (Tauri v2 + WebGL2 + 12 mascots)"
 arch=('x86_64')
