@@ -256,6 +256,11 @@ body {
   animation: mascot-heroic calc(4.0s * var(--mascot-tempo, 1)) ease-in-out infinite;
 }
 
+.mascot-layer[data-mascot="umbra"] .mascot-img {
+  animation: mascot-heroic calc(3.8s * var(--mascot-tempo, 1)) ease-in-out infinite;
+  filter: drop-shadow(0 10px 22px rgba(245, 197, 66, 0.44));
+}
+
 .mascot-layer[data-mascot="allay"] .mascot-img {
   animation: mascot-flutter calc(2.4s * var(--mascot-tempo, 1)) ease-in-out infinite;
   filter: drop-shadow(0 6px 22px rgba(56, 189, 248, 0.58));

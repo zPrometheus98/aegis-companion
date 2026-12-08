@@ -57,6 +57,7 @@ const MASCOT_VARIANTS: { id: MascotVariant; label: string }[] = [
   { id: "creeper", label: "MC Creeper" },
   { id: "ordis", label: "WF Ordis" },
   { id: "excalibur", label: "WF Excalibur" },
+  { id: "umbra", label: "WF Umbra" },
 ];
 
 const HD_MASCOT_ASSETS: Record<MascotVariant, string> = {
@@ -72,6 +73,7 @@ const HD_MASCOT_ASSETS: Record<MascotVariant, string> = {
   creeper: "/assets/mascots/creeper.png",
   ordis: "/assets/mascots/ordis.png",
   excalibur: "/assets/mascots/excalibur.png",
+  umbra: "/assets/mascots/umbra.png",
 };
 
 type ActiveTab = "telemetry" | "devops" | "palette" | "settings";

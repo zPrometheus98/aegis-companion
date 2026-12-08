@@ -210,6 +210,22 @@ const MASCOT_QUOTES: Record<MascotVariant, QuotePool> = {
       "... (Exalted Blade flaring — check system load)",
     ],
   },
+  umbra: {
+    idle: [
+      "... (The scarf stirs in silent Void wind)",
+      "Memory endures. Transference steady, Tenno.",
+      "Shadows hold the line. Host systems nominal.",
+    ],
+    click: [
+      "Howl all you want. It won't bring the uptime back.",
+      "... (Orokin gold crest pulses with Void fury)",
+      "Umbra stands ready. Show me the failing pods.",
+    ],
+    alert: [
+      "RADIAL HOWL! Critical thermal or CPU spike detected!",
+      "... (Exalted Umbra Blade ignited — inspect host now)",
+    ],
+  },
 };
 
 const lastQuoteByMascot = new Map<MascotVariant, string>();

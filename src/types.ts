@@ -20,7 +20,8 @@ export type MascotVariant =
   | "allay"
   | "creeper"
   | "ordis"
-  | "excalibur";
+  | "excalibur"
+  | "umbra";
 export type ThemeId = "cyan" | "crimson" | "gold" | "emerald";
 export type StatusLevel = "nominal" | "elevated" | "critical";
 

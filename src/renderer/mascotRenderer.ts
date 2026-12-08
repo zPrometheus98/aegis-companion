@@ -200,7 +200,7 @@ export class MascotCanvasRenderer {
       drawCanonCreeper(rctx);
     } else if (this.variant === "ordis") {
       drawCanonOrdis(rctx);
-    } else if (this.variant === "excalibur") {
+    } else if (this.variant === "excalibur" || this.variant === "umbra") {
       drawCanonExcalibur(rctx);
     }
 
