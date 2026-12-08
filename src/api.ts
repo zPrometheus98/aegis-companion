@@ -4,6 +4,7 @@ import type {
   AppConfig,
   AudioStatus,
   CustomQuotePack,
+  CustomVisual,
   DockerListResult,
   GitHubCiResult,
   K8sContextsResult,
@@ -51,6 +52,10 @@ export const api = {
   setAudioVolume: (pct: number) => invoke<AudioStatus>("set_audio_volume", { pct }),
   toggleAudioMute: () => invoke<AudioStatus>("toggle_audio_mute"),
   getCustomPacks: () => invoke<CustomQuotePack[]>("get_custom_packs"),
+  listCustomVisuals: () => invoke<CustomVisual[]>("list_custom_visuals"),
+  addCustomVisual: (kind: "mascot" | "core", label: string, animation: string, dataBase64: string) =>
+    invoke<CustomVisual>("add_custom_visual", { kind, label, animation, dataBase64 }),
+  deleteCustomVisual: (id: string) => invoke<void>("delete_custom_visual", { id }),
   getSshHosts: () => invoke<SshHostEntry[]>("get_ssh_hosts"),
   openSshHost: (alias: string) => invoke<string>("open_ssh_host", { alias }),
   getK8sPods: (namespace?: string) => invoke<K8sPodListResult>("get_k8s_pods", { namespace }),

@@ -276,6 +276,68 @@ body {
   filter: drop-shadow(0 8px 24px rgba(14, 165, 233, 0.56));
 }
 
+.mascot-layer[data-anim="float"] .mascot-img {
+  animation: mascot-float calc(3.8s * var(--mascot-tempo, 1)) ease-in-out infinite;
+}
+.mascot-layer[data-anim="alert"] .mascot-img {
+  animation: mascot-alert calc(3.4s * var(--mascot-tempo, 1)) ease-in-out infinite;
+}
+.mascot-layer[data-anim="hop"] .mascot-img {
+  animation: mascot-hop calc(2.1s * var(--mascot-tempo, 1)) cubic-bezier(0.36, 0.07, 0.19, 0.97) infinite;
+}
+.mascot-layer[data-anim="heavy"] .mascot-img {
+  animation: mascot-heavy calc(3.2s * var(--mascot-tempo, 1)) ease-in-out infinite;
+}
+.mascot-layer[data-anim="pendulum"] .mascot-img {
+  animation: mascot-pendulum calc(4.2s * var(--mascot-tempo, 1)) ease-in-out infinite;
+}
+.mascot-layer[data-anim="heroic"] .mascot-img {
+  animation: mascot-heroic calc(4.0s * var(--mascot-tempo, 1)) ease-in-out infinite;
+}
+.mascot-layer[data-anim="flutter"] .mascot-img {
+  animation: mascot-flutter calc(2.4s * var(--mascot-tempo, 1)) ease-in-out infinite;
+}
+.mascot-layer[data-anim="creep"] .mascot-img {
+  animation: mascot-creep calc(2.8s * var(--mascot-tempo, 1)) ease-in-out infinite;
+}
+.mascot-layer[data-anim="glitch"] .mascot-img {
+  animation: mascot-glitch calc(3.6s * var(--mascot-tempo, 1)) ease-in-out infinite;
+}
+
+.upload-preview-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  border-radius: var(--rad-sm);
+  background: rgba(2, 6, 23, 0.45);
+  border: 1px solid var(--border-subtle);
+}
+
+.upload-thumb {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+  border-radius: var(--rad-sm);
+  background: repeating-conic-gradient(rgba(148, 163, 184, 0.16) 0% 25%, transparent 0% 50%) 50% / 10px 10px;
+  flex-shrink: 0;
+}
+
+.check-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 11px;
+}
+
+.check-ok {
+  color: var(--status-nominal);
+}
+
+.check-err {
+  color: var(--status-critical);
+}
+
 .mascot-img.is-pulsing {
   scale: 1.09 0.93;
   filter: drop-shadow(0 0 26px rgba(56, 189, 248, 0.85)) brightness(1.14);

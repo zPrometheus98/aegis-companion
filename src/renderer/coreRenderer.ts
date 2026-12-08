@@ -1,6 +1,6 @@
 import type { CoreVariant, StatusLevel, VisualMode } from "../types";
 
-const CORE_VARIANT_INDEX: Record<CoreVariant, number> = {
+const CORE_VARIANT_INDEX: Record<string, number> = {
   aegis: 0,
   singularity: 1,
   prism: 2,
@@ -661,10 +661,21 @@ export class CompanionRenderer {
       new Uint8Array([10, 40, 60, 255])
     );
 
+    this.loadTexture("/assets/aegis-core-tex.png");
+
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+  }
+
+  private currentTexSrc = "";
+
+  private loadTexture(src: string): void {
+    if (!this.gl || !this.texture || this.currentTexSrc === src) return;
+    this.currentTexSrc = src;
     const img = new Image();
-    img.src = "/assets/aegis-core-tex.png";
+    img.src = src;
     img.onload = () => {
-      if (!this.gl || !this.texture) return;
+      if (!this.gl || !this.texture || this.currentTexSrc !== src) return;
       this.gl.activeTexture(this.gl.TEXTURE0);
       this.gl.bindTexture(this.gl.TEXTURE_2D, this.texture);
       this.gl.texImage2D(
@@ -685,9 +696,10 @@ export class CompanionRenderer {
       this.gl.texParameteri(this.gl.TEXTURE_2D, this.gl.TEXTURE_MAG_FILTER, this.gl.LINEAR);
       this.gl.generateMipmap(this.gl.TEXTURE_2D);
     };
+  }
 
-    gl.enable(gl.BLEND);
-    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+  public setCoreTexture(src: string | null): void {
+    this.loadTexture(src || "/assets/aegis-core-tex.png");
   }
 
   private compileShader(

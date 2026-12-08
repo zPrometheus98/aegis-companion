@@ -10,6 +10,7 @@ import type {
   AppConfig,
   AudioStatus,
   CoreVariant,
+  CustomVisual,
   DockerListResult,
   GitHubCiResult,
   K8sContextsResult,
@@ -93,6 +94,7 @@ interface AppStore {
   githubCi: GitHubCiResult | null;
   monitoring: MonitoringResult | null;
   clipboardHistory: string[];
+  customVisuals: CustomVisual[];
   activeTab: ActiveTab;
   devopsSub: DevOpsSubTab;
   paletteOut: PaletteOutput | null;
@@ -164,6 +166,7 @@ const store: AppStore = {
   githubCi: null,
   monitoring: null,
   clipboardHistory: [],
+  customVisuals: [],
   activeTab: "telemetry",
   devopsSub: "docker",
   paletteOut: null,
@@ -376,28 +379,57 @@ async function persistConfig(): Promise<void> {
   }
 }
 
+function allCoreVariants(): { id: CoreVariant; label: string }[] {
+  const custom = store.customVisuals
+    .filter((v) => v.kind === "core")
+    .map((v) => ({ id: v.id as CoreVariant, label: v.label }));
+  return [...CORE_VARIANTS, ...custom];
+}
+
+function allMascotVariants(): { id: MascotVariant; label: string }[] {
+  const custom = store.customVisuals
+    .filter((v) => v.kind === "mascot")
+    .map((v) => ({ id: v.id as MascotVariant, label: v.label }));
+  return [...MASCOT_VARIANTS, ...custom];
+}
+
 function currentVariantLabel(): string {
   if (store.config.visual_mode === "core") {
-    return CORE_VARIANTS.find((v) => v.id === store.config.core_variant)?.label ?? "Aegis";
+    return allCoreVariants().find((v) => v.id === store.config.core_variant)?.label ?? "Aegis";
   }
-  return MASCOT_VARIANTS.find((v) => v.id === store.config.mascot_variant)?.label ?? "Owl";
+  return allMascotVariants().find((v) => v.id === store.config.mascot_variant)?.label ?? "Owl";
 }
 
 function resolveHdMascotAsset(variant: MascotVariant): string | null {
+  const custom = store.customVisuals.find((v) => v.kind === "mascot" && v.id === variant);
+  if (custom) return custom.data_url;
   const asset = HD_MASCOT_ASSETS[variant];
   if (!asset) return null;
   if (variant === "owl") return asset;
   return store.config.mascot_hd_skins !== false ? asset : null;
 }
 
+function resolveCustomCoreTexture(variant: CoreVariant): string | null {
+  const custom = store.customVisuals.find((v) => v.kind === "core" && v.id === variant);
+  return custom ? custom.data_url : null;
+}
+
 function syncVisualUI(): void {
   const stage = document.getElementById("stage");
   if (stage) stage.dataset.mode = store.config.visual_mode;
   const hdAsset = resolveHdMascotAsset(store.config.mascot_variant);
+  const customMascot = store.customVisuals.find(
+    (v) => v.kind === "mascot" && v.id === store.config.mascot_variant
+  );
   const mascotLayer = document.getElementById("mascot-layer");
   if (mascotLayer) {
     mascotLayer.dataset.mascot = store.config.mascot_variant;
     mascotLayer.dataset.render = hdAsset ? "hd" : "canvas";
+    if (customMascot) {
+      mascotLayer.dataset.anim = customMascot.animation || "float";
+    } else {
+      delete mascotLayer.dataset.anim;
+    }
   }
   const mascotImg = document.getElementById("mascot-img") as HTMLImageElement | null;
   if (mascotImg && hdAsset && mascotImg.getAttribute("src") !== hdAsset) {
@@ -412,6 +444,7 @@ function syncVisualUI(): void {
 
   renderer?.setMode(store.config.visual_mode);
   renderer?.setVariant(store.config.core_variant);
+  renderer?.setCoreTexture(resolveCustomCoreTexture(store.config.core_variant));
   mascotRenderer?.setVariant(store.config.mascot_variant);
   mascotRenderer?.setActive(store.config.visual_mode === "mascot" && !hdAsset);
 }
@@ -455,12 +488,14 @@ async function setMascotVariant(variant: MascotVariant): Promise<void> {
 
 async function cycleVariant(delta: number): Promise<void> {
   if (store.config.visual_mode === "core") {
-    const idx = CORE_VARIANTS.findIndex((v) => v.id === store.config.core_variant);
-    const next = CORE_VARIANTS[(idx + delta + CORE_VARIANTS.length) % CORE_VARIANTS.length];
+    const list = allCoreVariants();
+    const idx = list.findIndex((v) => v.id === store.config.core_variant);
+    const next = list[(idx + delta + list.length) % list.length];
     await setCoreVariant(next.id);
   } else {
-    const idx = MASCOT_VARIANTS.findIndex((v) => v.id === store.config.mascot_variant);
-    const next = MASCOT_VARIANTS[(idx + delta + MASCOT_VARIANTS.length) % MASCOT_VARIANTS.length];
+    const list = allMascotVariants();
+    const idx = list.findIndex((v) => v.id === store.config.mascot_variant);
+    const next = list[(idx + delta + list.length) % list.length];
     await setMascotVariant(next.id);
   }
 }
@@ -901,7 +936,7 @@ function renderSettingsPanel(container: HTMLElement): void {
   ).join("");
 
   const isCore = store.config.visual_mode === "core";
-  const variantOpts = (isCore ? CORE_VARIANTS : MASCOT_VARIANTS)
+  const variantOpts = (isCore ? allCoreVariants() : allMascotVariants())
     .map((v) => {
       const activeId = isCore ? store.config.core_variant : store.config.mascot_variant;
       return `<option value="${v.id}" ${activeId === v.id ? "selected" : ""}>${esc(v.label)}</option>`;
@@ -1094,6 +1129,56 @@ function renderSettingsPanel(container: HTMLElement): void {
     </form>
 
     <div class="settings-card">
+      <div class="section-title">${T("sec.customVisuals")}</div>
+      <div class="item-sub">Mascot: PNG/WebP с прозрачностью · Core: PNG/WebP/JPEG · 128–2048px, ~1:1, ≤ 4 MB</div>
+      <form id="form-add-visual" class="settings-card" style="padding:8px;gap:6px">
+        <div class="btn-row">
+          <select id="cv-kind" class="settings-select" aria-label="Visual kind">
+            <option value="mascot">Mascot (PNG/WebP RGBA)</option>
+            <option value="core">Core (PNG/WebP/JPEG)</option>
+          </select>
+          <select id="cv-anim" class="settings-select" aria-label="Mascot animation">
+            <option value="float">Anim: Float</option>
+            <option value="hop">Anim: Hop</option>
+            <option value="alert">Anim: Alert</option>
+            <option value="heroic">Anim: Heroic</option>
+            <option value="flutter">Anim: Flutter</option>
+            <option value="pendulum">Anim: Pendulum</option>
+            <option value="heavy">Anim: Heavy</option>
+            <option value="creep">Anim: Creep</option>
+            <option value="glitch">Anim: Glitch</option>
+          </select>
+        </div>
+        <input id="cv-label" class="input" type="text" maxlength="32" placeholder="Display name (e.g. Cyber Wolf)" aria-label="Custom visual name" />
+        <input id="cv-file" class="input" type="file" accept="image/png,image/webp,image/jpeg" aria-label="Select image file" />
+        <div id="cv-preview-slot"></div>
+        <button id="btn-cv-submit" class="btn primary" type="submit" disabled>${T("btn.add")}</button>
+      </form>
+      <div class="list">
+        ${
+          store.customVisuals.length > 0
+            ? store.customVisuals
+                .map(
+                  (cv) => `
+              <div class="list-item">
+                <img class="upload-thumb" src="${cv.data_url}" alt="${esc(cv.label)}" style="width:32px;height:32px" />
+                <div class="item-main">
+                  <span class="item-title">${esc(cv.label)} <span class="badge up">${esc(cv.kind)}</span></span>
+                  <span class="item-sub">${cv.width}×${cv.height} · ${Math.round(cv.size_bytes / 1024)} KB${cv.kind === "mascot" ? ` · ${esc(cv.animation)}` : ""}</span>
+                </div>
+                <div class="item-actions">
+                  <button class="btn" type="button" data-use-cv="${esc(cv.id)}" data-use-kind="${esc(cv.kind)}">Use</button>
+                  <button class="icon-btn danger" type="button" data-del-cv="${esc(cv.id)}" aria-label="Delete custom visual">${icons.close}</button>
+                </div>
+              </div>`
+                )
+                .join("")
+            : `<div class="item-sub">No custom mascots or cores added yet.</div>`
+        }
+      </div>
+    </div>
+
+    <div class="settings-card">
       <div class="section-title">${T("sec.snippets")}</div>
       <div class="list">${snippetsHtml || `<div class="item-sub">No custom snippets yet.</div>`}</div>
       <form id="form-add-snippet" class="inline-form">
@@ -1136,6 +1221,164 @@ function renderSettingsPanel(container: HTMLElement): void {
     } catch (err) {
       showToast(String(err));
     }
+  });
+
+  let pendingVisual: { dataUrl: string; valid: boolean } | null = null;
+  const cvKindEl = document.getElementById("cv-kind") as HTMLSelectElement | null;
+  const cvAnimEl = document.getElementById("cv-anim") as HTMLSelectElement | null;
+  const cvLabelEl = document.getElementById("cv-label") as HTMLInputElement | null;
+  const cvFileEl = document.getElementById("cv-file") as HTMLInputElement | null;
+  const cvPreviewSlot = document.getElementById("cv-preview-slot");
+  const cvSubmitBtn = document.getElementById("btn-cv-submit") as HTMLButtonElement | null;
+
+  const inspectSelectedImage = async () => {
+    const file = cvFileEl?.files?.[0];
+    if (!file || !cvPreviewSlot || !cvSubmitBtn || !cvKindEl) return;
+    const kind = cvKindEl.value as "mascot" | "core";
+    if (cvAnimEl) cvAnimEl.style.display = kind === "mascot" ? "" : "none";
+
+    const dataUrl = await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result || ""));
+      reader.onerror = () => reject(new Error("File read failed"));
+      reader.readAsDataURL(file);
+    });
+
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = () => reject(new Error("Invalid image file"));
+      el.src = dataUrl;
+    });
+
+    const w = img.naturalWidth;
+    const h = img.naturalHeight;
+    const aspect = h > 0 ? w / h : 0;
+    const sizeOk = file.size > 0 && file.size <= 4 * 1024 * 1024;
+    const dimsOk = w >= 128 && h >= 128 && w <= 2048 && h <= 2048;
+    const aspectOk = aspect >= 0.75 && aspect <= 1.35;
+    const mimeOk =
+      kind === "mascot"
+        ? file.type === "image/png" || file.type === "image/webp"
+        : file.type === "image/png" || file.type === "image/webp" || file.type === "image/jpeg";
+
+    // Sample pixels on offscreen canvas to check real transparency for Mascot
+    let hasTransparency = true;
+    if (kind === "mascot") {
+      const oc = document.createElement("canvas");
+      const sw = Math.min(w, 128);
+      const sh = Math.min(h, 128);
+      oc.width = sw;
+      oc.height = sh;
+      const octx = oc.getContext("2d");
+      if (octx) {
+        octx.drawImage(img, 0, 0, sw, sh);
+        const px = octx.getImageData(0, 0, sw, sh).data;
+        hasTransparency = false;
+        for (let i = 3; i < px.length; i += 4) {
+          if (px[i] < 245) {
+            hasTransparency = true;
+            break;
+          }
+        }
+      }
+    }
+
+    const checks: { ok: boolean; text: string }[] = [
+      { ok: mimeOk, text: `Format: ${file.type || "unknown"} (${kind === "mascot" ? "PNG/WebP" : "PNG/WebP/JPEG"})` },
+      { ok: sizeOk, text: `Size: ${(file.size / 1024).toFixed(0)} KB (≤ 4096 KB)` },
+      { ok: dimsOk, text: `Resolution: ${w}×${h} (128–2048 px)` },
+      { ok: aspectOk, text: `Aspect ratio: ${aspect.toFixed(2)} (0.75–1.35)` },
+    ];
+    if (kind === "mascot") {
+      checks.push({
+        ok: hasTransparency,
+        text: hasTransparency ? "Transparency: alpha channel detected" : "Transparency: no transparent pixels found",
+      });
+    }
+
+    const allOk = checks.every((c) => c.ok);
+    pendingVisual = { dataUrl, valid: allOk };
+    if (cvLabelEl && !cvLabelEl.value.trim()) {
+      cvLabelEl.value = file.name.replace(/\.[^.]+$/, "").slice(0, 24);
+    }
+    cvPreviewSlot.innerHTML = `
+      <div class="upload-preview-row">
+        <img class="upload-thumb" src="${dataUrl}" alt="Preview" />
+        <div class="check-list">
+          ${checks.map((c) => `<span class="${c.ok ? "check-ok" : "check-err"}">${c.ok ? "✓" : "✕"} ${esc(c.text)}</span>`).join("")}
+        </div>
+      </div>
+    `;
+    cvSubmitBtn.disabled = !allOk;
+  };
+
+  cvKindEl?.addEventListener("change", () => {
+    if (cvAnimEl) cvAnimEl.style.display = cvKindEl.value === "mascot" ? "" : "none";
+    if (cvFileEl?.files?.length) void inspectSelectedImage();
+  });
+  cvFileEl?.addEventListener("change", () => {
+    void inspectSelectedImage().catch((e) => showToast(String(e)));
+  });
+
+  document.getElementById("form-add-visual")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!pendingVisual?.valid || !cvKindEl || !cvLabelEl) return;
+    const kind = cvKindEl.value as "mascot" | "core";
+    const label = cvLabelEl.value.trim();
+    const anim = cvAnimEl?.value || "float";
+    if (!label) {
+      showToast("Enter a display name");
+      return;
+    }
+    try {
+      const created = await api.addCustomVisual(kind, label, anim, pendingVisual.dataUrl);
+      store.customVisuals.push(created);
+      if (kind === "core") {
+        await setCoreVariant(created.id);
+      } else {
+        await setMascotVariant(created.id);
+      }
+      renderPanel();
+      showToast(`Added custom ${kind}: ${created.label}`);
+    } catch (err) {
+      showToast(String(err));
+    }
+  });
+
+  container.querySelectorAll<HTMLButtonElement>("[data-use-cv]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const id = btn.dataset.useCv!;
+      const kind = btn.dataset.useKind as "mascot" | "core";
+      if (kind === "core") {
+        await setCoreVariant(id);
+      } else {
+        await setMascotVariant(id);
+      }
+      renderPanel();
+    });
+  });
+
+  container.querySelectorAll<HTMLButtonElement>("[data-del-cv]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const id = btn.dataset.delCv!;
+      try {
+        await api.deleteCustomVisual(id);
+        store.customVisuals = store.customVisuals.filter((v) => v.id !== id);
+        if (store.config.core_variant === id) {
+          store.config.core_variant = "aegis";
+        }
+        if (store.config.mascot_variant === id) {
+          store.config.mascot_variant = "owl";
+        }
+        syncVisualUI();
+        await persistConfig();
+        renderPanel();
+        showToast("Custom visual deleted");
+      } catch (err) {
+        showToast(String(err));
+      }
+    });
   });
 
   document.getElementById("form-add-snippet")?.addEventListener("submit", async (e) => {
@@ -2373,6 +2616,12 @@ async function bootstrap(): Promise<void> {
       if (packs.length > 0) registerCustomPacks(packs);
     } catch (e) {
       console.error("Custom packs load failed:", e);
+    }
+    try {
+      store.customVisuals = await api.listCustomVisuals();
+      if (store.customVisuals.length > 0) syncVisualUI();
+    } catch (e) {
+      console.error("Custom visuals load failed:", e);
     }
     try {
       store.audio = await api.getAudioStatus();

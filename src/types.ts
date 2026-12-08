@@ -7,7 +7,8 @@ export type CoreVariant =
   | "hextech"
   | "mechanicus"
   | "ender"
-  | "void";
+  | "void"
+  | (string & {});
 export type MascotVariant =
   | "owl"
   | "fox"
@@ -21,7 +22,8 @@ export type MascotVariant =
   | "creeper"
   | "ordis"
   | "excalibur"
-  | "umbra";
+  | "umbra"
+  | (string & {});
 export type ThemeId = "cyan" | "crimson" | "gold" | "emerald";
 export type StatusLevel = "nominal" | "elevated" | "critical";
 
@@ -173,6 +175,17 @@ export interface CustomQuotePack {
   idle: string[];
   click: string[];
   alert: string[];
+}
+
+export interface CustomVisual {
+  id: string;
+  kind: "mascot" | "core";
+  label: string;
+  animation: string;
+  data_url: string;
+  width: number;
+  height: number;
+  size_bytes: number;
 }
 
 export interface SshHostEntry {

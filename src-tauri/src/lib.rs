@@ -13,7 +13,7 @@ use audio::AudioStatus;
 use config::{AppConfig, WatchdogTarget};
 use devops::{DockerListResult, SystemdUnitStatus, WatchdogResult};
 use infra::{GitHubCiResult, K8sContextsResult, K8sPodListResult, MonitoringResult, SshHostEntry};
-use packs::CustomQuotePack;
+use packs::{CustomQuotePack, CustomVisual};
 use palette::PaletteOutput;
 use std::sync::{Arc, Mutex};
 use tauri::menu::{Menu, MenuItem};
@@ -143,6 +143,26 @@ async fn toggle_audio_mute() -> Result<AudioStatus, String> {
 #[tauri::command]
 fn get_custom_packs() -> Vec<CustomQuotePack> {
     packs::load_custom_packs()
+}
+
+#[tauri::command]
+fn list_custom_visuals() -> Vec<CustomVisual> {
+    packs::list_custom_visuals()
+}
+
+#[tauri::command]
+fn add_custom_visual(
+    kind: String,
+    label: String,
+    animation: String,
+    data_base64: String,
+) -> Result<CustomVisual, String> {
+    packs::add_custom_visual(&kind, &label, &animation, &data_base64)
+}
+
+#[tauri::command]
+fn delete_custom_visual(id: String) -> Result<(), String> {
+    packs::delete_custom_visual(&id)
 }
 
 #[tauri::command]
@@ -542,6 +562,9 @@ pub fn run() {
             set_audio_volume,
             toggle_audio_mute,
             get_custom_packs,
+            list_custom_visuals,
+            add_custom_visual,
+            delete_custom_visual,
             get_ssh_hosts,
             open_ssh_host,
             get_k8s_pods,
