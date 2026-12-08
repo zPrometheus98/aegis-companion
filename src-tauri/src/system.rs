@@ -169,6 +169,7 @@ pub struct UpdateCheckResult {
     pub asset_name: Option<String>,
     pub asset_url: Option<String>,
     pub asset_size_bytes: Option<u64>,
+    pub checksums_url: Option<String>,
     pub can_self_update: bool,
     pub release_notes: Option<String>,
     pub message: String,
@@ -251,10 +252,46 @@ fn empty_update_result(current: String, repo_url: String, message: String) -> Up
         asset_name: None,
         asset_url: None,
         asset_size_bytes: None,
+        checksums_url: None,
         can_self_update: false,
         release_notes: None,
         message,
     }
+}
+
+pub fn sha256_hex(bytes: &[u8]) -> String {
+    use sha2::{Digest, Sha256};
+    let mut hasher = Sha256::new();
+    hasher.update(bytes);
+    let digest = hasher.finalize();
+    digest.iter().map(|b| format!("{b:02x}")).collect()
+}
+
+pub fn verify_sha256_manifest(bytes: &[u8], asset_name: &str, manifest: &str) -> Result<(), String> {
+    let expected = manifest.lines().find_map(|line| {
+        let mut parts = line.split_whitespace();
+        let hash = parts.next()?.trim().to_lowercase();
+        let fname = parts.next()?.trim().trim_start_matches('*');
+        let base = std::path::Path::new(fname)
+            .file_name()
+            .and_then(|n| n.to_str())
+            .unwrap_or(fname);
+        if base == asset_name && hash.len() == 64 {
+            Some(hash)
+        } else {
+            None
+        }
+    });
+    let Some(exp) = expected else {
+        return Ok(());
+    };
+    let actual = sha256_hex(bytes);
+    if actual != exp {
+        return Err(format!(
+            "SHA-256 mismatch for {asset_name} (expected {exp}, got {actual})"
+        ));
+    }
+    Ok(())
 }
 
 pub async fn check_github_updates() -> UpdateCheckResult {
@@ -303,6 +340,14 @@ pub async fn check_github_updates() -> UpdateCheckResult {
                         .map(|s| !s.is_empty())
                         .unwrap_or(false);
                     let picked = pick_platform_asset(assets, is_windows, is_appimage);
+                    let checksums_url = assets.iter().find_map(|a| {
+                        let name = a.get("name")?.as_str()?;
+                        if name.eq_ignore_ascii_case("SHA256SUMS.txt") || name.eq_ignore_ascii_case("SHA256SUMS") {
+                            a.get("browser_download_url")?.as_str().map(|s| s.to_string())
+                        } else {
+                            None
+                        }
+                    });
                     let (asset_name, asset_url, asset_size_bytes, can_self_update) = match picked {
                         Some((n, u, s, su)) => (Some(n), Some(u), s, su),
                         None => (None, None, None, false),
@@ -316,6 +361,7 @@ pub async fn check_github_updates() -> UpdateCheckResult {
                         asset_name,
                         asset_url,
                         asset_size_bytes,
+                        checksums_url,
                         can_self_update: update_available && can_self_update,
                         release_notes: notes,
                         message: if update_available {
@@ -349,6 +395,7 @@ pub async fn check_github_updates() -> UpdateCheckResult {
 pub async fn install_github_update(
     download_url: &str,
     asset_name: &str,
+    checksums_url: Option<&str>,
 ) -> Result<UpdateInstallResult, String> {
     const ALLOWED_PREFIX: &str =
         "https://github.com/zPrometheus98/aegis-companion/releases/download/";
@@ -381,6 +428,16 @@ pub async fn install_github_update(
         .map_err(|e| format!("Failed reading update payload: {e}"))?;
     if bytes.len() < 1024 * 256 {
         return Err("Downloaded update file is unexpectedly small".to_string());
+    }
+
+    if let Some(sums_url) = checksums_url.filter(|u| u.starts_with(ALLOWED_PREFIX)) {
+        if let Ok(sr) = client.get(sums_url).send().await {
+            if sr.status().is_success() {
+                if let Ok(manifest) = sr.text().await {
+                    verify_sha256_manifest(&bytes, safe_name, &manifest)?;
+                }
+            }
+        }
     }
 
     #[cfg(not(target_os = "windows"))]
@@ -602,5 +659,15 @@ mod tests {
         assert!(lin_ai.0.ends_with(".AppImage") && lin_ai.3);
         let lin_bin = pick_platform_asset(&assets, false, false).unwrap();
         assert!(lin_bin.0.ends_with(".AppImage") && !lin_bin.3);
+    }
+
+    #[test]
+    fn test_verify_sha256_manifest() {
+        let payload = b"aegis-release-bytes";
+        let digest = sha256_hex(payload);
+        let ok_manifest = format!("{digest}  Aegis.AppImage\n");
+        assert!(verify_sha256_manifest(payload, "Aegis.AppImage", &ok_manifest).is_ok());
+        let bad_manifest = "0000000000000000000000000000000000000000000000000000000000000000  Aegis.AppImage\n";
+        assert!(verify_sha256_manifest(payload, "Aegis.AppImage", bad_manifest).is_err());
     }
 }

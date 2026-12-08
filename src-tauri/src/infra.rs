@@ -507,6 +507,193 @@ pub async fn read_clipboard_text() -> Option<String> {
     Some(text)
 }
 
+#[derive(Debug, Clone, Serialize)]
+pub struct K8sContextsResult {
+    pub current: Option<String>,
+    pub contexts: Vec<String>,
+    pub error: Option<String>,
+}
+
+pub async fn list_k8s_contexts() -> K8sContextsResult {
+    let cur_out = timeout(
+        Duration::from_secs(4),
+        hidden_command("kubectl")
+            .args(["config", "current-context"])
+            .output(),
+    )
+    .await;
+    let current = match cur_out {
+        Ok(Ok(r)) if r.status.success() => {
+            let s = String::from_utf8_lossy(&r.stdout).trim().to_string();
+            if s.is_empty() { None } else { Some(s) }
+        }
+        _ => None,
+    };
+
+    let list_out = timeout(
+        Duration::from_secs(4),
+        hidden_command("kubectl")
+            .args(["config", "get-contexts", "-o", "name"])
+            .output(),
+    )
+    .await;
+    match list_out {
+        Ok(Ok(r)) if r.status.success() => {
+            let contexts = String::from_utf8_lossy(&r.stdout)
+                .lines()
+                .map(|l| l.trim().to_string())
+                .filter(|l| !l.is_empty())
+                .collect();
+            K8sContextsResult {
+                current,
+                contexts,
+                error: None,
+            }
+        }
+        Ok(Ok(r)) => K8sContextsResult {
+            current,
+            contexts: vec![],
+            error: Some(String::from_utf8_lossy(&r.stderr).trim().to_string()),
+        },
+        _ => K8sContextsResult {
+            current: None,
+            contexts: vec![],
+            error: Some("kubectl not available".to_string()),
+        },
+    }
+}
+
+pub async fn switch_k8s_context(context: &str) -> Result<String, String> {
+    let ctx = context.trim();
+    if ctx.is_empty()
+        || !ctx
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.' | ':' | '/' | '@'))
+    {
+        return Err("Invalid Kubernetes context name".to_string());
+    }
+    let out = timeout(
+        Duration::from_secs(5),
+        hidden_command("kubectl")
+            .args(["config", "use-context", ctx])
+            .output(),
+    )
+    .await
+    .map_err(|_| "kubectl timed out".to_string())?
+    .map_err(|e| format!("Failed running kubectl: {e}"))?;
+    if out.status.success() {
+        Ok(String::from_utf8_lossy(&out.stdout).trim().to_string())
+    } else {
+        Err(String::from_utf8_lossy(&out.stderr).trim().to_string())
+    }
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct GitHubCiRun {
+    pub repo: String,
+    pub workflow: String,
+    pub branch: String,
+    pub sha: String,
+    pub status: String,
+    pub conclusion: String,
+    pub html_url: String,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct GitHubCiResult {
+    pub runs: Vec<GitHubCiRun>,
+    pub error: Option<String>,
+}
+
+pub async fn fetch_github_ci_runs(repos: &[String]) -> GitHubCiResult {
+    let Ok(client) = reqwest::Client::builder()
+        .timeout(Duration::from_secs(6))
+        .user_agent("AegisCompanion")
+        .build()
+    else {
+        return GitHubCiResult {
+            runs: vec![],
+            error: Some("HTTP client init failed".to_string()),
+        };
+    };
+
+    let mut runs = Vec::new();
+    let mut last_err: Option<String> = None;
+
+    for raw in repos.iter().take(6) {
+        let repo = raw.trim().trim_matches('/');
+        let parts: Vec<&str> = repo.split('/').collect();
+        if parts.len() != 2 || !parts.iter().all(|p| is_safe_token(p)) {
+            continue;
+        }
+        let url = format!("https://api.github.com/repos/{repo}/actions/runs?per_page=3");
+        match client.get(&url).send().await {
+            Ok(resp) if resp.status().is_success() => {
+                if let Ok(raw) = resp.text().await {
+                    if let Ok(val) = serde_json::from_str::<serde_json::Value>(&raw) {
+                        if let Some(arr) = val.get("workflow_runs").and_then(|v| v.as_array()) {
+                            for r in arr {
+                                let workflow = r
+                                    .get("name")
+                                    .and_then(|v| v.as_str())
+                                    .unwrap_or("Workflow")
+                                    .to_string();
+                                let branch = r
+                                    .get("head_branch")
+                                    .and_then(|v| v.as_str())
+                                    .unwrap_or("main")
+                                    .to_string();
+                                let sha = r
+                                    .get("head_sha")
+                                    .and_then(|v| v.as_str())
+                                    .unwrap_or("")
+                                    .chars()
+                                    .take(7)
+                                    .collect();
+                                let status = r
+                                    .get("status")
+                                    .and_then(|v| v.as_str())
+                                    .unwrap_or("unknown")
+                                    .to_string();
+                                let conclusion = r
+                                    .get("conclusion")
+                                    .and_then(|v| v.as_str())
+                                    .unwrap_or(&status)
+                                    .to_string();
+                                let html_url = r
+                                    .get("html_url")
+                                    .and_then(|v| v.as_str())
+                                    .unwrap_or("")
+                                    .to_string();
+                                runs.push(GitHubCiRun {
+                                    repo: repo.to_string(),
+                                    workflow,
+                                    branch,
+                                    sha,
+                                    status,
+                                    conclusion,
+                                    html_url,
+                                });
+                            }
+                        }
+                    }
+                }
+            }
+            Ok(resp) => {
+                last_err = Some(format!("{repo}: HTTP {}", resp.status()));
+            }
+            Err(e) => {
+                last_err = Some(format!("{repo}: {e}"));
+            }
+        }
+    }
+
+    GitHubCiResult {
+        runs,
+        error: last_err,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

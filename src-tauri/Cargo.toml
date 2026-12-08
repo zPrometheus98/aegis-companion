@@ -1,6 +1,6 @@
 [package]
 name = "aegis-companion"
-version = "0.2.2"
+version = "0.3.0"
 description = "Lightweight Linux DevOps desktop companion with holographic WebGL2 core and mascot mode"
 authors = ["zprometheus"]
 edition = "2021"
@@ -22,6 +22,7 @@ tokio = { version = "1", features = ["rt-multi-thread", "macros", "time", "net",
 reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"] }
 base64 = "0.22"
 dirs = "6"
+sha2 = "0.11"
 
 [profile.release]
 opt-level = "s"

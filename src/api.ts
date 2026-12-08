@@ -5,6 +5,8 @@ import type {
   AudioStatus,
   CustomQuotePack,
   DockerListResult,
+  GitHubCiResult,
+  K8sContextsResult,
   K8sPodListResult,
   MonitoringResult,
   PaletteOutput,
@@ -54,6 +56,9 @@ export const api = {
   getK8sPods: (namespace?: string) => invoke<K8sPodListResult>("get_k8s_pods", { namespace }),
   getK8sLogs: (namespace: string, pod: string, tail = 60) =>
     invoke<string>("get_k8s_logs", { namespace, pod, tail }),
+  getK8sContexts: () => invoke<K8sContextsResult>("get_k8s_contexts"),
+  switchK8sContext: (context: string) => invoke<string>("switch_k8s_context", { context }),
+  getGitHubCiRuns: () => invoke<GitHubCiResult>("get_github_ci_runs"),
   getMonitoringAlerts: () => invoke<MonitoringResult>("get_monitoring_alerts"),
   getClipboardText: () => invoke<string | null>("get_clipboard_text"),
   getAutostartEnabled: () => invoke<boolean>("get_autostart_enabled"),
@@ -61,10 +66,16 @@ export const api = {
   snapWindowCorner: (corner: "top-left" | "top-right" | "bottom-left" | "bottom-right") =>
     invoke<void>("snap_window_corner", { corner }),
   setClickThrough: (enabled: boolean) => invoke<boolean>("set_click_through", { enabled }),
+  updateGlobalHotkey: (hotkey: string) => invoke<string>("update_global_hotkey", { hotkey }),
+  saveWindowBounds: () => invoke<void>("save_window_bounds"),
   askLocalLlm: (prompt: string) => invoke<string>("ask_local_llm", { prompt }),
   checkForUpdates: () => invoke<UpdateCheckResult>("check_for_updates"),
-  installUpdate: (downloadUrl: string, assetName: string) =>
-    invoke<UpdateInstallResult>("install_update", { downloadUrl, assetName }),
+  installUpdate: (downloadUrl: string, assetName: string, checksumsUrl?: string | null) =>
+    invoke<UpdateInstallResult>("install_update", {
+      downloadUrl,
+      assetName,
+      checksumsUrl: checksumsUrl ?? null,
+    }),
   openExternalUrl: (url: string) => invoke<void>("open_external_url", { url }),
   openConfigDir: () => invoke<string>("open_config_dir"),
   resetConfig: () => invoke<AppConfig>("reset_config"),

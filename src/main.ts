@@ -1,6 +1,7 @@
 import "./styles/main.css";
 import { api, isTauriRuntime, winApi } from "./api";
 import { icons } from "./icons";
+import { tr } from "./i18n";
 import { pickMascotQuote, registerCustomPacks } from "./quotes";
 import { CompanionRenderer } from "./renderer/coreRenderer";
 import { MascotCanvasRenderer } from "./renderer/mascotRenderer";
@@ -10,6 +11,8 @@ import type {
   AudioStatus,
   CoreVariant,
   DockerListResult,
+  GitHubCiResult,
+  K8sContextsResult,
   K8sPodListResult,
   MascotVariant,
   MonitoringResult,
@@ -72,7 +75,7 @@ const HD_MASCOT_ASSETS: Record<MascotVariant, string> = {
 };
 
 type ActiveTab = "telemetry" | "devops" | "palette" | "settings";
-type DevOpsSubTab = "docker" | "systemd" | "watchdog" | "ssh" | "k8s" | "alerts";
+type DevOpsSubTab = "docker" | "systemd" | "watchdog" | "ssh" | "k8s" | "ci" | "alerts";
 
 interface AppStore {
   config: AppConfig;
@@ -84,15 +87,18 @@ interface AppStore {
   watchdog: WatchdogResult[];
   sshHosts: SshHostEntry[];
   k8s: K8sPodListResult | null;
+  k8sContexts: K8sContextsResult | null;
+  githubCi: GitHubCiResult | null;
   monitoring: MonitoringResult | null;
   clipboardHistory: string[];
   activeTab: ActiveTab;
   devopsSub: DevOpsSubTab;
   paletteOut: PaletteOutput | null;
   paletteBusy: boolean;
-  logModal: { title: string; content: string } | null;
+  logModal: { title: string; content: string; live?: boolean; refresher?: () => Promise<string> } | null;
   toast: string | null;
   lastWatchdogState: Map<string, boolean>;
+  lastCiState: Map<string, string>;
   updateInfo: UpdateCheckResult | null;
   updateDismissed: boolean;
   updateChecking: boolean;
@@ -133,6 +139,13 @@ const DEFAULT_CONFIG: AppConfig = {
   auto_check_updates: true,
   window_opacity: 1.0,
   mascot_hd_skins: true,
+  language: "en",
+  global_hotkey: "Alt+Shift+A",
+  window_x: null,
+  window_y: null,
+  window_w: null,
+  window_h: null,
+  github_repos: ["zPrometheus98/aegis-companion"],
 };
 
 const store: AppStore = {
@@ -145,6 +158,8 @@ const store: AppStore = {
   watchdog: [],
   sshHosts: [],
   k8s: null,
+  k8sContexts: null,
+  githubCi: null,
   monitoring: null,
   clipboardHistory: [],
   activeTab: "telemetry",
@@ -154,6 +169,7 @@ const store: AppStore = {
   logModal: null,
   toast: null,
   lastWatchdogState: new Map(),
+  lastCiState: new Map(),
   updateInfo: null,
   updateDismissed: false,
   updateChecking: false,
@@ -567,10 +583,10 @@ function mountShell(): void {
       <main class="deck">
         <div id="update-banner-slot"></div>
         <nav class="tabs" role="tablist" aria-label="Companion sections">
-          <button class="tab-btn" role="tab" type="button" data-tab="telemetry" aria-selected="true">${icons.cpu}<span>System</span></button>
-          <button class="tab-btn" role="tab" type="button" data-tab="devops" aria-selected="false">${icons.server}<span>DevOps</span></button>
-          <button class="tab-btn" role="tab" type="button" data-tab="palette" aria-selected="false">${icons.terminal}<span>Palette</span></button>
-          <button class="tab-btn" role="tab" type="button" data-tab="settings" aria-selected="false">${icons.settings}<span>Config</span></button>
+          <button class="tab-btn" role="tab" type="button" data-tab="telemetry" aria-selected="true">${icons.cpu}<span data-i18n="tab.system">${tr(store.config.language, "tab.system")}</span></button>
+          <button class="tab-btn" role="tab" type="button" data-tab="devops" aria-selected="false">${icons.server}<span data-i18n="tab.devops">${tr(store.config.language, "tab.devops")}</span></button>
+          <button class="tab-btn" role="tab" type="button" data-tab="palette" aria-selected="false">${icons.terminal}<span data-i18n="tab.palette">${tr(store.config.language, "tab.palette")}</span></button>
+          <button class="tab-btn" role="tab" type="button" data-tab="settings" aria-selected="false">${icons.settings}<span data-i18n="tab.config">${tr(store.config.language, "tab.config")}</span></button>
         </nav>
         <div id="panel-body" class="panel-body"></div>
       </main>
@@ -865,7 +881,7 @@ async function runUpdateInstall(): Promise<void> {
   if (store.activeTab === "settings") renderPanel();
   showToast(`Downloading ${u.asset_name}...`);
   try {
-    const res = await api.installUpdate(u.asset_url, u.asset_name);
+    const res = await api.installUpdate(u.asset_url, u.asset_name, u.checksums_url);
     showToast(res.message);
   } catch (e) {
     showToast(`Update failed: ${String(e)}`);
@@ -892,19 +908,44 @@ function renderSettingsPanel(container: HTMLElement): void {
 
   const opacityPct = Math.round(Math.max(0.55, Math.min(1, store.config.window_opacity ?? 1)) * 100);
   const u = store.updateInfo;
-  const verDisplay = u?.current_version ? `v${esc(u.current_version)}` : "v0.2.2";
+  const verDisplay = u?.current_version ? `v${esc(u.current_version)}` : "v0.3.0";
   const updateStatusText = store.updateChecking
     ? "Checking GitHub releases..."
     : u
       ? `${u.message}${u.asset_size_bytes ? fmtBytesMb(u.asset_size_bytes) : ""}`
       : "Auto-check on startup enabled";
 
+  const lang = store.config.language ?? "en";
+  const T = (k: string) => tr(lang, k);
+  const snippetsHtml = (store.config.quick_snippets ?? [])
+    .map(
+      (s) => `
+      <div class="list-item">
+        <div class="item-main">
+          <span class="item-title">${esc(s.name)}</span>
+          <span class="item-sub">${esc(s.command)}</span>
+        </div>
+        <button class="icon-btn danger" type="button" data-del-snippet="${esc(s.id)}" aria-label="Delete snippet">${icons.close}</button>
+      </div>`
+    )
+    .join("");
+
   container.innerHTML = `
     <div class="settings-card">
-      <div class="section-title">General & Window</div>
+      <div class="section-title">${T("sec.general")}</div>
       <div class="settings-row">
         <div>
-          <div class="item-title">Visual Mode</div>
+          <div class="item-title">${T("lbl.language")}</div>
+          <div class="item-sub">English / Русский</div>
+        </div>
+        <div class="btn-row">
+          <button id="btn-lang-en" class="btn ${lang === "en" ? "active" : ""}" type="button">EN</button>
+          <button id="btn-lang-ru" class="btn ${lang === "ru" ? "active" : ""}" type="button">RU</button>
+        </div>
+      </div>
+      <div class="settings-row">
+        <div>
+          <div class="item-title">${T("lbl.visualMode")}</div>
           <div class="item-sub">WebGL2 holographic core or 2D sentinel mascot</div>
         </div>
         <div class="btn-row">
@@ -961,11 +1002,15 @@ function renderSettingsPanel(container: HTMLElement): void {
       </div>
       <div class="settings-row">
         <div>
-          <div class="item-title">System Autostart</div>
+          <div class="item-title">${T("lbl.autostart")}</div>
           <div class="item-sub">KDE/XDG autostart (.desktop) / Windows HKCU Run</div>
         </div>
         <button id="btn-autostart" class="btn ${store.autostart ? "active" : ""}" type="button">${store.autostart ? "Enabled" : "Disabled"}</button>
       </div>
+      <form id="form-hotkey" class="inline-form">
+        <input id="inp-hotkey" class="input" type="text" value="${esc(store.config.global_hotkey || "Alt+Shift+A")}" placeholder="Alt+Shift+A" aria-label="${T("lbl.hotkey")}" />
+        <button class="btn" type="submit">${T("btn.apply")}</button>
+      </form>
     </div>
 
     <div class="settings-card">
@@ -1047,7 +1092,17 @@ function renderSettingsPanel(container: HTMLElement): void {
     </form>
 
     <div class="settings-card">
-      <div class="section-title">Config & Maintenance</div>
+      <div class="section-title">${T("sec.snippets")}</div>
+      <div class="list">${snippetsHtml || `<div class="item-sub">No custom snippets yet.</div>`}</div>
+      <form id="form-add-snippet" class="inline-form">
+        <input id="inp-snip-name" class="input" type="text" placeholder="Name" aria-label="Snippet name" />
+        <input id="inp-snip-cmd" class="input" type="text" placeholder="Command" aria-label="Snippet command" />
+        <button class="btn primary" type="submit">${T("btn.add")}</button>
+      </form>
+    </div>
+
+    <div class="settings-card">
+      <div class="section-title">${T("sec.maintenance")}</div>
       <div class="item-sub">Secrets stored in OS Keyring / Windows DPAPI. Packs: ~/.config/aegis-companion/packs/</div>
       <div class="btn-row">
         <button id="btn-open-cfg-dir" class="btn" type="button">Open Config Folder</button>
@@ -1055,6 +1110,57 @@ function renderSettingsPanel(container: HTMLElement): void {
       </div>
     </div>
   `;
+
+  const applyLanguage = async (next: "en" | "ru") => {
+    store.config.language = next;
+    document.querySelectorAll<HTMLElement>("[data-i18n]").forEach((el) => {
+      const key = el.dataset.i18n;
+      if (key) el.textContent = tr(next, key);
+    });
+    await persistConfig();
+    renderPanel();
+  };
+  document.getElementById("btn-lang-en")?.addEventListener("click", () => void applyLanguage("en"));
+  document.getElementById("btn-lang-ru")?.addEventListener("click", () => void applyLanguage("ru"));
+
+  document.getElementById("form-hotkey")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const hk = (document.getElementById("inp-hotkey") as HTMLInputElement).value.trim();
+    if (!hk) return;
+    try {
+      const reg = await api.updateGlobalHotkey(hk);
+      store.config.global_hotkey = reg;
+      showToast(`Hotkey updated: ${reg}`);
+    } catch (err) {
+      showToast(String(err));
+    }
+  });
+
+  document.getElementById("form-add-snippet")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const nameEl = document.getElementById("inp-snip-name") as HTMLInputElement;
+    const cmdEl = document.getElementById("inp-snip-cmd") as HTMLInputElement;
+    const name = nameEl.value.trim();
+    const command = cmdEl.value.trim();
+    if (!name || !command) return;
+    store.config.quick_snippets.push({
+      id: `snip-${Date.now().toString(36)}`,
+      name,
+      command,
+    });
+    await persistConfig();
+    renderPanel();
+    showToast(`Snippet "${name}" added`);
+  });
+
+  container.querySelectorAll<HTMLButtonElement>("[data-del-snippet]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const id = btn.dataset.delSnippet!;
+      store.config.quick_snippets = store.config.quick_snippets.filter((s) => s.id !== id);
+      await persistConfig();
+      renderPanel();
+    });
+  });
 
   document.getElementById("btn-set-core")?.addEventListener("click", async () => {
     await setVisualMode("core");
@@ -1313,6 +1419,32 @@ function renderTelemetryPanel(container: HTMLElement): void {
     </div>
 
     ${
+      t.gpus && t.gpus.length > 0
+        ? t.gpus
+            .map((g) => {
+              const vramPct =
+                g.vram_used_mb != null && g.vram_total_mb
+                  ? Math.min(100, (g.vram_used_mb / g.vram_total_mb) * 100)
+                  : 0;
+              const vramTxt =
+                g.vram_used_mb != null && g.vram_total_mb
+                  ? `${(g.vram_used_mb / 1024).toFixed(1)} / ${(g.vram_total_mb / 1024).toFixed(1)} GB`
+                  : "N/A";
+              return `
+      <div class="metric-box">
+        <div class="metric-head">
+          <span>${esc(g.name)}</span>
+          <span>${g.util_pct != null ? `${g.util_pct.toFixed(0)}%` : "--"}${g.temp_c != null ? ` · ${g.temp_c.toFixed(0)}°C` : ""}${g.fan_pct != null ? ` · Fan ${g.fan_pct}%` : ""}</span>
+        </div>
+        <div class="metric-val">VRAM ${vramTxt}</div>
+        <div class="progress-track"><div class="progress-fill" style="width:${vramPct.toFixed(1)}%"></div></div>
+      </div>`;
+            })
+            .join("")
+        : ""
+    }
+
+    ${
       store.audio?.available
         ? `
       <div class="audio-bar">
@@ -1376,6 +1508,7 @@ function renderDevOpsPanel(container: HTMLElement): void {
         <button class="btn ${store.devopsSub === "watchdog" ? "active" : ""}" type="button" data-sub="watchdog">Watchdog</button>
         <button class="btn ${store.devopsSub === "ssh" ? "active" : ""}" type="button" data-sub="ssh">SSH</button>
         <button class="btn ${store.devopsSub === "k8s" ? "active" : ""}" type="button" data-sub="k8s">K8s</button>
+        <button class="btn ${store.devopsSub === "ci" ? "active" : ""}" type="button" data-sub="ci">CI</button>
         <button class="btn ${store.devopsSub === "alerts" ? "active" : ""}" type="button" data-sub="alerts">Alerts${alertCount > 0 ? ` (${alertCount})` : ""}</button>
       </div>
       <button class="icon-btn" id="btn-devops-refresh" type="button" title="Refresh" aria-label="Refresh DevOps">${icons.refresh}</button>
@@ -1490,14 +1623,29 @@ function renderDevOpsPanel(container: HTMLElement): void {
     contentHtml = `<div class="list">${itemsHtml || `<div class="item-sub">No named hosts found in ~/.ssh/config.</div>`}</div>`;
   } else if (store.devopsSub === "k8s") {
     const k = store.k8s;
+    const ctxInfo = store.k8sContexts;
+    const ctxBar =
+      ctxInfo && ctxInfo.contexts.length > 0
+        ? `
+      <div class="settings-row">
+        <span class="item-sub">Context</span>
+        <select id="sel-k8s-ctx" class="settings-select" aria-label="Kubernetes context">
+          ${ctxInfo.contexts
+            .map(
+              (c) => `<option value="${esc(c)}" ${ctxInfo.current === c ? "selected" : ""}>${esc(c)}</option>`
+            )
+            .join("")}
+        </select>
+      </div>`
+        : "";
     if (!k) {
-      contentHtml = `<div class="item-sub">Querying Kubernetes cluster via kubectl...</div>`;
+      contentHtml = `${ctxBar}<div class="item-sub">Querying Kubernetes cluster via kubectl...</div>`;
     } else if (!k.available) {
-      contentHtml = `<div class="notice">${esc(k.error ?? "kubectl unavailable")}</div>`;
+      contentHtml = `${ctxBar}<div class="notice">${esc(k.error ?? "kubectl unavailable")}</div>`;
     } else if (k.pods.length === 0) {
-      contentHtml = `<div class="item-sub">No pods found in current kubeconfig context.</div>`;
+      contentHtml = `${ctxBar}<div class="item-sub">No pods found in current kubeconfig context.</div>`;
     } else {
-      contentHtml = `<div class="list">${k.pods
+      contentHtml = `${ctxBar}<div class="list">${k.pods
         .map((p) => {
           const ok = p.phase === "Running" || p.phase === "Succeeded";
           return `
@@ -1515,6 +1663,32 @@ function renderDevOpsPanel(container: HTMLElement): void {
         })
         .join("")}</div>`;
     }
+  } else if (store.devopsSub === "ci") {
+    const ci = store.githubCi;
+    const runsHtml = (ci?.runs ?? [])
+      .map((r) => {
+        const cls = r.conclusion === "success" ? "up" : r.conclusion === "failure" ? "down" : "warn";
+        return `
+          <div class="list-item">
+            <div class="item-main">
+              <span class="item-title">${esc(r.workflow)}</span>
+              <span class="item-sub">${esc(r.repo)} · ${esc(r.branch)} · ${esc(r.sha)}</span>
+            </div>
+            <div class="item-actions">
+              <span class="badge ${cls}">${esc(r.conclusion || r.status)}</span>
+              ${r.html_url ? `<button class="btn" type="button" data-ci-url="${esc(r.html_url)}">Open</button>` : ""}
+            </div>
+          </div>`;
+      })
+      .join("");
+    contentHtml = `
+      <form id="form-ci-repos" class="inline-form">
+        <input id="inp-ci-repos" class="input" type="text" value="${esc((store.config.github_repos ?? []).join(", "))}" placeholder="owner/repo, owner/repo2" aria-label="Tracked GitHub repositories" />
+        <button class="btn primary" type="submit">Save</button>
+      </form>
+      ${ci?.error ? `<div class="notice">${esc(ci.error)}</div>` : ""}
+      <div class="list">${runsHtml || `<div class="item-sub">No GitHub Actions runs loaded yet.</div>`}</div>
+    `;
   } else {
     const m = store.monitoring;
     const sevRank = (s: string) => (s === "critical" ? 3 : s === "warning" ? 2 : 1);
@@ -1600,12 +1774,43 @@ function renderDevOpsPanel(container: HTMLElement): void {
       const cid = btn.dataset.dockerLogs!;
       const name = btn.dataset.cname || cid;
       try {
-        const logs = await api.getDockerLogs(cid, 80);
-        store.logModal = { title: `docker logs ${name}`, content: logs };
+        const refresher = () => api.getDockerLogs(cid, 80);
+        const logs = await refresher();
+        store.logModal = { title: `docker logs ${name}`, content: logs, live: false, refresher };
         renderOverlayParts();
       } catch (e) {
         showToast(String(e));
       }
+    });
+  });
+
+  document.getElementById("sel-k8s-ctx")?.addEventListener("change", async (e) => {
+    const ctx = (e.target as HTMLSelectElement).value;
+    showToast(`Switching context to ${ctx}...`);
+    try {
+      const msg = await api.switchK8sContext(ctx);
+      showToast(msg || `Context: ${ctx}`);
+      await refreshDevOps();
+    } catch (err) {
+      showToast(String(err));
+    }
+  });
+
+  document.getElementById("form-ci-repos")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const raw = (document.getElementById("inp-ci-repos") as HTMLInputElement).value;
+    store.config.github_repos = raw
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    await persistConfig();
+    showToast("GitHub CI repos saved");
+    await refreshDevOps();
+  });
+
+  container.querySelectorAll<HTMLButtonElement>("[data-ci-url]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      void api.openExternalUrl(btn.dataset.ciUrl!).catch((e) => showToast(String(e)));
     });
   });
 
@@ -1991,19 +2196,32 @@ function renderPalettePanel(container: HTMLElement): void {
   });
 }
 
+let liveLogTimer = 0;
+
+function stopLiveLogs(): void {
+  if (liveLogTimer) {
+    window.clearInterval(liveLogTimer);
+    liveLogTimer = 0;
+  }
+}
+
 function renderOverlayParts(): void {
   const root = document.getElementById("overlay-root");
   if (!root) return;
 
   let html = "";
   if (store.logModal) {
+    const liveLabel = tr(store.config.language, store.logModal.live ? "btn.liveOn" : "btn.liveOff");
     html += `
       <div class="modal-backdrop" role="dialog" aria-modal="true" aria-label="${esc(store.logModal.title)}">
         <div class="modal-head">
           <span class="modal-title">${esc(store.logModal.title)}</span>
-          <button id="btn-close-modal" class="icon-btn" type="button" aria-label="Close logs">${icons.close}</button>
+          <div class="btn-row">
+            ${store.logModal.refresher ? `<button id="btn-live-logs" class="btn ${store.logModal.live ? "active" : ""}" type="button">${liveLabel}</button>` : ""}
+            <button id="btn-close-modal" class="icon-btn" type="button" aria-label="Close logs">${icons.close}</button>
+          </div>
         </div>
-        <div class="terminal-out">${esc(store.logModal.content)}</div>
+        <div id="modal-term-out" class="terminal-out">${esc(store.logModal.content)}</div>
       </div>
     `;
   }
@@ -2012,7 +2230,38 @@ function renderOverlayParts(): void {
   }
   root.innerHTML = html;
 
+  const term = document.getElementById("modal-term-out");
+  if (term && store.logModal?.live) {
+    term.scrollTop = term.scrollHeight;
+  }
+
+  document.getElementById("btn-live-logs")?.addEventListener("click", () => {
+    if (!store.logModal || !store.logModal.refresher) return;
+    store.logModal.live = !store.logModal.live;
+    stopLiveLogs();
+    if (store.logModal.live) {
+      liveLogTimer = window.setInterval(async () => {
+        if (!store.logModal?.live || !store.logModal.refresher) {
+          stopLiveLogs();
+          return;
+        }
+        try {
+          store.logModal.content = await store.logModal.refresher();
+          const el = document.getElementById("modal-term-out");
+          if (el) {
+            el.textContent = store.logModal.content;
+            el.scrollTop = el.scrollHeight;
+          }
+        } catch {
+          // ignore transient poll error
+        }
+      }, 2000);
+    }
+    renderOverlayParts();
+  });
+
   document.getElementById("btn-close-modal")?.addEventListener("click", () => {
+    stopLiveLogs();
     store.logModal = null;
     renderOverlayParts();
   });
@@ -2040,19 +2289,32 @@ async function pollTelemetry(): Promise<void> {
 async function refreshDevOps(): Promise<void> {
   if (!isTauriRuntime()) return;
   try {
-    const [docker, systemd, watchdog, sshHosts, k8s, monitoring] = await Promise.all([
+    const [docker, systemd, watchdog, sshHosts, k8s, k8sContexts, githubCi, monitoring] = await Promise.all([
       api.getDockerContainers(),
       api.getSystemdUnits(store.config.watched_units),
       api.checkWatchdog(store.config.watchdog_targets),
       api.getSshHosts(),
       api.getK8sPods(),
+      api.getK8sContexts(),
+      api.getGitHubCiRuns(),
       api.getMonitoringAlerts(),
     ]);
     store.docker = docker;
     store.systemd = systemd;
     store.sshHosts = sshHosts;
     store.k8s = k8s;
+    store.k8sContexts = k8sContexts;
+    store.githubCi = githubCi;
     store.monitoring = monitoring;
+
+    for (const run of githubCi.runs) {
+      const key = `${run.repo}:${run.workflow}`;
+      const prev = store.lastCiState.get(key);
+      if (prev && prev !== run.conclusion && run.conclusion === "failure") {
+        void api.notifyDesktop(`CI Failed: ${run.repo}`, `${run.workflow} (${run.branch} ${run.sha})`, "critical");
+      }
+      if (run.conclusion) store.lastCiState.set(key, run.conclusion);
+    }
 
     if (monitoring.alerts.some((a) => a.severity === "critical") && store.telemetry) {
       store.telemetry.status_level = "critical";
@@ -2137,6 +2399,15 @@ async function bootstrap(): Promise<void> {
     if (store.config.auto_check_updates !== false) {
       window.setTimeout(() => void runUpdateCheck(true), 3500);
     }
+    let boundsTimer = 0;
+    window.addEventListener("resize", () => {
+      window.clearTimeout(boundsTimer);
+      boundsTimer = window.setTimeout(() => {
+        if (!store.config.compact_mode && !store.config.floating_mode) {
+          void api.saveWindowBounds().catch(() => {});
+        }
+      }, 600);
+    });
   }
 }
 

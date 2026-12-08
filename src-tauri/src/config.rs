@@ -62,6 +62,18 @@ fn default_mascot_hd_skins() -> bool {
     true
 }
 
+fn default_language() -> String {
+    "en".to_string()
+}
+
+fn default_global_hotkey() -> String {
+    "Alt+Shift+A".to_string()
+}
+
+fn default_github_repos() -> Vec<String> {
+    vec!["zPrometheus98/aegis-companion".to_string()]
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AppConfig {
     pub visual_mode: String, // "core" | "mascot"
@@ -108,6 +120,20 @@ pub struct AppConfig {
     pub window_opacity: f32,
     #[serde(default = "default_mascot_hd_skins")]
     pub mascot_hd_skins: bool,
+    #[serde(default = "default_language")]
+    pub language: String, // "en" | "ru"
+    #[serde(default = "default_global_hotkey")]
+    pub global_hotkey: String,
+    #[serde(default)]
+    pub window_x: Option<i32>,
+    #[serde(default)]
+    pub window_y: Option<i32>,
+    #[serde(default)]
+    pub window_w: Option<u32>,
+    #[serde(default)]
+    pub window_h: Option<u32>,
+    #[serde(default = "default_github_repos")]
+    pub github_repos: Vec<String>,
 }
 
 impl Default for AppConfig {
@@ -214,6 +240,13 @@ impl Default for AppConfig {
             auto_check_updates: default_auto_check_updates(),
             window_opacity: default_window_opacity(),
             mascot_hd_skins: default_mascot_hd_skins(),
+            language: default_language(),
+            global_hotkey: default_global_hotkey(),
+            window_x: None,
+            window_y: None,
+            window_w: None,
+            window_h: None,
+            github_repos: default_github_repos(),
         }
     }
 }

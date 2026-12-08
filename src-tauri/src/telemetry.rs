@@ -19,6 +19,17 @@ pub struct ProcessInfo {
 }
 
 #[derive(Debug, Clone, Serialize)]
+pub struct GpuReading {
+    pub name: String,
+    pub vendor: String,
+    pub util_pct: Option<f32>,
+    pub vram_used_mb: Option<u64>,
+    pub vram_total_mb: Option<u64>,
+    pub temp_c: Option<f32>,
+    pub fan_pct: Option<u32>,
+}
+
+#[derive(Debug, Clone, Serialize)]
 pub struct TelemetrySnapshot {
     pub cpu_total: f32,
     pub cpu_cores: Vec<f32>,
@@ -38,6 +49,7 @@ pub struct TelemetrySnapshot {
     pub uptime_secs: u64,
     pub hostname: String,
     pub top_processes: Vec<ProcessInfo>,
+    pub gpus: Vec<GpuReading>,
     pub status_level: String, // "nominal" | "elevated" | "critical"
 }
 
@@ -185,6 +197,15 @@ impl TelemetryCollector {
         });
         procs.truncate(6);
 
+        let gpus = read_gpu_metrics();
+        let max_gpu_temp = gpus.iter().filter_map(|g| g.temp_c).fold(None, |acc: Option<f32>, t| {
+            Some(acc.map_or(t, |cur| cur.max(t)))
+        });
+        let max_temp_c = match (max_temp_c, max_gpu_temp) {
+            (Some(a), Some(b)) => Some(a.max(b)),
+            (a, b) => a.or(b),
+        };
+
         let status_level = if cpu_total >= alert_cpu_pct
             || mem_pct >= 92.0
             || max_temp_c.map(|t| t >= alert_temp_c).unwrap_or(false)
@@ -219,6 +240,7 @@ impl TelemetryCollector {
             uptime_secs,
             hostname,
             top_processes: procs,
+            gpus,
             status_level,
         }
     }
@@ -257,4 +279,142 @@ fn read_sysfs_temps() -> Vec<TempReading> {
 #[cfg(not(target_os = "linux"))]
 fn read_sysfs_temps() -> Vec<TempReading> {
     Vec::new()
+}
+
+fn read_nvidia_smi() -> Vec<GpuReading> {
+    #[cfg(target_os = "windows")]
+    let output = crate::cmd_util::hidden_std_command("nvidia-smi")
+        .args([
+            "--query-gpu=name,utilization.gpu,memory.used,memory.total,temperature.gpu,fan.speed",
+            "--format=csv,noheader,nounits",
+        ])
+        .output();
+    #[cfg(not(target_os = "windows"))]
+    let output = std::process::Command::new("nvidia-smi")
+        .args([
+            "--query-gpu=name,utilization.gpu,memory.used,memory.total,temperature.gpu,fan.speed",
+            "--format=csv,noheader,nounits",
+        ])
+        .output();
+
+    let Ok(out) = output else {
+        return Vec::new();
+    };
+    if !out.status.success() {
+        return Vec::new();
+    }
+    let text = String::from_utf8_lossy(&out.stdout);
+    let mut gpus = Vec::new();
+    for line in text.lines() {
+        let cols: Vec<&str> = line.split(',').map(|s| s.trim()).collect();
+        if cols.len() < 6 {
+            continue;
+        }
+        gpus.push(GpuReading {
+            name: cols[0].to_string(),
+            vendor: "NVIDIA".to_string(),
+            util_pct: cols[1].parse::<f32>().ok(),
+            vram_used_mb: cols[2].parse::<u64>().ok(),
+            vram_total_mb: cols[3].parse::<u64>().ok(),
+            temp_c: cols[4].parse::<f32>().ok(),
+            fan_pct: cols[5].parse::<u32>().ok(),
+        });
+    }
+    gpus
+}
+
+#[cfg(target_os = "linux")]
+fn read_amd_sysfs_gpus() -> Vec<GpuReading> {
+    let mut out = Vec::new();
+    let Ok(entries) = fs::read_dir("/sys/class/drm") else {
+        return out;
+    };
+    for entry in entries.flatten() {
+        let cname = entry.file_name().to_string_lossy().to_string();
+        if !cname.starts_with("card") || cname.contains('-') {
+            continue;
+        }
+        let dev = entry.path().join("device");
+        let busy_path = dev.join("gpu_busy_percent");
+        if !busy_path.exists() {
+            continue;
+        }
+        let util_pct = fs::read_to_string(&busy_path)
+            .ok()
+            .and_then(|s| s.trim().parse::<f32>().ok());
+        let vram_used_mb = fs::read_to_string(dev.join("mem_info_vram_used"))
+            .ok()
+            .and_then(|s| s.trim().parse::<u64>().ok())
+            .map(|b| b / (1024 * 1024));
+        let vram_total_mb = fs::read_to_string(dev.join("mem_info_vram_total"))
+            .ok()
+            .and_then(|s| s.trim().parse::<u64>().ok())
+            .map(|b| b / (1024 * 1024));
+
+        let mut temp_c = None;
+        let mut fan_pct = None;
+        if let Ok(hwmons) = fs::read_dir(dev.join("hwmon")) {
+            for hw in hwmons.flatten() {
+                let hp = hw.path();
+                if temp_c.is_none() {
+                    temp_c = fs::read_to_string(hp.join("temp1_input"))
+                        .ok()
+                        .and_then(|s| s.trim().parse::<f32>().ok())
+                        .map(|m| m / 1000.0)
+                        .filter(|&t| t > 0.0 && t < 150.0);
+                }
+                if fan_pct.is_none() {
+                    if let Ok(pwm) = fs::read_to_string(hp.join("pwm1"))
+                        .and_then(|s| s.trim().parse::<u32>().map_err(std::io::Error::other))
+                    {
+                        let max_pwm = fs::read_to_string(hp.join("pwm1_max"))
+                            .ok()
+                            .and_then(|s| s.trim().parse::<u32>().ok())
+                            .filter(|&m| m > 0)
+                            .unwrap_or(255);
+                        fan_pct = Some(((pwm as f32 / max_pwm as f32) * 100.0).round() as u32);
+                    }
+                }
+            }
+        }
+
+        let name = fs::read_to_string(dev.join("product_name"))
+            .ok()
+            .map(|s| s.trim().to_string())
+            .filter(|s| !s.is_empty())
+            .or_else(|| {
+                fs::read_to_string(dev.join("uevent")).ok().and_then(|u| {
+                    u.lines()
+                        .find(|l| l.starts_with("DRIVER="))
+                        .map(|l| format!("AMD Radeon ({})", l.trim_start_matches("DRIVER=")))
+                })
+            })
+            .unwrap_or_else(|| format!("AMD GPU ({cname})"));
+
+        out.push(GpuReading {
+            name,
+            vendor: "AMD".to_string(),
+            util_pct,
+            vram_used_mb,
+            vram_total_mb,
+            temp_c,
+            fan_pct,
+        });
+    }
+    out
+}
+
+fn read_gpu_metrics() -> Vec<GpuReading> {
+    #[cfg(target_os = "linux")]
+    {
+        let mut gpus = read_amd_sysfs_gpus();
+        if gpus.is_empty() {
+            gpus = read_nvidia_smi();
+        }
+        gpus
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        read_nvidia_smi()
+    }
 }

@@ -36,6 +36,16 @@ export interface ProcessInfo {
   mem_mb: number;
 }
 
+export interface GpuReading {
+  name: string;
+  vendor: string;
+  util_pct: number | null;
+  vram_used_mb: number | null;
+  vram_total_mb: number | null;
+  temp_c: number | null;
+  fan_pct: number | null;
+}
+
 export interface TelemetrySnapshot {
   cpu_total: number;
   cpu_cores: number[];
@@ -55,6 +65,7 @@ export interface TelemetrySnapshot {
   uptime_secs: number;
   hostname: string;
   top_processes: ProcessInfo[];
+  gpus: GpuReading[];
   status_level: StatusLevel;
 }
 
@@ -99,6 +110,13 @@ export interface AppConfig {
   auto_check_updates: boolean;
   window_opacity: number;
   mascot_hd_skins: boolean;
+  language: "en" | "ru";
+  global_hotkey: string;
+  window_x: number | null;
+  window_y: number | null;
+  window_w: number | null;
+  window_h: number | null;
+  github_repos: string[];
 }
 
 export interface DockerContainer {
@@ -176,6 +194,27 @@ export interface K8sPodListResult {
   pods: K8sPodInfo[];
 }
 
+export interface K8sContextsResult {
+  current: string | null;
+  contexts: string[];
+  error: string | null;
+}
+
+export interface GitHubCiRun {
+  repo: string;
+  workflow: string;
+  branch: string;
+  sha: string;
+  status: string;
+  conclusion: string;
+  html_url: string;
+}
+
+export interface GitHubCiResult {
+  runs: GitHubCiRun[];
+  error: string | null;
+}
+
 export interface MonitoringAlert {
   source: string;
   title: string;
@@ -196,6 +235,7 @@ export interface UpdateCheckResult {
   asset_name: string | null;
   asset_url: string | null;
   asset_size_bytes: number | null;
+  checksums_url: string | null;
   can_self_update: boolean;
   release_notes: string | null;
   message: string;

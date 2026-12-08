@@ -12,7 +12,7 @@ mod telemetry;
 use audio::AudioStatus;
 use config::{AppConfig, WatchdogTarget};
 use devops::{DockerListResult, SystemdUnitStatus, WatchdogResult};
-use infra::{K8sPodListResult, MonitoringResult, SshHostEntry};
+use infra::{GitHubCiResult, K8sContextsResult, K8sPodListResult, MonitoringResult, SshHostEntry};
 use packs::CustomQuotePack;
 use palette::PaletteOutput;
 use std::sync::{Arc, Mutex};
@@ -282,12 +282,85 @@ async fn check_for_updates() -> system::UpdateCheckResult {
 }
 
 #[tauri::command]
+async fn get_k8s_contexts() -> K8sContextsResult {
+    infra::list_k8s_contexts().await
+}
+
+#[tauri::command]
+async fn switch_k8s_context(context: String) -> Result<String, String> {
+    infra::switch_k8s_context(&context).await
+}
+
+#[tauri::command]
+async fn get_github_ci_runs(state: State<'_, AppState>) -> Result<GitHubCiResult, String> {
+    let repos = {
+        let cfg = state.config.lock().unwrap();
+        cfg.github_repos.clone()
+    };
+    Ok(infra::fetch_github_ci_runs(&repos).await)
+}
+
+#[tauri::command]
+fn update_global_hotkey(
+    app: tauri::AppHandle,
+    state: State<'_, AppState>,
+    hotkey: String,
+) -> Result<String, String> {
+    let trimmed = hotkey.trim().to_string();
+    if trimmed.is_empty() {
+        return Err("Hotkey cannot be empty".to_string());
+    }
+    let old = {
+        let cfg = state.config.lock().unwrap();
+        cfg.global_hotkey.clone()
+    };
+    if !old.is_empty() {
+        let _ = app.global_shortcut().unregister(old.as_str());
+    }
+    app.global_shortcut()
+        .register(trimmed.as_str())
+        .map_err(|e| format!("Failed to register hotkey '{trimmed}': {e}"))?;
+    {
+        let mut cfg = state.config.lock().unwrap();
+        cfg.global_hotkey = trimmed.clone();
+        config::save_config(&cfg)?;
+    }
+    Ok(trimmed)
+}
+
+#[tauri::command]
+fn save_window_bounds(app: tauri::AppHandle, state: State<'_, AppState>) -> Result<(), String> {
+    let Some(win) = app.get_webview_window("main") else {
+        return Ok(());
+    };
+    let mut cfg = state.config.lock().unwrap();
+    if cfg.compact_mode || cfg.floating_mode {
+        return Ok(());
+    }
+    if let Ok(pos) = win.outer_position() {
+        cfg.window_x = Some(pos.x);
+        cfg.window_y = Some(pos.y);
+    }
+    if let Ok(size) = win.inner_size() {
+        let scale = win.scale_factor().unwrap_or(1.0);
+        let lw = (size.width as f64 / scale).round() as u32;
+        let lh = (size.height as f64 / scale).round() as u32;
+        if lw >= 220 && lh >= 220 {
+            cfg.window_w = Some(lw);
+            cfg.window_h = Some(lh);
+        }
+    }
+    config::save_config(&cfg)
+}
+
+#[tauri::command]
 async fn install_update(
     app: tauri::AppHandle,
     download_url: String,
     asset_name: String,
+    checksums_url: Option<String>,
 ) -> Result<system::UpdateInstallResult, String> {
-    let res = system::install_github_update(&download_url, &asset_name).await?;
+    let res = system::install_github_update(&download_url, &asset_name, checksums_url.as_deref()).await?;
     if res.restarting {
         let handle = app.clone();
         tauri::async_runtime::spawn(async move {
@@ -353,8 +426,33 @@ pub fn run() {
         )
         .manage(app_state)
         .setup(|app| {
-            // Register system-wide summon shortcut (best-effort on Wayland)
-            let _ = app.global_shortcut().register("Alt+Shift+A");
+            // Register configured system-wide summon shortcut (best-effort on Wayland)
+            let (hotkey, saved_bounds, want_full) = {
+                let state = app.state::<AppState>();
+                let cfg = state.config.lock().unwrap();
+                (
+                    cfg.global_hotkey.clone(),
+                    (cfg.window_x, cfg.window_y, cfg.window_w, cfg.window_h),
+                    !cfg.compact_mode && !cfg.floating_mode,
+                )
+            };
+            let _ = app
+                .global_shortcut()
+                .register(if hotkey.is_empty() { "Alt+Shift+A" } else { hotkey.as_str() });
+            if want_full {
+                if let Some(win) = app.get_webview_window("main") {
+                    if let (Some(w), Some(h)) = (saved_bounds.2, saved_bounds.3) {
+                        if (220..=2400).contains(&w) && (220..=1600).contains(&h) {
+                            let _ = win.set_size(tauri::LogicalSize::new(w as f64, h as f64));
+                        }
+                    }
+                    if let (Some(x), Some(y)) = (saved_bounds.0, saved_bounds.1) {
+                        if (-4000..=8000).contains(&x) && (-2000..=4000).contains(&y) {
+                            let _ = win.set_position(tauri::PhysicalPosition::new(x, y));
+                        }
+                    }
+                }
+            }
             let show_item = MenuItem::with_id(app, "toggle", "Show / Hide Aegis", true, None::<&str>)?;
             let interactive_item =
                 MenuItem::with_id(app, "interactive", "Restore Mouse Control", true, None::<&str>)?;
@@ -448,6 +546,9 @@ pub fn run() {
             open_ssh_host,
             get_k8s_pods,
             get_k8s_logs,
+            get_k8s_contexts,
+            switch_k8s_context,
+            get_github_ci_runs,
             get_monitoring_alerts,
             get_clipboard_text,
             get_autostart_enabled,
@@ -455,6 +556,8 @@ pub fn run() {
             snap_window_corner,
             set_click_through,
             set_always_on_top,
+            update_global_hotkey,
+            save_window_bounds,
             ask_local_llm,
             check_for_updates,
             install_update,
