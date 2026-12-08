@@ -945,7 +945,7 @@ function renderSettingsPanel(container: HTMLElement): void {
 
   const opacityPct = Math.round(Math.max(0.55, Math.min(1, store.config.window_opacity ?? 1)) * 100);
   const u = store.updateInfo;
-  const verDisplay = u?.current_version ? `v${esc(u.current_version)}` : "v0.3.2";
+  const verDisplay = u?.current_version ? `v${esc(u.current_version)}` : "v0.3.3";
   const updateStatusText = store.updateChecking
     ? "Checking GitHub releases..."
     : u
