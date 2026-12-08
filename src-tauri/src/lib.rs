@@ -15,7 +15,7 @@ use devops::{DockerListResult, SystemdUnitStatus, WatchdogResult};
 use infra::{K8sPodListResult, MonitoringResult, SshHostEntry};
 use packs::CustomQuotePack;
 use palette::PaletteOutput;
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{Manager, State};
@@ -23,18 +23,34 @@ use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 use telemetry::{TelemetryCollector, TelemetrySnapshot};
 
 struct AppState {
-    telemetry: Mutex<TelemetryCollector>,
+    telemetry: Arc<Mutex<TelemetryCollector>>,
     config: Mutex<AppConfig>,
 }
 
+fn log_startup_error(msg: &str) {
+    let path = config::config_path()
+        .parent()
+        .map(|p| p.join("startup.log"))
+        .unwrap_or_else(|| std::path::PathBuf::from("aegis-startup.log"));
+    if let Some(parent) = path.parent() {
+        let _ = std::fs::create_dir_all(parent);
+    }
+    let _ = std::fs::write(&path, format!("{msg}\n"));
+}
+
 #[tauri::command]
-fn get_telemetry(state: State<AppState>) -> TelemetrySnapshot {
+async fn get_telemetry(state: State<'_, AppState>) -> Result<TelemetrySnapshot, String> {
     let (alert_cpu, alert_temp) = {
         let cfg = state.config.lock().unwrap();
         (cfg.alert_cpu_pct, cfg.alert_cpu_temp_c)
     };
-    let mut collector = state.telemetry.lock().unwrap();
-    collector.sample(alert_cpu, alert_temp)
+    let collector = Arc::clone(&state.telemetry);
+    tokio::task::spawn_blocking(move || {
+        let mut guard = collector.lock().unwrap();
+        guard.sample(alert_cpu, alert_temp)
+    })
+    .await
+    .map_err(|e| format!("Telemetry worker error: {e}"))
 }
 
 #[tauri::command]
@@ -307,9 +323,13 @@ fn reset_config(state: State<AppState>) -> Result<AppConfig, String> {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    std::panic::set_hook(Box::new(|info| {
+        log_startup_error(&format!("PANIC: {info}"));
+    }));
+
     let initial_cfg = config::load_config();
     let app_state = AppState {
-        telemetry: Mutex::new(TelemetryCollector::new()),
+        telemetry: Arc::new(Mutex::new(TelemetryCollector::new())),
         config: Mutex::new(initial_cfg),
     };
 
@@ -390,7 +410,9 @@ pub fn run() {
             if let Some(icon) = app.default_window_icon().cloned() {
                 tray_builder = tray_builder.icon(icon);
             }
-            let _ = tray_builder.build(app)?;
+            if let Err(e) = tray_builder.build(app) {
+                log_startup_error(&format!("Tray icon setup failed (non-fatal): {e}"));
+            }
 
             #[cfg(not(target_os = "windows"))]
             {
@@ -441,5 +463,8 @@ pub fn run() {
             reset_config
         ])
         .run(tauri::generate_context!())
-        .expect("error while running Aegis Companion");
+        .unwrap_or_else(|e| {
+            log_startup_error(&format!("Fatal Tauri runtime error: {e}"));
+            panic!("error while running Aegis Companion: {e}");
+        });
 }

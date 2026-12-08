@@ -46,26 +46,32 @@ pub struct TelemetryCollector {
     networks: Networks,
     disks: Disks,
     components: Components,
+    initialized: bool,
     last_sample: Instant,
 }
 
 impl TelemetryCollector {
+    /// Lightweight constructor: MUST NOT touch WMI/COM on the main GUI thread
+    /// (Windows WebView2 requires STA COM on the main thread; sysinfo Components uses MTA).
     pub fn new() -> Self {
-        let mut sys = System::new_all();
-        sys.refresh_all();
-        let networks = Networks::new_with_refreshed_list();
-        let disks = Disks::new_with_refreshed_list();
-        let components = Components::new_with_refreshed_list();
         Self {
-            sys,
-            networks,
-            disks,
-            components,
+            sys: System::new(),
+            networks: Networks::new(),
+            disks: Disks::new(),
+            components: Components::new(),
+            initialized: false,
             last_sample: Instant::now(),
         }
     }
 
     pub fn sample(&mut self, alert_cpu_pct: f32, alert_temp_c: f32) -> TelemetrySnapshot {
+        if !self.initialized {
+            self.sys.refresh_all();
+            self.networks.refresh(true);
+            self.disks.refresh(true);
+            self.components.refresh(true);
+            self.initialized = true;
+        }
         let elapsed = self.last_sample.elapsed().as_secs_f64().max(0.1);
         self.last_sample = Instant::now();
 
