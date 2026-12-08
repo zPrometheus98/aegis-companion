@@ -1,18 +1,23 @@
-// Non-blocking WebAudio mascot voice engine
-// Uses fetch() + decodeAudioData() + AudioBufferSourceNode on the shared AudioContext
-// to avoid WebKitGTK GStreamer HTMLAudioElement freezes on Tauri custom protocols.
+// Mascot voice playback engine:
+// - Inside Tauri desktop app: native Rust rodio + symphonia-mp3 playback (ALSA/PipeWire on Linux, WASAPI on Windows).
+//   Zero dependence on WebKitGTK GStreamer or WebView2 autoplay policies, never blocks UI.
+// - In browser preview: non-blocking WebAudio fetch + decodeAudioData fallback.
 
+import { api, isTauriRuntime } from "./api";
 import { getSharedAudioContext } from "./sfx";
 
 const bufferCache = new Map<string, AudioBuffer>();
 let activeSource: AudioBufferSourceNode | null = null;
 let speakingCb: ((speaking: boolean) => void) | null = null;
-let synthTimer = 0;
+let endTimer = 0;
 let playToken = 0;
 
-function clearSpeaking(notify: boolean): void {
-  window.clearTimeout(synthTimer);
-  synthTimer = 0;
+function clearSpeaking(notify: boolean, stopNative: boolean): void {
+  window.clearTimeout(endTimer);
+  endTimer = 0;
+  if (stopNative && isTauriRuntime()) {
+    void api.stopMascotVoice().catch(() => {});
+  }
   if (activeSource) {
     try {
       activeSource.onended = null;
@@ -34,7 +39,7 @@ function clearSpeaking(notify: boolean): void {
 
 export function stopMascotVoice(): void {
   playToken += 1;
-  clearSpeaking(true);
+  clearSpeaking(true, true);
 }
 
 async function loadAudioBuffer(ctx: AudioContext, url: string): Promise<AudioBuffer | null> {
@@ -59,7 +64,7 @@ export function playMascotVoice(
   onSpeakingChange?: (speaking: boolean) => void
 ): void {
   const token = ++playToken;
-  clearSpeaking(false);
+  clearSpeaking(false, false);
 
   const clampedVol = Math.max(0, Math.min(1, Number.isFinite(volume) ? volume : 0.75));
   if (clampedVol <= 0.001) {
@@ -67,19 +72,42 @@ export function playMascotVoice(
     return;
   }
 
-  const ctx = getSharedAudioContext();
-  if (!ctx) {
-    onSpeakingChange?.(false);
+  speakingCb = onSpeakingChange ?? null;
+
+  // Primary path: native Rust rodio playback (guaranteed audio on Linux & Windows)
+  if (isTauriRuntime()) {
+    speakingCb?.(true);
+    void api
+      .playMascotVoice(audioUrl, clampedVol)
+      .then((durMs) => {
+        if (token !== playToken) return;
+        const ms = Math.max(900, Math.min(15_000, Number(durMs) || 3500));
+        endTimer = window.setTimeout(() => {
+          if (token === playToken) {
+            clearSpeaking(true, false);
+          }
+        }, ms);
+      })
+      .catch(() => {
+        if (token === playToken) {
+          clearSpeaking(true, false);
+        }
+      });
     return;
   }
 
-  speakingCb = onSpeakingChange ?? null;
+  // Browser preview fallback: WebAudio API
+  const ctx = getSharedAudioContext();
+  if (!ctx) {
+    clearSpeaking(true, false);
+    return;
+  }
 
   void (async () => {
     try {
       const buffer = await loadAudioBuffer(ctx, audioUrl);
       if (token !== playToken || !buffer) {
-        if (token === playToken) clearSpeaking(true);
+        if (token === playToken) clearSpeaking(true, false);
         return;
       }
 
@@ -99,7 +127,7 @@ export function playMascotVoice(
       src.onended = () => {
         if (token === playToken && activeSource === src) {
           activeSource = null;
-          clearSpeaking(true);
+          clearSpeaking(true, false);
         }
       };
 
@@ -107,7 +135,7 @@ export function playMascotVoice(
       src.start(0);
     } catch {
       if (token === playToken) {
-        clearSpeaking(true);
+        clearSpeaking(true, false);
       }
     }
   })();
@@ -124,7 +152,7 @@ export function playMascotSynthVoice(
   onSpeakingChange?: (speaking: boolean) => void
 ): void {
   const token = ++playToken;
-  clearSpeaking(false);
+  clearSpeaking(false, true);
 
   const ctx = getSharedAudioContext();
   if (!ctx) {
@@ -203,9 +231,9 @@ export function playMascotSynthVoice(
     }
   }
 
-  synthTimer = window.setTimeout(() => {
+  endTimer = window.setTimeout(() => {
     if (token === playToken) {
-      clearSpeaking(true);
+      clearSpeaking(true, false);
     }
   }, Math.round(totalDur * 1000));
 }

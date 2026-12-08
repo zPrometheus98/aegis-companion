@@ -51,6 +51,9 @@ export const api = {
   getAudioStatus: () => invoke<AudioStatus>("get_audio_status"),
   setAudioVolume: (pct: number) => invoke<AudioStatus>("set_audio_volume", { pct }),
   toggleAudioMute: () => invoke<AudioStatus>("toggle_audio_mute"),
+  playMascotVoice: (path: string, volume: number) =>
+    invoke<number>("play_mascot_voice", { path, volume }),
+  stopMascotVoice: () => invoke<void>("stop_mascot_voice"),
   getCustomPacks: () => invoke<CustomQuotePack[]>("get_custom_packs"),
   listCustomVisuals: () => invoke<CustomVisual[]>("list_custom_visuals"),
   addCustomVisual: (kind: "mascot" | "core", label: string, animation: string, dataBase64: string) =>

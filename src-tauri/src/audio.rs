@@ -198,6 +198,88 @@ fn parse_pactl_volume(output: &str) -> Option<u32> {
     None
 }
 
+// ---------------------------------------------------------------------------
+// Native Rust mascot voice playback (rodio + symphonia pure-Rust MP3 decoder)
+// Completely independent of WebKitGTK GStreamer / WebView2 autoplay policies.
+// ---------------------------------------------------------------------------
+
+enum VoiceCmd {
+    Play { bytes: Vec<u8>, volume: f32 },
+    Stop,
+}
+
+static VOICE_TX: std::sync::OnceLock<std::sync::mpsc::Sender<VoiceCmd>> = std::sync::OnceLock::new();
+
+fn voice_sender() -> &'static std::sync::mpsc::Sender<VoiceCmd> {
+    VOICE_TX.get_or_init(|| {
+        let (tx, rx) = std::sync::mpsc::channel::<VoiceCmd>();
+        std::thread::Builder::new()
+            .name("aegis-voice".to_string())
+            .spawn(move || {
+                let mut stream_state: Option<(rodio::OutputStream, rodio::OutputStreamHandle)> = None;
+                let mut active_sink: Option<rodio::Sink> = None;
+
+                while let Ok(cmd) = rx.recv() {
+                    match cmd {
+                        VoiceCmd::Stop => {
+                            if let Some(sink) = active_sink.take() {
+                                sink.stop();
+                            }
+                        }
+                        VoiceCmd::Play { bytes, volume } => {
+                            if let Some(sink) = active_sink.take() {
+                                sink.stop();
+                            }
+                            if stream_state.is_none() {
+                                if let Ok(pair) = rodio::OutputStream::try_default() {
+                                    stream_state = Some(pair);
+                                }
+                            }
+                            let Some((_, ref handle)) = stream_state else {
+                                continue;
+                            };
+                            let Ok(sink) = rodio::Sink::try_new(handle) else {
+                                // Audio device may have changed; retry once with a fresh OutputStream
+                                stream_state = rodio::OutputStream::try_default().ok();
+                                continue;
+                            };
+                            let cursor = std::io::Cursor::new(bytes);
+                            if let Ok(source) = rodio::Decoder::new_mp3(cursor) {
+                                sink.set_volume(volume.clamp(0.0, 1.0));
+                                sink.append(source);
+                                active_sink = Some(sink);
+                            }
+                        }
+                    }
+                }
+            })
+            .expect("spawn voice playback thread");
+        tx
+    })
+}
+
+pub fn play_voice_bytes(bytes: Vec<u8>, volume: f32) -> Result<u64, String> {
+    use rodio::Source;
+    let est_ms = rodio::Decoder::new_mp3(std::io::Cursor::new(bytes.clone()))
+        .ok()
+        .and_then(|src| src.total_duration())
+        .map(|d| d.as_millis() as u64)
+        .unwrap_or_else(|| {
+            // 64 kbps CBR mono MP3 = 8 bytes/ms
+            (bytes.len() as u64 / 8).clamp(800, 15_000)
+        });
+    voice_sender()
+        .send(VoiceCmd::Play { bytes, volume })
+        .map_err(|e| format!("Voice thread unavailable: {e}"))?;
+    Ok(est_ms)
+}
+
+pub fn stop_voice() {
+    if let Some(tx) = VOICE_TX.get() {
+        let _ = tx.send(VoiceCmd::Stop);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -206,5 +288,17 @@ mod tests {
     fn test_parse_pactl_volume() {
         let sample = "Volume: front-left: 42598 /  65% / -11.22 dB,   front-right: 42598 /  65% / -11.22 dB";
         assert_eq!(parse_pactl_volume(sample), Some(65));
+    }
+
+    #[test]
+    fn test_decode_bundled_mp3_voice() {
+        use rodio::Source;
+        let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../public/assets/voices/ordis/systems_nominal.mp3");
+        let bytes = std::fs::read(&path).expect("voice mp3 must exist");
+        let dec = rodio::Decoder::new_mp3(std::io::Cursor::new(bytes))
+            .expect("rodio symphonia-mp3 must decode voice clip");
+        assert!(dec.sample_rate() >= 22050);
+        assert!(dec.channels() >= 1);
     }
 }

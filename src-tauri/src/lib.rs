@@ -214,6 +214,42 @@ fn set_autostart_enabled(enabled: bool) -> Result<bool, String> {
 }
 
 #[tauri::command]
+fn play_mascot_voice(app: tauri::AppHandle, path: String, volume: f32) -> Result<u64, String> {
+    let clean = path.trim_start_matches('/');
+    if !clean.starts_with("assets/voices/") || !clean.ends_with(".mp3") || clean.contains("..") {
+        return Err("Invalid voice asset path".to_string());
+    }
+
+    // 1. In production builds, Tauri bundles frontendDist into asset_resolver
+    let bytes = if let Some(asset) = app.asset_resolver().get(clean.to_string()) {
+        asset.bytes.to_vec()
+    } else {
+        // 2. Dev mode fallback (public/ or ../public/)
+        let candidates = [
+            std::path::PathBuf::from("public").join(clean),
+            std::path::PathBuf::from("../public").join(clean),
+            std::path::PathBuf::from("dist").join(clean),
+            std::path::PathBuf::from("../dist").join(clean),
+        ];
+        let mut found = None;
+        for p in candidates {
+            if let Ok(b) = std::fs::read(&p) {
+                found = Some(b);
+                break;
+            }
+        }
+        found.ok_or_else(|| format!("Voice asset not found: {clean}"))?
+    };
+
+    audio::play_voice_bytes(bytes, volume)
+}
+
+#[tauri::command]
+fn stop_mascot_voice() {
+    audio::stop_voice();
+}
+
+#[tauri::command]
 fn snap_window_corner(app: tauri::AppHandle, corner: String) -> Result<(), String> {
     let win = app
         .get_webview_window("main")
@@ -561,6 +597,8 @@ pub fn run() {
             get_audio_status,
             set_audio_volume,
             toggle_audio_mute,
+            play_mascot_voice,
+            stop_mascot_voice,
             get_custom_packs,
             list_custom_visuals,
             add_custom_visual,
