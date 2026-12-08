@@ -1,6 +1,6 @@
 [package]
 name = "aegis-companion"
-version = "0.3.4"
+version = "0.3.5"
 description = "Lightweight Linux DevOps desktop companion with holographic WebGL2 core and mascot mode"
 authors = ["zprometheus"]
 edition = "2021"
