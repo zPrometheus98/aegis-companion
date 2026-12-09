@@ -154,6 +154,8 @@ pub struct AppConfig {
     pub voice_volume: f32,
     #[serde(default)]
     pub voice_on_idle: bool,
+    #[serde(default = "default_voice_enabled")]
+    pub voice_alerts_enabled: bool,
     #[serde(default)]
     pub read_only_mode: bool,
 }
@@ -273,6 +275,7 @@ impl Default for AppConfig {
             voice_enabled: default_voice_enabled(),
             voice_volume: default_voice_volume(),
             voice_on_idle: false,
+            voice_alerts_enabled: default_voice_enabled(),
             read_only_mode: false,
         }
     }

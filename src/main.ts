@@ -3,7 +3,7 @@ import { api, isTauriRuntime, winApi } from "./api";
 import { CORE_VARIANTS, HD_MASCOT_ASSETS, MASCOT_VARIANTS, THEMES } from "./catalog";
 import { icons } from "./icons";
 import { tr } from "./i18n";
-import { pickMascotQuote, registerCustomPacks } from "./quotes";
+import { pickMascotAlertQuote, pickMascotQuote, registerCustomPacks, type AlertQuoteKind } from "./quotes";
 import { CompanionRenderer } from "./renderer/coreRenderer";
 import { MascotCanvasRenderer } from "./renderer/mascotRenderer";
 import { LiveAudioReactor, playSfx } from "./sfx";
@@ -65,6 +65,7 @@ function updateTimerVisual(): void {
     renderer?.triggerPulse(1.0);
     mascotRenderer?.triggerPulse(1.0);
     playSfx("alert", store.config.sfx_enabled);
+    triggerMascotAlert("timer_done");
     showToast(`Timer complete: ${doneLabel}`);
     void api.notifyDesktop("Aegis Focus Timer", `${doneLabel} finished!`, "normal");
     return;
@@ -175,6 +176,65 @@ function triggerMascotQuote(trigger: "idle" | "click", force = false): void {
   quoteTimer = window.setTimeout(() => {
     el.classList.remove("visible");
   }, baseDuration);
+}
+
+const lastAlertSpokenAt = new Map<AlertQuoteKind, number>();
+const lastCriticalMonitoringKeys = new Set<string>();
+
+function triggerMascotAlert(kind: AlertQuoteKind): void {
+  const now = Date.now();
+  const cooldownMs = kind === "timer_done" ? 2000 : 20_000;
+  const prevAt = lastAlertSpokenAt.get(kind) ?? 0;
+  if (now - prevAt < cooldownMs) return;
+  lastAlertSpokenAt.set(kind, now);
+
+  const variant = store.config.mascot_variant;
+  const lang = store.config.language ?? "en";
+  const quote = pickMascotAlertQuote(variant, kind, lang);
+  if (!quote?.text) return;
+
+  const el = document.getElementById("speech-bubble");
+  const showBubble = Boolean(el) && store.config.quotes_enabled && store.config.visual_mode === "mascot";
+  const baseDuration = Math.min(11000, Math.max(4600, quote.text.length * 70));
+  if (showBubble && el) {
+    el.textContent = quote.text;
+    el.classList.add("visible");
+    window.clearTimeout(quoteTimer);
+  }
+
+  const shouldSpeak =
+    (store.config.voice_enabled ?? true) && (store.config.voice_alerts_enabled ?? true);
+
+  if (shouldSpeak) {
+    const vol = store.config.voice_volume ?? 0.75;
+    const onSpeak = (speaking: boolean) => {
+      setMascotSpeaking(speaking);
+      if (!speaking && showBubble && el) {
+        window.clearTimeout(quoteTimer);
+        quoteTimer = window.setTimeout(() => {
+          el.classList.remove("visible");
+        }, 1600);
+      }
+    };
+    if (quote.audio) {
+      playMascotVoice(quote.audio, vol, onSpeak);
+      if (showBubble && el) {
+        quoteTimer = window.setTimeout(() => {
+          el.classList.remove("visible");
+          setMascotSpeaking(false);
+        }, 14000);
+      }
+      return;
+    } else {
+      playMascotSynthVoice(variant, "alert", vol, onSpeak);
+    }
+  }
+
+  if (showBubble && el) {
+    quoteTimer = window.setTimeout(() => {
+      el.classList.remove("visible");
+    }, baseDuration);
+  }
 }
 
 function scheduleAmbientQuote(): void {
@@ -698,8 +758,8 @@ function updateStageHud(): void {
   }
 
   if (t.status_level !== lastStatusLevel) {
-    if (t.status_level === "critical" && store.config.visual_mode === "mascot") {
-      triggerMascotQuote("idle");
+    if (t.status_level === "critical") {
+      triggerMascotAlert("cpu_critical");
     }
     lastStatusLevel = t.status_level;
   }
@@ -1016,6 +1076,13 @@ function renderSettingsPanel(container: HTMLElement): void {
           <div class="item-sub">${T("sub.voiceIdle")}</div>
         </div>
         <button id="btn-voice-idle" class="btn ${store.config.voice_on_idle ? "active" : ""}" type="button">${store.config.voice_on_idle ? T("btn.on") : T("btn.off")}</button>
+      </div>
+      <div class="settings-row">
+        <div>
+          <div class="item-title">${T("lbl.voiceAlerts")}</div>
+          <div class="item-sub">${T("sub.voiceAlerts")}</div>
+        </div>
+        <button id="btn-voice-alerts" class="btn ${store.config.voice_alerts_enabled !== false ? "active" : ""}" type="button">${store.config.voice_alerts_enabled !== false ? T("btn.on") : T("btn.off")}</button>
       </div>
       <div class="settings-row">
         <div>
@@ -1497,6 +1564,12 @@ function renderSettingsPanel(container: HTMLElement): void {
 
   document.getElementById("btn-voice-idle")?.addEventListener("click", async () => {
     store.config.voice_on_idle = !store.config.voice_on_idle;
+    await persistConfig();
+    renderPanel();
+  });
+
+  document.getElementById("btn-voice-alerts")?.addEventListener("click", async () => {
+    store.config.voice_alerts_enabled = store.config.voice_alerts_enabled === false;
     await persistConfig();
     renderPanel();
   });
@@ -2833,15 +2906,33 @@ async function refreshDevOps(forceCi = false): Promise<void> {
         renderer?.triggerPulse(1.0);
         triggerHdMascotPulse();
         playSfx("alert", store.config.sfx_enabled);
-        if (store.config.visual_mode === "mascot") triggerMascotQuote("click", true);
+        triggerMascotAlert("ci_failed");
         void api.notifyDesktop(`CI Failed: ${run.repo}`, `${run.workflow} (${run.branch} ${run.sha})`, "critical");
       }
       if (run.conclusion) store.lastCiState.set(key, run.conclusion);
     }
 
+    const currentCriticalMonKeys = new Set(
+      monitoring.alerts
+        .filter((a) => a.severity === "critical")
+        .map((a) => `${a.source}:${a.title}`)
+    );
+    let hasNewCriticalMon = false;
+    for (const k of currentCriticalMonKeys) {
+      if (!lastCriticalMonitoringKeys.has(k)) {
+        hasNewCriticalMon = true;
+        break;
+      }
+    }
+    lastCriticalMonitoringKeys.clear();
+    for (const k of currentCriticalMonKeys) lastCriticalMonitoringKeys.add(k);
+
     if (monitoring.alerts.some((a) => a.severity === "critical") && store.telemetry) {
       store.telemetry.status_level = "critical";
       updateStageHud();
+      if (hasNewCriticalMon) {
+        triggerMascotAlert("monitoring_alert");
+      }
     }
 
     // Fire desktop notification on watchdog state transition
@@ -2852,7 +2943,9 @@ async function refreshDevOps(forceCi = false): Promise<void> {
         triggerHdMascotPulse();
         if (!w.up) {
           playSfx("alert", store.config.sfx_enabled);
-          if (store.config.visual_mode === "mascot") triggerMascotQuote("click", true);
+          triggerMascotAlert("watchdog_down");
+        } else {
+          triggerMascotAlert("watchdog_up");
         }
         void api.notifyDesktop(
           w.up ? `Watchdog recovered: ${w.name}` : `Watchdog ALERT: ${w.name} DOWN`,

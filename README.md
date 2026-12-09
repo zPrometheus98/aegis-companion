@@ -8,11 +8,11 @@ Built with **Tauri v2 (Rust)** · **WebGL2 / GLSL** · **TypeScript** · **Nativ
 
 [![Version](https://img.shields.io/badge/version-v1.0.2-38bdf8?style=flat-square)](https://github.com/zPrometheus98/aegis-companion/releases)
 [![Platforms](https://img.shields.io/badge/platform-Linux%20%7C%20Windows-0ea5e9?style=flat-square)](#requirements--build)
-[![Mascots](https://img.shields.io/badge/HD%20Mascots-64-a855f7?style=flat-square)](#mascot-mode-64-hd-companions)
+[![Mascots](https://img.shields.io/badge/HD%20Mascots-67-a855f7?style=flat-square)](#mascot-mode-67-hd-companions)
 [![Cores](https://img.shields.io/badge/WebGL2%20Cores-18-f59e0b?style=flat-square)](#holographic-core-18-webgl2-glsl-shaders)
 [![Tests](https://img.shields.io/badge/tests-18%20Rust%20%2B%209%20Vitest-10b981?style=flat-square)](#build-test--run)
 
-*Real-time system & GPU telemetry, Docker / `systemd` / Kubernetes / SSH / GitHub CI / Prometheus & Zabbix control, offline command palette, and AI Copilot — paired with 18 holographic WebGL2 shaders and 64 voiced HD 3D companions.*
+*Real-time system & GPU telemetry, Docker / `systemd` / Kubernetes / SSH / GitHub CI / Prometheus & Zabbix control, offline command palette, and AI Copilot — paired with 18 holographic WebGL2 shaders and 67 voiced HD 3D companions.*
 
 </div>
 
@@ -24,7 +24,7 @@ Built with **Tauri v2 (Rust)** · **WebGL2 / GLSL** · **TypeScript** · **Nativ
 - **Real host data only**: zero stubs or mocked metrics — every telemetry reading, container action, `systemd`/Windows service, Kubernetes pod, Watchdog probe, and command runs directly on your machine.
 - **Native Rust Voice Engine (`rodio` + `symphonia-mp3`)**: 92 normalized original character voice & SFX clips synced 1:1 with EN/RU speech bubbles (including official EN + RU voices for LoL champions, plus unique WebAudio synth profiles for all remaining mascots).
 - **Security-first architecture**: API keys and monitoring tokens live in **OS Keyring (`secret-tool`)** / **Windows DPAPI** (never in `config.json` or exports), CLI inputs are guarded against flag/shell injection, updates verify `SHA256SUMS.txt`, and **Read-Only Safety Mode** blocks all mutating operations on the Rust side.
-- **Bilingual (EN / RU)**: instant live switching of the entire UI, tooltips, diagnostics, and all 64 mascot quote pools.
+- **Bilingual (EN / RU)**: instant live switching of the entire UI, tooltips, diagnostics, and all 67 mascot quote pools.
 
 ---
 
@@ -39,13 +39,13 @@ Pure procedural 60 FPS GLSL ES 3.00 shaders reacting live to CPU, network throug
 | **Games (6)** | `hextech` *(LoL)* · `mechanicus` *(WH40k)* · `ender` *(Minecraft)* · `void` *(Warframe)* · `portal_ring` *(Portal)* · `triforce` *(Zelda)* · `cyberpunk` *(CP2077)* |
 | **Anime & Sci-Fi (7)** | `arc_reactor` *(Iron Man)* · `tardis` *(Doctor Who)* · `sharingan` *(Naruto)* · `at_field` *(Evangelion)* · `pokeball` *(Pokémon)* · `stargate` *(Stargate)* · `matrix` *(The Matrix)* |
 
-### Mascot Mode (64 HD Companions)
+### Mascot Mode (67 HD Companions)
 Supports **HD 3D PNG renders**, **Canvas2D procedural mode**, and **manual custom Mascot/Core uploads** (with magic-byte, RGBA alpha, resolution `128–2048px`, and aspect ratio validation), plus quick search filtering in Settings.
 
 | Universe | Companions |
 | --- | --- |
 | **Original Aegis (4)** | `owl` · `fox` · `cat` · `ghost` *(with synthesized WebAudio cyber-vocalizations)* |
-| **Warframe & 1999 Protoframes (18)** | `ordis` *(voiced)* · `excalibur` *(voiced)* · `umbra` *(voiced)* · `volt` · `mag` · `mesa` · `wisp` · `gauss` · **The Hex & Encore:** `arthur` · `aoi` · `amir` · `eleanor` · `lettie` · `quincy` · `flare` · `kaya` · `velimir` · `minerva` |
+| **Warframe, 1999 & XX99 Protoframes (21)** | `ordis` *(voiced)* · `excalibur` *(voiced)* · `umbra` *(voiced)* · `volt` · `mag` · `mesa` · `wisp` · `gauss` · **The Hex & Encore:** `arthur` · `aoi` · `amir` · `eleanor` · `lettie` · `quincy` · `flare` · `kaya` · `velimir` · `minerva` · **La Cathédrale (XX99):** `marie` · `lyon` · `roathe` |
 | **League of Legends (7)** | `poro` *(voiced)* · `blitz` *(EN + official RU voices)* · `jinx` · `thresh` · `jhin` · `teemo` · `ahri` |
 | **Games (17)** | `servoskull` *(voiced)* · `spacemarine` *(voiced)* · `allay` *(voiced)* · `creeper` *(voiced)* · `bt7274` · `claptrap` · `v1` · `hk47` · `glados` · `wheatley` · `companioncube` · `doomslayer` · `masterchief` · `samus` · `pipboy` · `hollowknight` · `sans` |
 | **Anime (13)** | `tachikoma` · `eva01` · `pikachu` · `totoro` · `pochita` · `chopper` · `gundam` · `alphonse` · `gojo` · `luffy` · `naruto` · `zero_two` · `levi` |
@@ -96,7 +96,7 @@ Press **`Ctrl+K`** anywhere inside the HUD:
 # Install frontend dependencies
 npm install
 
-# Run frontend unit tests (Vitest: utils, i18n EN/RU parity, 64 mascots & 51 voices)
+# Run frontend unit tests (Vitest: utils, i18n EN/RU parity, 67 mascots & 92 voices)
 npm test
 
 # Run Rust linter & unit tests (18 tests)
@@ -117,12 +117,12 @@ npm run tauri build
 ```text
 aegis-companion/
 ├── public/assets/
-│   ├── mascots/          # 64 optimized HD PNG mascots (transparent RGBA)
-│   └── voices/           # 51 normalized MP3 voice clips (EN/RU)
+│   ├── mascots/          # 67 optimized HD PNG mascots (transparent RGBA)
+│   └── voices/           # 92 normalized MP3 voice clips (EN/RU)
 ├── src/
 │   ├── main.ts           # HUD shell, panels, shortcuts, updater UI
 │   ├── store.ts          # AppStore & DEFAULT_CONFIG (schema v1)
-│   ├── catalog.ts        # 18 Core & 64 Mascot registry
+│   ├── catalog.ts        # 18 Core & 67 Mascot registry
 │   ├── quotes.ts         # Bilingual EN/RU quotes + voice mapping
 │   ├── voice.ts          # Native Rust rodio bridge + WebAudio fallback
 │   ├── i18n.ts           # Full EN/RU dictionary

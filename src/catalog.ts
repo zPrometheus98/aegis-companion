@@ -93,6 +93,9 @@ export const MASCOT_VARIANTS: { id: MascotVariant; label: string }[] = [
   { id: "kaya", label: "1999 Kaya" },
   { id: "velimir", label: "1999 Velimir" },
   { id: "minerva", label: "1999 Minerva" },
+  { id: "marie", label: "XX99 Marie" },
+  { id: "lyon", label: "XX99 Lyon" },
+  { id: "roathe", label: "XX99 Roathe" },
 ];
 
 export const HD_MASCOT_ASSETS: Record<MascotVariant, string> = {
@@ -160,4 +163,7 @@ export const HD_MASCOT_ASSETS: Record<MascotVariant, string> = {
   kaya: "/assets/mascots/kaya.png",
   velimir: "/assets/mascots/velimir.png",
   minerva: "/assets/mascots/minerva.png",
+  marie: "/assets/mascots/marie.png",
+  lyon: "/assets/mascots/lyon.png",
+  roathe: "/assets/mascots/roathe.png",
 };

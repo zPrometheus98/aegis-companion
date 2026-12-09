@@ -235,7 +235,7 @@ export function playMascotSynthVoice(
     // Warm melodic chime / cozy coo
     tone("sine", 392, 523.25, 0, 0.14, 0.85);
     tone("sine", 523.25, 659.25, 0.14, 0.2, 0.8);
-  } else if (["volt", "mag", "mesa", "wisp", "gauss", "arthur", "aoi", "amir", "eleanor", "lettie", "quincy", "flare", "kaya", "velimir", "minerva"].includes(variant)) {
+  } else if (["volt", "mag", "mesa", "wisp", "gauss", "arthur", "aoi", "amir", "eleanor", "lettie", "quincy", "flare", "kaya", "velimir", "minerva", "marie", "lyon", "roathe"].includes(variant)) {
     // Warframe / 1999 Transference & Kinesis pulse
     tone("sine", 330, 660, 0, 0.14, 0.8);
     tone("triangle", 990, 1320, 0.1, 0.18, 0.55);

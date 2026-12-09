@@ -1,4 +1,11 @@
 import type { CustomQuotePack, MascotVariant, StatusLevel } from "./types";
+import {
+  ALERT_QUOTES,
+  GENERATED_ALERT_AUDIO_MASCOTS,
+  type AlertQuoteKind,
+} from "./alertQuotes";
+
+export type { AlertQuoteKind };
 
 export interface QuoteItem {
   text: string;
@@ -1376,6 +1383,42 @@ const MASCOT_QUOTES: Record<MascotVariant, QuotePool> = {
       { en: "Miasma warning! Something toxic is choking the CPU!", ru: "Тревога Миазмы! Что-то токсичное душит CPU!" },
     ],
   },
+  marie: {
+    idle: [
+      { en: "By Sol's gentle light, every daemon in La Cathédrale rests in peace.", ru: "Под тихим светом Сола все демоны в La Cathédrale пребывают в покое." },
+      { en: "Even the most unrepentant processes can be redeemed — gently.", ru: "Даже самые нераскаявшиеся процессы можно искупить — мягко." },
+    ],
+    click: [
+      { en: "Sister Marie Leroux. Open Ctrl+K and let us tend to your sanctuary.", ru: "Сестра Мари Леру. Открой Ctrl+K — приведём святилище в порядок." },
+    ],
+    alert: [
+      { en: "Sol preserve us! A fierce thermal tempest rises in the CPU!", ru: "Храни нас Сол! В CPU поднимается яростная тепловая буря!" },
+    ],
+  },
+  lyon: {
+    idle: [
+      { en: "Vigilant in silence. The thurible swings steady; telemetry holds.", ru: "Бдение в тишине. Кадило ровно отмеряет такт, телеметрия стабильна." },
+      { en: "Penance and precision — zero unhandled faults on my watch.", ru: "Покаяние и точность — ноль необработанных сбоев на моём посту." },
+    ],
+    click: [
+      { en: "Father Lyon Allard. Call Ctrl+K if a rogue process demands absolution.", ru: "Отец Лион Аллар. Вызови Ctrl+K, если сбойный процесс требует отпущения." },
+    ],
+    alert: [
+      { en: "Condemnation! A runaway thread breaks the covenant — check the load!", ru: "Осуждение! Сорвавшийся поток нарушает завет — проверь нагрузку!" },
+    ],
+  },
+  roathe: {
+    idle: [
+      { en: "La Cathédrale stands eternal. Your cluster obeys — as it should.", ru: "La Cathédrale стоит вечно. Твой кластер повинуется — как и должно быть." },
+      { en: "Order forged in fire. Every container remains under my command.", ru: "Порядок, выкованный в огне. Каждый контейнер остаётся под моим началом." },
+    ],
+    click: [
+      { en: "Grand Carnus Roathe. Open Ctrl+K — let us pass judgment on your stack.", ru: "Гранд Карнус Роат. Открой Ctrl+K — вынесем вердикт твоему стеку." },
+    ],
+    alert: [
+      { en: "Heresy in the silicon! CPU thermal ceiling breached — purge it now!", ru: "Ересь в кремнии! Пробит тепловой потолок CPU — выжги это немедленно!" },
+    ],
+  },
 };
 
 export function getRegisteredMascotIds(): string[] {
@@ -1429,5 +1472,28 @@ export function pickMascotQuote(
   const text = lang === "ru" ? chosen.ru : chosen.en;
   const audio = lang === "ru" ? (chosen.audioRu ?? chosen.audio) : chosen.audio;
   lastQuoteByMascot.set(variant, text);
+  return { text, audio };
+}
+
+export function pickMascotAlertQuote(
+  variant: MascotVariant,
+  kind: AlertQuoteKind,
+  lang: "en" | "ru" = "en"
+): QuoteItem {
+  const mascotEntry = ALERT_QUOTES[variant] ?? ALERT_QUOTES.owl;
+  const line = mascotEntry[kind] ?? ALERT_QUOTES.owl[kind];
+  const text = lang === "ru" ? line.ru : line.en;
+
+  if (GENERATED_ALERT_AUDIO_MASCOTS.has(variant)) {
+    return {
+      text,
+      audio: `/assets/voices/${variant}/alerts/${lang}_${kind}.mp3`,
+    };
+  }
+
+  // Fallback to existing mascot alert sample if custom alert MP3 is not generated yet
+  const pool = MASCOT_QUOTES[variant] ?? MASCOT_QUOTES.owl;
+  const fallback = pool.alert[0];
+  const audio = fallback ? (lang === "ru" ? (fallback.audioRu ?? fallback.audio) : fallback.audio) : undefined;
   return { text, audio };
 }

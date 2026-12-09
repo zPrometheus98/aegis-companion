@@ -1,0 +1,17 @@
+{
+  "glados": {
+    "mode": "clone",
+    "ref_audio": "public/assets/voices/glados/entry.mp3",
+    "ref_text": ""
+  },
+  "ordis": {
+    "mode": "clone",
+    "ref_audio": "public/assets/voices/ordis/systems_nominal.mp3",
+    "ref_text": ""
+  },
+  "owl": {
+    "mode": "design",
+    "instruct": "A calm, articulate, slightly synthetic female AI sentinel voice with crisp diction, composed and watchful tone.",
+    "design_text": "All telemetry streams nominal. Optical array calibrated and standing watch over the system perimeter."
+  }
+}

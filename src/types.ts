@@ -84,6 +84,9 @@ export type MascotVariant =
   | "kaya"
   | "velimir"
   | "minerva"
+  | "marie"
+  | "lyon"
+  | "roathe"
   | (string & {});
 export type ThemeId = "cyan" | "crimson" | "gold" | "emerald";
 export type StatusLevel = "nominal" | "elevated" | "critical";
@@ -199,6 +202,7 @@ export interface AppConfig {
   voice_enabled: boolean;
   voice_volume: number;
   voice_on_idle: boolean;
+  voice_alerts_enabled: boolean;
   read_only_mode: boolean;
 }
 

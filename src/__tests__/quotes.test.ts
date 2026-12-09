@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { HD_MASCOT_ASSETS, MASCOT_VARIANTS } from "../catalog";
-import { getRegisteredMascotIds, pickMascotQuote } from "../quotes";
+import { getRegisteredMascotIds, pickMascotAlertQuote, pickMascotQuote, type AlertQuoteKind } from "../quotes";
 
 describe("mascots & quotes integrity", () => {
   it("every catalog mascot has quotes in EN and RU and an HD PNG asset on disk", () => {
@@ -28,6 +28,25 @@ describe("mascots & quotes integrity", () => {
     for (const rel of new Set(matches)) {
       const abs = path.resolve(process.cwd(), "public", rel.replace(/^\//, ""));
       expect(fs.existsSync(abs), `Missing voice file: ${abs}`).toBe(true);
+    }
+  });
+
+  it("every catalog mascot has bilingual alert lines for all alert kinds", () => {
+    const kinds: AlertQuoteKind[] = [
+      "cpu_critical",
+      "watchdog_down",
+      "watchdog_up",
+      "ci_failed",
+      "timer_done",
+      "monitoring_alert",
+    ];
+    for (const m of MASCOT_VARIANTS) {
+      for (const k of kinds) {
+        const en = pickMascotAlertQuote(m.id, k, "en");
+        const ru = pickMascotAlertQuote(m.id, k, "ru");
+        expect(en.text.length, `Missing EN ${k} for ${m.id}`).toBeGreaterThan(0);
+        expect(ru.text.length, `Missing RU ${k} for ${m.id}`).toBeGreaterThan(0);
+      }
     }
   });
 });
