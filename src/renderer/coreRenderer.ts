@@ -9,6 +9,16 @@ const CORE_VARIANT_INDEX: Record<string, number> = {
   mechanicus: 5,
   ender: 6,
   void: 7,
+  arc_reactor: 8,
+  portal_ring: 9,
+  tardis: 10,
+  triforce: 11,
+  sharingan: 12,
+  at_field: 13,
+  pokeball: 14,
+  stargate: 15,
+  cyberpunk: 16,
+  matrix: 17,
 };
 
 const VERT_SRC = `#version 300 es
@@ -510,6 +520,216 @@ vec4 renderVoid(vec2 p, vec2 ptr, float t, float breath, vec3 accent, float core
   return vec4(col, alpha);
 }
 
+// 8: Iron Man Arc Reactor (10-coil palladium ring + radiant triangular/circular core)
+vec4 renderArcReactor(vec2 p, vec2 ptr, float t, float breath, vec3 accent, float coreStrength) {
+  vec2 sp = p - ptr * 0.7;
+  float r = length(sp);
+  float ang = atan(sp.y, sp.x);
+  vec3 ice = mix(vec3(0.32, 0.88, 1.0), accent, 0.25);
+  vec3 col = vec3(0.0);
+  float alpha = 0.0;
+
+  float halo = exp(-r * r * 2.6) * (0.65 + uPulse * 0.5);
+  col += ice * halo;
+  alpha += halo * 0.65;
+
+  if (coreStrength > 0.01) {
+    float outerRing = exp(-pow((r - 0.74 * breath) / 0.055, 2.0));
+    float coils = smoothstep(0.15, 0.85, cos(ang * 10.0 + t * 0.4));
+    float innerRing = exp(-pow((r - 0.44 * breath) / 0.025, 2.0));
+    float nucleus = exp(-r * r * 14.0) * (1.25 + 0.35 * sin(t * 5.0) + uPulse * 0.6);
+    float seg = outerRing * (0.35 + 0.85 * coils) + innerRing * 1.1;
+    col += mix(ice, vec3(0.92, 0.99, 1.0), 0.55) * (seg + nucleus) * coreStrength;
+    alpha = max(alpha, clamp((seg * 0.85 + nucleus) * coreStrength, 0.0, 1.0));
+  }
+  return vec4(col, alpha);
+}
+
+// 9: Aperture Portal (dual blue & orange swirling event rings)
+vec4 renderPortalRing(vec2 p, vec2 ptr, float t, float breath, vec3 accent, float coreStrength) {
+  vec2 sp = p - ptr * 0.75;
+  float r = length(sp);
+  float ang = atan(sp.y, sp.x);
+  vec3 pBlue = vec3(0.12, 0.68, 1.0);
+  vec3 pOrange = vec3(1.0, 0.48, 0.08);
+  float swirl = sin(ang * 4.0 - t * 3.2 + r * 6.0) * 0.035;
+  float ring = exp(-pow((r - (0.68 * breath + swirl)) / 0.045, 2.0));
+  float split = smoothstep(-0.25, 0.25, sin(ang + t * 0.85));
+  vec3 ringCol = mix(pBlue, pOrange, split);
+  float inner = smoothstep(0.66 * breath, 0.15, r) * (0.28 + 0.22 * fbm(sp * 4.5 + t * 0.7));
+  vec3 col = ringCol * ring * (1.45 + uPulse * 0.7) + mix(accent, ringCol, 0.6) * inner * coreStrength;
+  float alpha = clamp(ring * 0.95 + inner * 0.7 * coreStrength, 0.0, 1.0);
+  return vec4(col, alpha);
+}
+
+// 10: Time Vortex (Doctor Who TARDIS spiral time tunnel)
+vec4 renderTardis(vec2 p, vec2 ptr, float t, float breath, vec3 accent, float coreStrength) {
+  vec2 sp = p - ptr * 0.8;
+  float r = max(0.05, length(sp));
+  float ang = atan(sp.y, sp.x);
+  float tunnel = sin(6.0 / r - t * 3.8 + ang * 3.0) * 0.5 + 0.5;
+  float mask = exp(-r * r * 1.45) * smoothstep(1.05 * breath, 0.2, r);
+  vec3 vortexCol = mix(vec3(0.08, 0.32, 0.95), vec3(0.98, 0.65, 0.22), tunnel * (0.5 + 0.5 * uCpu));
+  float core = exp(-r * r * 18.0) * (1.1 + uPulse * 0.6) * coreStrength;
+  vec3 col = vortexCol * mask * (0.7 + 0.9 * tunnel) + mix(accent, vec3(1.0), 0.7) * core;
+  float alpha = clamp(mask * 0.92 + core, 0.0, 1.0);
+  return vec4(col, alpha);
+}
+
+// 11: Triforce (Zelda sacred golden triangles)
+vec4 renderTriforce(vec2 p, vec2 ptr, float t, float breath, vec3 accent, float coreStrength) {
+  vec2 sp = rot2(sin(t * 0.55) * 0.18 + ptr.x * 0.6) * (p - ptr * 0.65);
+  float r = length(sp);
+  vec3 gold = mix(vec3(1.0, 0.82, 0.22), accent, 0.18);
+  float aura = exp(-r * r * 2.4) * (0.5 + uPulse * 0.45);
+  vec3 col = gold * aura;
+  float alpha = aura * 0.6;
+
+  if (coreStrength > 0.01) {
+    // Signed distance helper for 3 equilateral triangles
+    vec2 q0 = sp - vec2(0.0, 0.28 * breath);
+    vec2 q1 = sp - vec2(-0.30 * breath, -0.22 * breath);
+    vec2 q2 = sp - vec2(0.30 * breath, -0.22 * breath);
+    float s = 0.25 * breath;
+    float d0 = max(abs(q0.x) * 0.866025 + q0.y * 0.5, -q0.y) - s * 0.5;
+    float d1 = max(abs(q1.x) * 0.866025 + q1.y * 0.5, -q1.y) - s * 0.5;
+    float d2 = max(abs(q2.x) * 0.866025 + q2.y * 0.5, -q2.y) - s * 0.5;
+    float d = min(d0, min(d1, d2));
+    float fill = smoothstep(0.015, -0.015, d);
+    float edge = exp(-abs(d) * 55.0) * (1.2 + uPulse * 0.6);
+    col += mix(gold, vec3(1.0, 0.97, 0.8), 0.35) * (fill * 0.85 + edge) * coreStrength;
+    alpha = max(alpha, clamp((fill * 0.92 + edge * 0.8) * coreStrength, 0.0, 1.0));
+  }
+  return vec4(col, alpha);
+}
+
+// 12: Sharingan (Naruto crimson spinning 3-tomoe eye)
+vec4 renderSharingan(vec2 p, vec2 ptr, float t, float breath, vec3 accent, float coreStrength) {
+  vec2 sp = p - ptr * 0.7;
+  float r = length(sp);
+  float ang = atan(sp.y, sp.x) + t * (1.4 + uCpu * 2.0);
+  vec3 crimson = vec3(0.92, 0.08, 0.14);
+  float glow = exp(-r * r * 2.6) * (0.55 + uPulse * 0.45);
+  vec3 col = crimson * glow;
+  float alpha = glow * 0.62;
+
+  if (coreStrength > 0.01) {
+    float iris = smoothstep(0.68 * breath, 0.64 * breath, r);
+    float outerRim = exp(-pow((r - 0.67 * breath) / 0.025, 2.0));
+    float midRing = exp(-pow((r - 0.40 * breath) / 0.016, 2.0));
+    float pupil = smoothstep(0.15 * breath, 0.12 * breath, r);
+    float tomoe = 0.0;
+    for (int i = 0; i < 3; i++) {
+      float a = ang + float(i) * 2.094395;
+      vec2 tp = vec2(cos(a), sin(a)) * 0.40 * breath;
+      tomoe = max(tomoe, smoothstep(0.095, 0.06, length(sp - tp)));
+    }
+    vec3 eyeCol = crimson * (0.75 + 0.35 * cos(r * 10.0 - t * 2.0));
+    eyeCol = mix(eyeCol, vec3(0.02), clamp(pupil + tomoe + midRing * 0.85 + outerRim * 0.9, 0.0, 1.0));
+    col = mix(col, eyeCol, iris * coreStrength);
+    col += mix(crimson, accent, 0.2) * outerRim * 0.9 * coreStrength;
+    alpha = max(alpha, iris * 0.96 * coreStrength);
+  }
+  return vec4(col, alpha);
+}
+
+// 13: A.T. Field (Evangelion pulsing amber octagonal barrier rings)
+vec4 renderAtField(vec2 p, vec2 ptr, float t, float breath, vec3 accent, float coreStrength) {
+  vec2 sp = p - ptr * 0.7;
+  vec3 amber = mix(vec3(1.0, 0.56, 0.08), accent, 0.15);
+  vec2 k = abs(sp);
+  float oct = max(max(k.x, k.y), (k.x + k.y) * 0.707106);
+  float rings = 0.0;
+  for (int i = 0; i < 5; i++) {
+    float fi = float(i);
+    float rad = (0.18 + fi * 0.17) * breath + 0.02 * sin(t * 3.0 - fi);
+    rings += exp(-pow((oct - rad) / 0.018, 2.0)) * (1.0 - fi * 0.12);
+  }
+  float shimmer = 0.75 + 0.25 * sin(oct * 28.0 - t * 5.0);
+  vec3 col = amber * rings * shimmer * (1.25 + uPulse * 0.65);
+  float core = exp(-oct * oct * 12.0) * 0.5 * coreStrength;
+  col += vec3(1.0, 0.88, 0.55) * core;
+  float alpha = clamp(rings * 0.88 + core, 0.0, 1.0);
+  return vec4(col, alpha);
+}
+
+// 14: Cyber Pokeball (holographic red/white sphere with pulsing center button)
+vec4 renderPokeball(vec2 p, vec2 ptr, float t, float breath, vec3 accent, float coreStrength) {
+  vec2 sp = rot2(ptr.x * 0.35) * (p - ptr * 0.65);
+  float r = length(sp);
+  float glow = exp(-r * r * 2.5) * (0.48 + uPulse * 0.45);
+  vec3 col = mix(vec3(1.0, 0.22, 0.22), accent, 0.35) * glow;
+  float alpha = glow * 0.58;
+
+  if (coreStrength > 0.01) {
+    float sphere = smoothstep(0.68 * breath, 0.65 * breath, r);
+    float topMask = smoothstep(-0.02, 0.02, sp.y);
+    float band = smoothstep(0.065, 0.045, abs(sp.y));
+    float btnOuter = smoothstep(0.20 * breath, 0.17 * breath, r);
+    float btnInner = smoothstep(0.11 * breath, 0.08 * breath, r);
+    float pulseBtn = 0.7 + 0.3 * sin(t * 4.0) + uPulse * 0.6;
+    vec3 body = mix(vec3(0.92, 0.95, 0.99), vec3(0.94, 0.16, 0.20), topMask);
+    body *= (0.72 + 0.28 * sqrt(max(0.0, 1.0 - (r / (0.68 * breath)) * (r / (0.68 * breath)))));
+    body = mix(body, vec3(0.07, 0.09, 0.12), max(band, btnOuter));
+    body = mix(body, mix(vec3(0.95), accent, 0.4) * pulseBtn, btnInner);
+    col = mix(col, body, sphere * coreStrength);
+    alpha = max(alpha, sphere * 0.96 * coreStrength);
+  }
+  return vec4(col, alpha);
+}
+
+// 15: Stargate (9-chevron spinning ring + watery blue event horizon)
+vec4 renderStargate(vec2 p, vec2 ptr, float t, float breath, vec3 accent, float coreStrength) {
+  vec2 sp = p - ptr * 0.7;
+  float r = length(sp);
+  float ang = atan(sp.y, sp.x);
+  float ring = exp(-pow((r - 0.76 * breath) / 0.065, 2.0));
+  float chevrons = smoothstep(0.75, 0.96, cos(ang * 9.0)) * exp(-pow((r - 0.79 * breath) / 0.055, 2.0));
+  float horizonMask = smoothstep(0.70 * breath, 0.65 * breath, r);
+  float ripple = 0.5 + 0.5 * sin(r * 22.0 - t * 4.0 + fbm(sp * 5.0 + t * 0.5) * 4.0);
+  vec3 water = mix(vec3(0.06, 0.38, 0.85), vec3(0.45, 0.88, 1.0), ripple);
+  vec3 col = vec3(0.32, 0.38, 0.46) * ring * 0.95;
+  col += vec3(1.0, 0.52, 0.12) * chevrons * (1.2 + uPulse * 0.6);
+  col += mix(water, accent, 0.2) * horizonMask * (0.65 + 0.45 * ripple) * coreStrength;
+  float alpha = clamp(ring * 0.95 + chevrons + horizonMask * 0.88 * coreStrength, 0.0, 1.0);
+  return vec4(col, alpha);
+}
+
+// 16: Cyberpunk Relic (glitching neon crimson/cyan biochip lattice)
+vec4 renderCyberpunk(vec2 p, vec2 ptr, float t, float breath, vec3 accent, float coreStrength) {
+  vec2 sp = p - ptr * 0.75;
+  float glitch = step(0.86, fract(sin(floor(sp.y * 18.0 + t * 6.0) * 91.7) * 4375.5)) * 0.04;
+  sp.x += glitch * sin(t * 24.0);
+  float d = max(abs(sp.x), abs(sp.y)) - 0.58 * breath;
+  float border = exp(-abs(d) * 52.0);
+  float inside = smoothstep(0.01, -0.01, d);
+  float grid = max(smoothstep(0.88, 0.98, abs(sin(sp.x * 24.0))), smoothstep(0.88, 0.98, abs(sin(sp.y * 24.0))));
+  float scan = 0.7 + 0.3 * sin(sp.y * 60.0 - t * 8.0);
+  vec3 cpRed = vec3(1.0, 0.14, 0.36);
+  vec3 cpCyan = vec3(0.08, 0.95, 0.92);
+  vec3 col = mix(cpRed, cpCyan, 0.5 + 0.5 * sin(t * 2.0 + sp.x * 4.0)) * border * (1.2 + uPulse * 0.6);
+  col += mix(cpRed, accent, 0.35) * inside * grid * scan * 0.95 * coreStrength;
+  float alpha = clamp(border * 0.95 + inside * (0.32 + 0.58 * grid) * coreStrength, 0.0, 1.0);
+  return vec4(col, alpha);
+}
+
+// 17: Matrix Rain (emerald digital rain sphere)
+vec4 renderMatrix(vec2 p, vec2 ptr, float t, float breath, vec3 accent, float coreStrength) {
+  vec2 sp = p - ptr * 0.7;
+  float r = length(sp);
+  float mask = smoothstep(0.82 * breath, 0.62 * breath, r);
+  float colId = floor((sp.x + 1.0) * 14.0);
+  float speed = 1.6 + fract(sin(colId * 78.233) * 43758.5453) * 2.4;
+  float rain = fract(sp.y * 1.4 + t * speed * 0.5 + fract(sin(colId * 12.989) * 43758.5453));
+  float drop = smoothstep(0.72, 0.99, rain) * (0.4 + 0.6 * step(0.25, fract(sp.x * 14.0)));
+  vec3 green = mix(vec3(0.06, 0.95, 0.38), accent, 0.18);
+  float rim = exp(-pow((r - 0.74 * breath) / 0.025, 2.0));
+  vec3 col = green * (drop * mask * 1.35 * coreStrength + rim * (0.85 + uPulse * 0.5));
+  col += vec3(0.8, 1.0, 0.88) * smoothstep(0.96, 1.0, rain) * mask * coreStrength;
+  float alpha = clamp((drop * mask * 0.92 + rim * 0.85) * max(coreStrength, 0.35), 0.0, 1.0);
+  return vec4(col, alpha);
+}
+
 void main() {
   vec2 uv = (gl_FragCoord.xy - 0.5 * uRes) / min(uRes.x, uRes.y);
   vec2 p = uv * 2.15;
@@ -538,6 +758,26 @@ void main() {
     res = renderEnder(p, ptr, t, breath, accent, coreStrength);
   } else if (uVariant == 7) {
     res = renderVoid(p, ptr, t, breath, accent, coreStrength);
+  } else if (uVariant == 8) {
+    res = renderArcReactor(p, ptr, t, breath, accent, coreStrength);
+  } else if (uVariant == 9) {
+    res = renderPortalRing(p, ptr, t, breath, accent, coreStrength);
+  } else if (uVariant == 10) {
+    res = renderTardis(p, ptr, t, breath, accent, coreStrength);
+  } else if (uVariant == 11) {
+    res = renderTriforce(p, ptr, t, breath, accent, coreStrength);
+  } else if (uVariant == 12) {
+    res = renderSharingan(p, ptr, t, breath, accent, coreStrength);
+  } else if (uVariant == 13) {
+    res = renderAtField(p, ptr, t, breath, accent, coreStrength);
+  } else if (uVariant == 14) {
+    res = renderPokeball(p, ptr, t, breath, accent, coreStrength);
+  } else if (uVariant == 15) {
+    res = renderStargate(p, ptr, t, breath, accent, coreStrength);
+  } else if (uVariant == 16) {
+    res = renderCyberpunk(p, ptr, t, breath, accent, coreStrength);
+  } else if (uVariant == 17) {
+    res = renderMatrix(p, ptr, t, breath, accent, coreStrength);
   } else {
     res = renderAegis(p, ptr, t, breath, accent, deepTint, coreStrength);
   }

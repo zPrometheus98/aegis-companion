@@ -26,11 +26,12 @@
 ---
 
 ## 3. Визуальный движок, 19 маскотов и нативная озвучка (`rodio`)
-- [ ] **8 WebGL2 GLSL ядер** (`aegis`, `singularity`, `prism`, `pulse`, `hextech`, `mechanicus`, `ender`, `void`): плавный рендер, реакция на движение курсора и клик, нет ошибок WebGL.
-- [ ] **Все 19 HD 3D маскотов**:
-  - Базовые: `owl`, `fox`, `cat`, `ghost`
-  - Игровые: `poro`, `blitz`, `servoskull`, `spacemarine`, `allay`, `creeper`, `ordis`, `excalibur`, `umbra`
-  - Новые (`v0.4`–`v0.9`): `bt7274`, `claptrap`, `v1`, `hk47`, `glados`, `tachikoma`
+- [ ] **18 WebGL2 GLSL ядер** (`aegis`, `singularity`, `prism`, `pulse`, `hextech`, `mechanicus`, `ender`, `void`, `arc_reactor`, `portal_ring`, `tardis`, `triforce`, `sharingan`, `at_field`, `pokeball`, `stargate`, `cyberpunk`, `matrix`): плавный рендер, реакция на курсор и клик, 0 ошибок WebGL.
+- [ ] **Все 39 HD 3D маскотов**:
+  - Базовые (4): `owl`, `fox`, `cat`, `ghost`
+  - Игры (22): `poro`, `blitz`, `servoskull`, `spacemarine`, `allay`, `creeper`, `ordis`, `excalibur`, `umbra`, `bt7274`, `claptrap`, `v1`, `hk47`, `glados`, `wheatley`, `companioncube`, `doomslayer`, `masterchief`, `samus`, `pipboy`, `hollowknight`, `sans`
+  - Аниме (8): `tachikoma`, `eva01`, `pikachu`, `totoro`, `pochita`, `chopper`, `gundam`, `alphonse`
+  - Сериалы / Sci-Fi (5): `grogu`, `r2d2`, `bmo`, `bender`, `dalek`
   - Проверка: прозрачный фон без белых квадратов, параллакс по курсору, пульс при клике, переключение HD ↔ Canvas2D.
 - [ ] **Нативная озвучка маскотов (`rodio` + `symphonia-mp3`)**:
   - Клик по `Ordis`, `Blitzcrank` (проверить **EN и RU** озвучку при смене языка!), `Space Marine`, `Servo-Skull`, `Poro`, `Allay`, `Creeper`, `Excalibur`, `Umbra` — звук воспроизводится чисто, **приложение не зависает**, текст в облачке соответствует произносимой фразе.

@@ -2,7 +2,7 @@
 
 Lightweight, native cross-platform (**Linux & Windows**) desktop HUD & DevOps companion built with **Tauri v2 (Rust)**, **WebGL2 / GLSL**, and **TypeScript**.
 
-Designed for daily DevOps & engineering workflows: live system & GPU telemetry, Docker / `systemd` / Kubernetes / SSH / GitHub CI / Prometheus & Zabbix control, an offline local command palette (`Ctrl+K`), AI Copilot (`/ai`, `/ai-health`), and **19 articulated HD 3D desktop mascots** (with native Rust voice playback) + **8 WebGL2 holographic cores**.
+Designed for daily DevOps & engineering workflows: live system & GPU telemetry, Docker / `systemd` / Kubernetes / SSH / GitHub CI / Prometheus & Zabbix control, an offline local command palette (`Ctrl+K`), AI Copilot (`/ai`, `/ai-health`), and **39 articulated HD 3D desktop mascots** (with native Rust voice playback) + **18 WebGL2 holographic cores**.
 
 ---
 
@@ -19,21 +19,14 @@ Designed for daily DevOps & engineering workflows: live system & GPU telemetry, 
 
 ## Visual Modes
 
-### Holographic Core (8 WebGL2 GLSL Shaders)
-`aegis` · `singularity` · `prism` · `pulse` · `hextech` (LoL) · `mechanicus` (WH40k) · `ender` (Minecraft) · `void` (Warframe)
+### Holographic Core (18 WebGL2 GLSL Shaders)
+`aegis` · `singularity` · `prism` · `pulse` · `hextech` (LoL) · `mechanicus` (WH40k) · `ender` (Minecraft) · `void` (Warframe) · `arc_reactor` (Iron Man) · `portal_ring` (Portal) · `tardis` (Doctor Who) · `triforce` (Zelda) · `sharingan` (Naruto) · `at_field` (Evangelion) · `pokeball` (Pokémon) · `stargate` (Stargate) · `cyberpunk` (CP2077) · `matrix` (The Matrix)
 
-### Mascot Mode (19 Companions)
+### Mascot Mode (39 Companions)
 - **Original Aegis**: `owl`, `fox`, `cat`, `ghost`
-- **League of Legends**: `poro`, `blitz` (EN + official RU voice)
-- **Warhammer 40,000**: `servoskull`, `spacemarine`
-- **Minecraft**: `allay`, `creeper`
-- **Warframe**: `ordis`, `excalibur`, `umbra`
-- **Titanfall 2**: `bt7274`
-- **Borderlands**: `claptrap`
-- **ULTRAKILL**: `v1`
-- **Star Wars KOTOR**: `hk47`
-- **Portal**: `glados`
-- **Ghost in the Shell**: `tachikoma`
+- **Games**: `poro`, `blitz` (EN + RU voice), `servoskull`, `spacemarine`, `allay`, `creeper`, `ordis`, `excalibur`, `umbra`, `bt7274`, `claptrap`, `v1`, `hk47`, `glados`, `wheatley`, `companioncube`, `doomslayer`, `masterchief`, `samus`, `pipboy`, `hollowknight`, `sans`
+- **Anime**: `tachikoma`, `eva01`, `pikachu`, `totoro`, `pochita`, `chopper`, `gundam`, `alphonse`
+- **Series & Sci-Fi**: `grogu`, `r2d2`, `bmo`, `bender`, `dalek`
 
 ---
 

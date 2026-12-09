@@ -843,6 +843,245 @@ const MASCOT_QUOTES: Record<MascotVariant, QuotePool> = {
       },
     ],
   },
+  doomslayer: {
+    idle: [
+      { en: "... (Heavy metal telemetry riff intensifies)", ru: "... (Тяжёлый метал-рифф телеметрии нарастает)" },
+      { en: "Rip and tear... runaway zombie processes.", ru: "Рви и кромсай... зависшие зомби-процессы." },
+    ],
+    click: [
+      { en: "BFG-9000 aimed at the memory leak.", ru: "BFG-9000 наведён на утечку памяти." },
+      { en: "Against all the bugs that prod can conjure, we send unto them only you.", ru: "Против всех багов, что породил прод, мы посылаем лишь тебя." },
+    ],
+    alert: [
+      { en: "THE ONLY THING THEY FEAR IS OOM-KILLER! Check CPU now!", ru: "ЕДИНСТВЕННОЕ, ЧЕГО ОНИ БОЯТСЯ — OOM-KILLER! Проверь CPU!" },
+    ],
+  },
+  masterchief: {
+    idle: [
+      { en: "Cortana? No, just clean local telemetry.", ru: "Кортана? Нет, просто чистая телеметрия хоста." },
+      { en: "MJOLNIR shields holding. Uptime nominal.", ru: "Щиты MJOLNIR держат. Аптайм в норме." },
+    ],
+    click: [
+      { en: "Sir, finishing this deploy.", ru: "Сэр, завершаю этот деплой." },
+      { en: "I need a weapon. Or Ctrl+K.", ru: "Мне нужно оружие. Или Ctrl+K." },
+    ],
+    alert: [
+      { en: "Shields low! Host CPU and thermals critical!", ru: "Щиты на минимуме! Критическая нагрузка и температура!" },
+    ],
+  },
+  samus: {
+    idle: [
+      { en: "Scan Visor active: zero anomalies across local ports.", ru: "Скан-визор активен: аномалий на портах нет." },
+      { en: "Varia Suit thermal shielding nominal.", ru: "Термозащита костюма Вария в норме." },
+    ],
+    click: [
+      { en: "Target locked. Ready to inspect Docker containers.", ru: "Цель захвачена. Готова проверить Docker-контейнеры." },
+      { en: "Morph Ball deployed into your log stream.", ru: "Морф-шар запущен в поток логов." },
+    ],
+    alert: [
+      { en: "WARNING: Energy critical! Thermal spike detected!", ru: "ВНИМАНИЕ: критический перегрев! Проверь процессы!" },
+    ],
+  },
+  pipboy: {
+    idle: [
+      { en: "Vault-Tec Telemetry: 0 Rads, 100% Uptime!", ru: "Телеметрия Vault-Tec: 0 рад, 100% аптайм!" },
+      { en: "S.P.E.C.I.A.L. host health: all limbs and daemons intact.", ru: "Статус S.P.E.C.I.A.L.: все сервисы и демоны целы." },
+    ],
+    click: [
+      { en: "V.A.T.S. locked onto top CPU process — 95% hit chance!", ru: "V.A.T.S. наведён на главный процесс CPU — шанс попадания 95%!" },
+      { en: "War. War never changes. Neither do systemd configs.", ru: "Война никогда не меняется. Как и конфиги systemd." },
+    ],
+    alert: [
+      { en: "RADIATION SPIKE! Host thermals exceeding Vault-Tec limits!", ru: "СКАЧОК РАДИАЦИИ! Температура хоста выше нормы Vault-Tec!" },
+    ],
+  },
+  wheatley: {
+    idle: [
+      { en: "Right! Everything's totally under control. Probably. Don't look at the RAM.", ru: "Так! Всё абсолютно под контролем. Наверное. Не смотри на RAM." },
+      { en: "I am NOT a moron! I'm monitoring your Docker daemon!", ru: "Я НЕ идиот! Я мониторю твой Docker daemon!" },
+    ],
+    click: [
+      { en: "Oh! Brilliant! You clicked me! Press Ctrl+K, let's hack something!", ru: "О! Блестяще! Ты кликнул! Жми Ctrl+K, давай что-нибудь хакнем!" },
+      { en: "Just a tiny bit of gentle hacking... oops, everything's still green!", ru: "Чуть-чуть аккуратного взлома... ой, всё ещё зелёное!" },
+    ],
+    alert: [
+      { en: "OH! Minor snag! Very minor! The CPU is literally melting!", ru: "ОЙ! Небольшая заминка! Совсем крошечная! CPU буквально плавится!" },
+    ],
+  },
+  companioncube: {
+    idle: [
+      { en: "... (Emits silent, reassuring Aperture loyalty)", ru: "... (Излучает тихую, надёжную верность Aperture)" },
+      { en: "The Enrichment Center reminds you that the Companion Cube will never crash prod.", ru: "Центр развития напоминает: Куб-Компаньон никогда не уронит прод." },
+    ],
+    click: [
+      { en: "♥ (Your Companion Cube quietly supports your next deployment)", ru: "♥ (Куб-Компаньон молча поддерживает твой следующий деплой)" },
+    ],
+    alert: [
+      { en: "♥! (Warning: host temperature approaching incinerator levels!)", ru: "♥! (Внимание: температура хоста близка к уровню печи!)" },
+    ],
+  },
+  hollowknight: {
+    idle: [
+      { en: "... (Quiet Void focus over local services)", ru: "... (Тихий фокус Бездны над локальными сервисами)" },
+      { en: "No voice to cry suffering. Only clean uptime.", ru: "Нет голоса, чтобы кричать. Только чистый аптайм." },
+    ],
+    click: [
+      { en: "... (Nail drawn — ready to cut through failing logs)", ru: "... (Гвоздь обнажён — готов рассечь сбойные логи)" },
+    ],
+    alert: [
+      { en: "... (Abyss Shriek! Critical CPU load detected!)", ru: "... (Вопль Бездны! Зафиксирована критическая нагрузка CPU!)" },
+    ],
+  },
+  sans: {
+    idle: [
+      { en: "heya. telemetry's looking pretty chill. don't work yourself down to the bone.", ru: "привет. телеметрия спокойная. не упахивайся до костей." },
+      { en: "it's a beautiful day outside. containers are humming, fans are quiet...", ru: "прекрасный день. контейнеры шуршат, кулеры тихие..." },
+    ],
+    click: [
+      { en: "heh. you clicked me. want a shortcut? try ctrl+k.", ru: "хех. кликнул по мне. нужен шорткат? жми ctrl+k." },
+      { en: "if you force-push to main on friday, you're gonna have a bad time.", ru: "если сделаешь force-push в main в пятницу — тебя ждут неприятности." },
+    ],
+    alert: [
+      { en: "welp. looks like your cpu is having a REALLY bad time.", ru: "ну вот. похоже, твоему CPU сейчас ОЧЕНЬ несладко." },
+    ],
+  },
+  eva01: {
+    idle: [
+      { en: "Sync ratio 98.4%. A.T. Field holding steady.", ru: "Синхронизация 98.4%. A.T.-поле стабильно." },
+      { en: "NERV telemetry nominal. All daemons operational.", ru: "Телеметрия NERV в норме. Все демоны активны." },
+    ],
+    click: [
+      { en: "Get in the terminal, Shinji. Press Ctrl+K.", ru: "Полезай в терминал, Синдзи. Жми Ctrl+K." },
+      { en: "Umbilical cable connected. Ready for DevOps sortie.", ru: "Силовой кабель подключён. Готов к вылету DevOps." },
+    ],
+    alert: [
+      { en: "BERSERK MODE! Internal battery critical — check CPU load!", ru: "РЕЖИМ БЕРСЕРКА! Критический скачок нагрузки CPU!" },
+    ],
+  },
+  pikachu: {
+    idle: [
+      { en: "Pika-pi! *happy electric sparks over clean metrics*", ru: "Пика-пи! *довольные искорки над чистыми метриками*" },
+      { en: "Pika! Low latency and super effective uptime!", ru: "Пика! Низкий пинг и суперэффективный аптайм!" },
+    ],
+    click: [
+      { en: "Pikachu! *Thunderbolt ready for stuck processes!*", ru: "Пикачу! *Удар молнии готов для зависших процессов!*" },
+    ],
+    alert: [
+      { en: "PIKAAA-CHUUU!! High voltage thermal spike detected!", ru: "ПИКААА-ЧУУУ!! Зафиксирован высоковольтный перегрев!" },
+    ],
+  },
+  totoro: {
+    idle: [
+      { en: "*gentle forest rumble* Waiting calmly at the telemetry bus stop.", ru: "*тихое лесное урчание* Спокойно жду на остановке телеметрии." },
+      { en: "*leaf wobbles softly* All local services are peaceful.", ru: "*листик мягко качается* Все локальные сервисы в покое." },
+    ],
+    click: [
+      { en: "*big cozy Totoro yawn!* Everything looks healthy today.", ru: "*уютный зевок Тоторо!* Сегодня хост чувствует себя отлично." },
+    ],
+    alert: [
+      { en: "*ROAR!* Catbus incoming — CPU load is spiking!", ru: "*РЁВ!* Котобус на подходе — нагрузка CPU резко выросла!" },
+    ],
+  },
+  pochita: {
+    idle: [
+      { en: "*happy little chainsaw purr* Guarding your containers!", ru: "*довольное урчание бензопилы* Охраняю твои контейнеры!" },
+    ],
+    click: [
+      { en: "Vrrr-vrrr! Pull my cord (Ctrl+K) to slice through bugs!", ru: "Вррр-вррр! Дёрни за стартер (Ctrl+K), чтобы распилить баги!" },
+    ],
+    alert: [
+      { en: "*CHAINSAW REVVING!* Critical CPU load — let's cut it down!", ru: "*БЕНЗОПИЛА РЕВЁТ!* Критическая нагрузка CPU — пора резать!" },
+    ],
+  },
+  chopper: {
+    idle: [
+      { en: "Checking host vitals! Doctor Tony Tony Chopper on duty!", ru: "Проверяю пульс хоста! Доктор Тони Тони Чоппер на дежурстве!" },
+    ],
+    click: [
+      { en: "Calling my uptime healthy doesn't make me happy at all, you idiot! *dances*", ru: "От того, что ты хвалишь мой аптайм, мне совсем не приятно, дурак! *танцует*" },
+    ],
+    alert: [
+      { en: "DOCTOR! WAIT, I'M THE DOCTOR! Host temperature is critical!", ru: "ДОКТОРА! СТОП, Я ЖЕ ДОКТОР! Критическая температура хоста!" },
+    ],
+  },
+  gundam: {
+    idle: [
+      { en: "RX-78-2 operational. Minovsky telemetry clear.", ru: "RX-78-2 в строю. Телеметрия чистая." },
+    ],
+    click: [
+      { en: "Amuro, launching! Press Ctrl+K for command deck.", ru: "Амуро, взлетаю! Жми Ctrl+K для командной панели." },
+    ],
+    alert: [
+      { en: "WARNING: Reactor core overheating! Check top processes!", ru: "ВНИМАНИЕ: перегрев реактора! Проверь топ процессов!" },
+    ],
+  },
+  alphonse: {
+    idle: [
+      { en: "Equivalent exchange: low RAM footprint for high reliability.", ru: "Равноценный обмен: минимум RAM за максимум надёжности." },
+    ],
+    click: [
+      { en: "Brother, all local services are transmuted and stable!", ru: "Братик, все локальные сервисы трансмутированы и стабильны!" },
+    ],
+    alert: [
+      { en: "Watch out! Rebound detected — CPU load is critical!", ru: "Осторожно! Обратная отдача — критическая нагрузка CPU!" },
+    ],
+  },
+  grogu: {
+    idle: [
+      { en: "*curious Force coo* Floating calmly above your processes.", ru: "*любопытное агуканье Силы* Спокойно парю над твоими процессами." },
+    ],
+    click: [
+      { en: "*happy ear wiggle!* This is the way.", ru: "*радостно шевелит ушками!* Таков путь." },
+    ],
+    alert: [
+      { en: "*Force push!* Something is overheating the ship!", ru: "*Толчок Силы!* Что-то перегревает корабль!" },
+    ],
+  },
+  r2d2: {
+    idle: [
+      { en: "*cheerful astromech beep-boop* Hyperdrive and Docker nominal.", ru: "*весёлое бип-буп астромеха* Гипердвигатель и Docker в норме." },
+    ],
+    click: [
+      { en: "*excited whistle-chirp!* Ready to slice into SSH or logs!", ru: "*восторженный свист!* Готов подключиться к SSH и логам!" },
+    ],
+    alert: [
+      { en: "*ALARMED R2 SCREAM!* Critical CPU spike on deck!", ru: "*ТРЕВОЖНЫЙ ВОПЛЬ R2!* Критический скачок CPU на палубе!" },
+    ],
+  },
+  bmo: {
+    idle: [
+      { en: "Yay! BMO is keeping your host cozy and mathematical!", ru: "Ура! БМО держит твой хост уютным и математичным!" },
+    ],
+    click: [
+      { en: "Who wants to play DevOps?! Press Ctrl+K!", ru: "Кто хочет поиграть в DevOps?! Жми Ctrl+K!" },
+    ],
+    alert: [
+      { en: "Oh no! BMO's batteries are getting super hot! Check CPU!", ru: "Ой-ой! Батарейки БМО сильно греются! Проверь CPU!" },
+    ],
+  },
+  bender: {
+    idle: [
+      { en: "I'm 40% Rust and 60% pure uptime, baby!", ru: "Я на 40% состою из Rust и на 60% из чистого аптайма, детка!" },
+    ],
+    click: [
+      { en: "Bite my shiny metal chassis! Press Ctrl+K if you want something done.", ru: "Поцелуй мой блестящий металлический зад! Жми Ctrl+K, если нужна работа." },
+      { en: "I'll build my own cluster, with Docker and blackjack!", ru: "Я построю свой кластер, с Docker и блэкджеком!" },
+    ],
+    alert: [
+      { en: "Cheese it! The CPU's overheating! Kill all runaway humans—I mean processes!", ru: "Атас! CPU перегревается! Убить всех лишних—то есть, процессов!" },
+    ],
+  },
+  dalek: {
+    idle: [
+      { en: "TELEMETRY STATUS: SUPREME! ZERO ANOMALIES DETECTED!", ru: "СТАТУС ТЕЛЕМЕТРИИ: ПРЕВОСХОДНЫЙ! АНОМАЛИЙ НЕ ОБНАРУЖЕНО!" },
+    ],
+    click: [
+      { en: "EX-TER-MI-NATE... ALL MEMORY LEAKS! PRESS CTRL+K!", ru: "У-НИЧ-ТО-ЖИТЬ... ВСЕ УТЕЧКИ ПАМЯТИ! ЖМИ CTRL+K!" },
+    ],
+    alert: [
+      { en: "ALERT! ALERT! THERMAL OVERLOAD! EXTERMINATE RUNAWAY PROCESSES!", ru: "ТРЕВОГА! ТРЕВОГА! ПЕРЕГРЕВ! УНИЧТОЖИТЬ СБОЙНЫЕ ПРОЦЕССЫ!" },
+    ],
+  },
 };
 
 export function getRegisteredMascotIds(): string[] {
