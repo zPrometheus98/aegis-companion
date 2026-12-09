@@ -270,6 +270,11 @@ fn probe_cli_available(bin: &str, arg: &str) -> bool {
 }
 
 #[tauri::command]
+fn save_custom_quote_pack(pack: packs::CustomQuotePack) -> Result<packs::CustomQuotePack, String> {
+    packs::save_custom_quote_pack(pack)
+}
+
+#[tauri::command]
 fn kill_process(pid: u32) -> Result<String, String> {
     telemetry::kill_process_by_pid(pid)
 }
@@ -673,6 +678,7 @@ pub fn run() {
             export_config_json,
             import_config_json,
             get_custom_packs,
+            save_custom_quote_pack,
             list_custom_visuals,
             add_custom_visual,
             delete_custom_visual,

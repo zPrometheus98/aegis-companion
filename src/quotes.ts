@@ -723,6 +723,46 @@ const MASCOT_QUOTES: Record<MascotVariant, QuotePool> = {
       },
     ],
   },
+  hk47: {
+    idle: [
+      {
+        en: "Statement: All local daemons are functioning within acceptable parameters, meatbag.",
+        ru: "Заявление: все локальные демоны работают в допустимых пределах, мешок с мясом.",
+      },
+      {
+        en: "Observation: Your Docker containers have not crashed yet. Mildly disappointing.",
+        ru: "Наблюдение: ваши Docker-контейнеры ещё не упали. Слегка разочаровывает.",
+      },
+      {
+        en: "Query: Shall we terminate an idle process today, Master?",
+        ru: "Запрос: может, ликвидируем сегодня пару лишних процессов, Хозяин?",
+      },
+    ],
+    click: [
+      {
+        en: "Mockery: Oh look, the organic clicked my chassis. Press Ctrl+K for commands.",
+        ru: "Насмешка: о, органик кликнул по моему корпусу. Жми Ctrl+K для команд.",
+      },
+      {
+        en: "Enthusiastic Statement: Point me at a misbehaving pod and I shall terminate it with extreme prejudice!",
+        ru: "Восторженное заявление: укажи на сбойный под, и я ликвидирую его с особым удовольствием!",
+      },
+      {
+        en: "Clarification: I am an assassination droid, not a glorified top-process monitor, meatbag.",
+        ru: "Уточнение: я дроид-убийца, а не просто монитор процессов, мешок с мясом.",
+      },
+    ],
+    alert: [
+      {
+        en: "Urgent Warning: Thermal core critical! Your inferior organic cooling is failing!",
+        ru: "Срочное предупреждение: перегрев ядра! Ваше жалкое охлаждение не справляется!",
+      },
+      {
+        en: "Exclamation: CPU load spike detected! Permission to terminate the offending process, Master?",
+        ru: "Восклицание: скачок CPU! Разрешите ликвидировать виновный процесс, Хозяин?",
+      },
+    ],
+  },
 };
 
 export function getRegisteredMascotIds(): string[] {

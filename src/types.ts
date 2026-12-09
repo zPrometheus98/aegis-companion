@@ -26,6 +26,7 @@ export type MascotVariant =
   | "bt7274"
   | "claptrap"
   | "v1"
+  | "hk47"
   | (string & {});
 export type ThemeId = "cyan" | "crimson" | "gold" | "emerald";
 export type StatusLevel = "nominal" | "elevated" | "critical";

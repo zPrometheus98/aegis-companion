@@ -86,6 +86,26 @@ pub fn load_custom_packs() -> Vec<CustomQuotePack> {
     packs
 }
 
+pub fn save_custom_quote_pack(pack: CustomQuotePack) -> Result<CustomQuotePack, String> {
+    let id = pack.mascot.trim();
+    if id.is_empty()
+        || id.len() > 64
+        || !id.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
+    {
+        return Err("Invalid mascot id for quote pack".to_string());
+    }
+    let dir = packs_dir();
+    fs::create_dir_all(&dir).map_err(|e| format!("Failed to create packs dir: {e}"))?;
+    let json = serde_json::to_string_pretty(&pack)
+        .map_err(|e| format!("Failed to serialize quote pack: {e}"))?;
+    if json.len() > 128 * 1024 {
+        return Err("Quote pack exceeds 128 KB limit".to_string());
+    }
+    fs::write(dir.join(format!("{id}.json")), json)
+        .map_err(|e| format!("Failed to write quote pack: {e}"))?;
+    Ok(pack)
+}
+
 fn parse_png(bytes: &[u8]) -> Option<ImageMeta> {
     if bytes.len() < 26 || &bytes[0..8] != b"\x89PNG\r\n\x1a\n" || &bytes[12..16] != b"IHDR" {
         return None;

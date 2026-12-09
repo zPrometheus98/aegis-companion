@@ -572,6 +572,46 @@ function mountShell(): void {
     }
   });
 
+  // Drag & Drop file onto companion stage: instant SHA-256 hash & JSON syntax check
+  stage?.addEventListener("dragover", (e) => {
+    e.preventDefault();
+  });
+  stage?.addEventListener("drop", async (e) => {
+    e.preventDefault();
+    const file = e.dataTransfer?.files?.[0];
+    if (!file) return;
+    if (file.size > 32 * 1024 * 1024) {
+      showToast("File too large for instant hash (> 32 MB)");
+      return;
+    }
+    renderer?.triggerPulse(1.0);
+    triggerHdMascotPulse();
+    try {
+      const buf = await file.arrayBuffer();
+      const digest = await crypto.subtle.digest("SHA-256", buf);
+      const hex = Array.from(new Uint8Array(digest))
+        .map((b) => b.toString(16).padStart(2, "0"))
+        .join("");
+      const lines = [
+        `File: ${file.name}`,
+        `Size: ${file.size.toLocaleString()} bytes (${(file.size / 1024).toFixed(1)} KB)`,
+        `SHA-256: ${hex}`,
+      ];
+      if (file.name.toLowerCase().endsWith(".json") && file.size <= 2 * 1024 * 1024) {
+        try {
+          JSON.parse(new TextDecoder().decode(buf));
+          lines.push("JSON: valid");
+        } catch (je) {
+          lines.push(`JSON: INVALID (${String(je)})`);
+        }
+      }
+      store.logModal = { title: `File Inspector: ${file.name}`, content: lines.join("\n") };
+      renderOverlayParts();
+    } catch (err) {
+      showToast(`File inspect error: ${String(err)}`);
+    }
+  });
+
   // Keyboard shortcuts: Ctrl+K -> Palette, Ctrl+Shift+F -> Floating mode, Escape -> close modal
   window.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && store.logModal) {
@@ -782,7 +822,7 @@ function renderSettingsPanel(container: HTMLElement): void {
   const u = store.updateInfo;
   const lang = store.config.language ?? "en";
   const T = (k: string) => tr(lang, k);
-  const verDisplay = u?.current_version ? `v${esc(u.current_version)}` : "v0.6.0";
+  const verDisplay = u?.current_version ? `v${esc(u.current_version)}` : "v0.7.0";
   const updateStatusText = store.updateChecking
     ? T("btn.checking")
     : u

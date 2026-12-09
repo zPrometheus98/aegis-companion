@@ -55,6 +55,8 @@ export const api = {
     invoke<number>("play_mascot_voice", { path, volume }),
   stopMascotVoice: () => invoke<void>("stop_mascot_voice"),
   getCustomPacks: () => invoke<CustomQuotePack[]>("get_custom_packs"),
+  saveCustomQuotePack: (pack: CustomQuotePack) =>
+    invoke<CustomQuotePack>("save_custom_quote_pack", { pack }),
   listCustomVisuals: () => invoke<CustomVisual[]>("list_custom_visuals"),
   addCustomVisual: (kind: "mascot" | "core", label: string, animation: string, dataBase64: string) =>
     invoke<CustomVisual>("add_custom_visual", { kind, label, animation, dataBase64 }),
