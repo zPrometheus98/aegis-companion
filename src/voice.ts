@@ -221,7 +221,27 @@ export function playMascotSynthVoice(
       tone("triangle", 540, 820, 0, 0.16, 0.85);
       tone("sine", 820, 590, 0.16, 0.22, 0.85);
     }
+  } else if (variant === "pipboy" || variant === "samus") {
+    // Retro CRT / Scan Visor telemetry lock
+    tone("square", 880, 1320, 0, 0.06, 0.4);
+    tone("square", 1320, 1760, 0.07, 0.08, 0.35);
+    if (trigger === "alert") tone("square", 440, 220, 0.17, 0.2, 0.5);
+  } else if (variant === "bt7274" || variant === "eva01" || variant === "gundam" || variant === "tachikoma") {
+    // Mecha Titan / Evangelion / Gundam HUD chime
+    tone("sawtooth", 220, 330, 0, 0.12, 0.45);
+    tone("triangle", 660, 880, 0.1, 0.14, 0.7);
+    if (trigger === "alert") tone("sawtooth", 520, 260, 0.25, 0.24, 0.55);
+  } else if (variant === "totoro" || variant === "chopper" || variant === "grogu" || variant === "companioncube") {
+    // Warm melodic chime / cozy coo
+    tone("sine", 392, 523.25, 0, 0.14, 0.85);
+    tone("sine", 523.25, 659.25, 0.14, 0.2, 0.8);
+  } else if (["volt", "mag", "mesa", "wisp", "gauss", "arthur", "aoi", "amir", "eleanor", "lettie", "quincy", "flare", "kaya", "velimir", "minerva"].includes(variant)) {
+    // Warframe / 1999 Transference & Kinesis pulse
+    tone("sine", 330, 660, 0, 0.14, 0.8);
+    tone("triangle", 990, 1320, 0.1, 0.18, 0.55);
+    if (trigger === "alert") tone("sawtooth", 440, 220, 0.22, 0.2, 0.45);
   } else {
+    // Ghost / Anime / custom cyber sentinel: harmonic orbital AI chord
     if (trigger === "alert") {
       tone("sine", 660, 440, 0, 0.22, 0.9);
       tone("triangle", 495, 330, 0.06, 0.26, 0.7);

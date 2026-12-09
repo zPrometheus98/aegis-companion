@@ -6,7 +6,7 @@
 
 Built with **Tauri v2 (Rust)** · **WebGL2 / GLSL** · **TypeScript** · **Native `rodio` Audio**
 
-[![Version](https://img.shields.io/badge/version-v1.0.1-38bdf8?style=flat-square)](https://github.com/zPrometheus98/aegis-companion/releases)
+[![Version](https://img.shields.io/badge/version-v1.0.2-38bdf8?style=flat-square)](https://github.com/zPrometheus98/aegis-companion/releases)
 [![Platforms](https://img.shields.io/badge/platform-Linux%20%7C%20Windows-0ea5e9?style=flat-square)](#requirements--build)
 [![Mascots](https://img.shields.io/badge/HD%20Mascots-64-a855f7?style=flat-square)](#mascot-mode-64-hd-companions)
 [![Cores](https://img.shields.io/badge/WebGL2%20Cores-18-f59e0b?style=flat-square)](#holographic-core-18-webgl2-glsl-shaders)
@@ -22,7 +22,7 @@ Built with **Tauri v2 (Rust)** · **WebGL2 / GLSL** · **TypeScript** · **Nativ
 
 - **Tiny footprint & zero idle waste**: native Rust backend + WebKitGTK / WebView2 (`~75 KB` gzipped JS, zero Electron bloat). WebGL2 automatically throttles when unfocused and **fully pauses rendering + background polling when hidden to tray** (`~0% CPU / 0% GPU`).
 - **Real host data only**: zero stubs or mocked metrics — every telemetry reading, container action, `systemd`/Windows service, Kubernetes pod, Watchdog probe, and command runs directly on your machine.
-- **Native Rust Voice Engine (`rodio` + `symphonia-mp3`)**: 51 normalized original character voice lines synced 1:1 with EN/RU speech bubbles (ALSA/PipeWire on Linux, WASAPI on Windows) — zero WebView GStreamer or autoplay issues.
+- **Native Rust Voice Engine (`rodio` + `symphonia-mp3`)**: 92 normalized original character voice & SFX clips synced 1:1 with EN/RU speech bubbles (including official EN + RU voices for LoL champions, plus unique WebAudio synth profiles for all remaining mascots).
 - **Security-first architecture**: API keys and monitoring tokens live in **OS Keyring (`secret-tool`)** / **Windows DPAPI** (never in `config.json` or exports), CLI inputs are guarded against flag/shell injection, updates verify `SHA256SUMS.txt`, and **Read-Only Safety Mode** blocks all mutating operations on the Rust side.
 - **Bilingual (EN / RU)**: instant live switching of the entire UI, tooltips, diagnostics, and all 64 mascot quote pools.
 

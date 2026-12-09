@@ -648,6 +648,7 @@ const MASCOT_QUOTES: Record<MascotVariant, QuotePool> = {
       {
         en: "Hello, Minion! All local services are totally NOT on fire!",
         ru: "Привет, Миньон! Все локальные сервисы абсолютно НЕ горят!",
+        audio: "/assets/voices/claptrap/booyah.mp3",
       },
       {
         en: "Check me out! I'm dancing! I'm dancing! (And watching RAM usage!)",
@@ -662,10 +663,12 @@ const MASCOT_QUOTES: Record<MascotVariant, QuotePool> = {
       {
         en: "High five, Minion! Ready to crush some logs?",
         ru: "Дай пять, Миньон! Готов разнести пару логов?",
+        audio: "/assets/voices/claptrap/booyah.mp3",
       },
       {
         en: "I am a CL4P-TP steward bot, but my friends call me Claptrap! Or they would, if any of them were still alive.",
         ru: "Я робот-стюард CL4P-TP, но друзья зовут меня Железяка! Ну, звали бы, если б не упали в прод.",
+        audio: "/assets/voices/claptrap/booyah.mp3",
       },
       {
         en: "Press Ctrl+K, Minion! Let's do something gloriously reckless!",
@@ -676,6 +679,7 @@ const MASCOT_QUOTES: Record<MascotVariant, QuotePool> = {
       {
         en: "MINION!! PROTECT ME!! The CPU is melting!!",
         ru: "МИНЬОН!! ЗАЩИТИ МЕНЯ!! Процессор плавится!!",
+        audio: "/assets/voices/claptrap/booyah.mp3",
       },
       {
         en: "AAAAAH! Critical load spike! I'm too pretty to OOM-kill!",
@@ -688,6 +692,7 @@ const MASCOT_QUOTES: Record<MascotVariant, QuotePool> = {
       {
         en: "MANKIND IS DEAD. BLOOD IS FUEL. DOCKER IS FULL.",
         ru: "ЧЕЛОВЕЧЕСТВО МЕРТВО. КРОВЬ — ТОПЛИВО. DOCKER ЗАПОЛНЕН.",
+        audio: "/assets/voices/v1/parry.mp3",
       },
       {
         en: "ULTRAKILL TELEMETRY: STYLE RANK — ULTRA-NOMINAL.",
@@ -702,10 +707,12 @@ const MASCOT_QUOTES: Record<MascotVariant, QuotePool> = {
       {
         en: "+PARRY! Packet deflected. Press Ctrl+K to deploy arsenal.",
         ru: "+PARRY! Пакет отбит. Жми Ctrl+K, чтобы открыть арсенал команд.",
+        audio: "/assets/voices/v1/parry.mp3",
       },
       {
         en: "+RICOSHOT! Ready to snipe runaway processes.",
         ru: "+RICOSHOT! Готов снять зависшие процессы одним выстрелом.",
+        audio: "/assets/voices/v1/parry.mp3",
       },
       {
         en: "Coins ready. Point me at the failing container.",
@@ -716,6 +723,7 @@ const MASCOT_QUOTES: Record<MascotVariant, QuotePool> = {
       {
         en: "CRITICAL HEAT! +OVERPUMP DETECTED — COOL DOWN HOST IMMEDIATELY!",
         ru: "КРИТИЧЕСКИЙ ПЕРЕГРЕВ! +OVERPUMP — НЕМЕДЛЕННО ОХЛАДИ ХОСТ!",
+        audio: "/assets/voices/v1/parry.mp3",
       },
       {
         en: "STYLE RANK: CHAOTIC! Runaway CPU load detected!",
@@ -728,6 +736,7 @@ const MASCOT_QUOTES: Record<MascotVariant, QuotePool> = {
       {
         en: "Statement: All local daemons are functioning within acceptable parameters, meatbag.",
         ru: "Заявление: все локальные демоны работают в допустимых пределах, мешок с мясом.",
+        audio: "/assets/voices/hk47/expletive.mp3",
       },
       {
         en: "Observation: Your Docker containers have not crashed yet. Mildly disappointing.",
@@ -742,10 +751,12 @@ const MASCOT_QUOTES: Record<MascotVariant, QuotePool> = {
       {
         en: "Mockery: Oh look, the organic clicked my chassis. Press Ctrl+K for commands.",
         ru: "Насмешка: о, органик кликнул по моему корпусу. Жми Ctrl+K для команд.",
+        audio: "/assets/voices/hk47/expletive.mp3",
       },
       {
         en: "Enthusiastic Statement: Point me at a misbehaving pod and I shall terminate it with extreme prejudice!",
         ru: "Восторженное заявление: укажи на сбойный под, и я ликвидирую его с особым удовольствием!",
+        audio: "/assets/voices/hk47/expletive.mp3",
       },
       {
         en: "Clarification: I am an assassination droid, not a glorified top-process monitor, meatbag.",
@@ -756,6 +767,7 @@ const MASCOT_QUOTES: Record<MascotVariant, QuotePool> = {
       {
         en: "Urgent Warning: Thermal core critical! Your inferior organic cooling is failing!",
         ru: "Срочное предупреждение: перегрев ядра! Ваше жалкое охлаждение не справляется!",
+        audio: "/assets/voices/hk47/expletive.mp3",
       },
       {
         en: "Exclamation: CPU load spike detected! Permission to terminate the offending process, Master?",
@@ -768,10 +780,12 @@ const MASCOT_QUOTES: Record<MascotVariant, QuotePool> = {
       {
         en: "This was a triumph. I'm making a note here: HUGE SUCCESS. (Host telemetry nominal.)",
         ru: "Это был триумф. Делаю пометку: ОГРОМНЫЙ УСПЕХ. (Телеметрия в норме.)",
+        audio: "/assets/voices/glados/entry.mp3",
       },
       {
         en: "Aperture Science Enrichment Center reminds you that all Docker containers are still alive.",
         ru: "Центр развития Aperture Science напоминает: все ваши Docker-контейнеры ещё живы.",
+        audio: "/assets/voices/glados/science.mp3",
       },
       {
         en: "Monitoring your uptime. There will be cake when all CI pipelines turn green.",
@@ -782,10 +796,12 @@ const MASCOT_QUOTES: Record<MascotVariant, QuotePool> = {
       {
         en: "Oh. It's you. It's been a long time. How have your Kubernetes pods been?",
         ru: "О. Это ты. Давно не виделись. Как там твои поды в Kubernetes?",
+        audio: "/assets/voices/glados/entry.mp3",
       },
       {
         en: "You pressed the button. Look at you, sailing through DevOps majestically. Like an eagle. Piloting a blimp.",
         ru: "Ты нажал кнопку. Посмотрите на него — парит над DevOps величественно, как орёл. За штурвалом дирижабля.",
+        audio: "/assets/voices/glados/science.mp3",
       },
       {
         en: "Press Ctrl+K for science. Try /ai-health if you suspect human error. (It's always human error.)",
@@ -796,10 +812,12 @@ const MASCOT_QUOTES: Record<MascotVariant, QuotePool> = {
       {
         en: "WARNING: Core temperature critical. Please do not panic — neurotoxin emitters are purely decorative.",
         ru: "ВНИМАНИЕ: перегрев ядра. Не паникуй — распылители нейротоксина чисто декоративные.",
+        audio: "/assets/voices/glados/science.mp3",
       },
       {
         en: "Remarkable. You managed to overheat the CPU again. I'm recording this for science.",
         ru: "Поразительно. Тебе снова удалось перегреть CPU. Записываю это ради науки.",
+        audio: "/assets/voices/glados/entry.mp3",
       },
     ],
   },
@@ -845,28 +863,28 @@ const MASCOT_QUOTES: Record<MascotVariant, QuotePool> = {
   },
   doomslayer: {
     idle: [
-      { en: "... (Heavy metal telemetry riff intensifies)", ru: "... (Тяжёлый метал-рифф телеметрии нарастает)" },
+      { en: "... (Heavy metal telemetry riff intensifies)", ru: "... (Тяжёлый метал-рифф телеметрии нарастает)", audio: "/assets/voices/doomslayer/rip_tear.mp3" },
       { en: "Rip and tear... runaway zombie processes.", ru: "Рви и кромсай... зависшие зомби-процессы." },
     ],
     click: [
-      { en: "BFG-9000 aimed at the memory leak.", ru: "BFG-9000 наведён на утечку памяти." },
+      { en: "BFG-9000 aimed at the memory leak.", ru: "BFG-9000 наведён на утечку памяти.", audio: "/assets/voices/doomslayer/rip_tear.mp3" },
       { en: "Against all the bugs that prod can conjure, we send unto them only you.", ru: "Против всех багов, что породил прод, мы посылаем лишь тебя." },
     ],
     alert: [
-      { en: "THE ONLY THING THEY FEAR IS OOM-KILLER! Check CPU now!", ru: "ЕДИНСТВЕННОЕ, ЧЕГО ОНИ БОЯТСЯ — OOM-KILLER! Проверь CPU!" },
+      { en: "THE ONLY THING THEY FEAR IS OOM-KILLER! Check CPU now!", ru: "ЕДИНСТВЕННОЕ, ЧЕГО ОНИ БОЯТСЯ — OOM-KILLER! Проверь CPU!", audio: "/assets/voices/doomslayer/rip_tear.mp3" },
     ],
   },
   masterchief: {
     idle: [
-      { en: "Cortana? No, just clean local telemetry.", ru: "Кортана? Нет, просто чистая телеметрия хоста." },
+      { en: "Cortana? No, just clean local telemetry.", ru: "Кортана? Нет, просто чистая телеметрия хоста.", audio: "/assets/voices/masterchief/weapon.mp3" },
       { en: "MJOLNIR shields holding. Uptime nominal.", ru: "Щиты MJOLNIR держат. Аптайм в норме." },
     ],
     click: [
-      { en: "Sir, finishing this deploy.", ru: "Сэр, завершаю этот деплой." },
-      { en: "I need a weapon. Or Ctrl+K.", ru: "Мне нужно оружие. Или Ctrl+K." },
+      { en: "Sir, finishing this deploy.", ru: "Сэр, завершаю этот деплой.", audio: "/assets/voices/masterchief/weapon.mp3" },
+      { en: "I need a weapon. Or Ctrl+K.", ru: "Мне нужно оружие. Или Ctrl+K.", audio: "/assets/voices/masterchief/weapon.mp3" },
     ],
     alert: [
-      { en: "Shields low! Host CPU and thermals critical!", ru: "Щиты на минимуме! Критическая нагрузка и температура!" },
+      { en: "Shields low! Host CPU and thermals critical!", ru: "Щиты на минимуме! Критическая нагрузка и температура!", audio: "/assets/voices/masterchief/weapon.mp3" },
     ],
   },
   samus: {
@@ -897,15 +915,15 @@ const MASCOT_QUOTES: Record<MascotVariant, QuotePool> = {
   },
   wheatley: {
     idle: [
-      { en: "Right! Everything's totally under control. Probably. Don't look at the RAM.", ru: "Так! Всё абсолютно под контролем. Наверное. Не смотри на RAM." },
-      { en: "I am NOT a moron! I'm monitoring your Docker daemon!", ru: "Я НЕ идиот! Я мониторю твой Docker daemon!" },
+      { en: "Right! Everything's totally under control. Probably. Don't look at the RAM.", ru: "Так! Всё абсолютно под контролем. Наверное. Не смотри на RAM.", audio: "/assets/voices/wheatley/wakeup.mp3" },
+      { en: "I am NOT a moron! I'm monitoring your Docker daemon!", ru: "Я НЕ идиот! Я мониторю твой Docker daemon!", audio: "/assets/voices/wheatley/hello.mp3" },
     ],
     click: [
-      { en: "Oh! Brilliant! You clicked me! Press Ctrl+K, let's hack something!", ru: "О! Блестяще! Ты кликнул! Жми Ctrl+K, давай что-нибудь хакнем!" },
-      { en: "Just a tiny bit of gentle hacking... oops, everything's still green!", ru: "Чуть-чуть аккуратного взлома... ой, всё ещё зелёное!" },
+      { en: "Oh! Brilliant! You clicked me! Press Ctrl+K, let's hack something!", ru: "О! Блестяще! Ты кликнул! Жми Ctrl+K, давай что-нибудь хакнем!", audio: "/assets/voices/wheatley/hello.mp3" },
+      { en: "Just a tiny bit of gentle hacking... oops, everything's still green!", ru: "Чуть-чуть аккуратного взлома... ой, всё ещё зелёное!", audio: "/assets/voices/wheatley/wakeup.mp3" },
     ],
     alert: [
-      { en: "OH! Minor snag! Very minor! The CPU is literally melting!", ru: "ОЙ! Небольшая заминка! Совсем крошечная! CPU буквально плавится!" },
+      { en: "OH! Minor snag! Very minor! The CPU is literally melting!", ru: "ОЙ! Небольшая заминка! Совсем крошечная! CPU буквально плавится!", audio: "/assets/voices/wheatley/wakeup.mp3" },
     ],
   },
   companioncube: {
@@ -922,27 +940,27 @@ const MASCOT_QUOTES: Record<MascotVariant, QuotePool> = {
   },
   hollowknight: {
     idle: [
-      { en: "... (Quiet Void focus over local services)", ru: "... (Тихий фокус Бездны над локальными сервисами)" },
+      { en: "... (Quiet Void focus over local services)", ru: "... (Тихий фокус Бездны над локальными сервисами)", audio: "/assets/voices/hollowknight/scream.mp3" },
       { en: "No voice to cry suffering. Only clean uptime.", ru: "Нет голоса, чтобы кричать. Только чистый аптайм." },
     ],
     click: [
-      { en: "... (Nail drawn — ready to cut through failing logs)", ru: "... (Гвоздь обнажён — готов рассечь сбойные логи)" },
+      { en: "... (Nail drawn — ready to cut through failing logs)", ru: "... (Гвоздь обнажён — готов рассечь сбойные логи)", audio: "/assets/voices/hollowknight/scream.mp3" },
     ],
     alert: [
-      { en: "... (Abyss Shriek! Critical CPU load detected!)", ru: "... (Вопль Бездны! Зафиксирована критическая нагрузка CPU!)" },
+      { en: "... (Abyss Shriek! Critical CPU load detected!)", ru: "... (Вопль Бездны! Зафиксирована критическая нагрузка CPU!)", audio: "/assets/voices/hollowknight/scream.mp3" },
     ],
   },
   sans: {
     idle: [
-      { en: "heya. telemetry's looking pretty chill. don't work yourself down to the bone.", ru: "привет. телеметрия спокойная. не упахивайся до костей." },
+      { en: "heya. telemetry's looking pretty chill. don't work yourself down to the bone.", ru: "привет. телеметрия спокойная. не упахивайся до костей.", audio: "/assets/voices/sans/voice.mp3" },
       { en: "it's a beautiful day outside. containers are humming, fans are quiet...", ru: "прекрасный день. контейнеры шуршат, кулеры тихие..." },
     ],
     click: [
-      { en: "heh. you clicked me. want a shortcut? try ctrl+k.", ru: "хех. кликнул по мне. нужен шорткат? жми ctrl+k." },
-      { en: "if you force-push to main on friday, you're gonna have a bad time.", ru: "если сделаешь force-push в main в пятницу — тебя ждут неприятности." },
+      { en: "heh. you clicked me. want a shortcut? try ctrl+k.", ru: "хех. кликнул по мне. нужен шорткат? жми ctrl+k.", audio: "/assets/voices/sans/voice.mp3" },
+      { en: "if you force-push to main on friday, you're gonna have a bad time.", ru: "если сделаешь force-push в main в пятницу — тебя ждут неприятности.", audio: "/assets/voices/sans/voice.mp3" },
     ],
     alert: [
-      { en: "welp. looks like your cpu is having a REALLY bad time.", ru: "ну вот. похоже, твоему CPU сейчас ОЧЕНЬ несладко." },
+      { en: "welp. looks like your cpu is having a REALLY bad time.", ru: "ну вот. похоже, твоему CPU сейчас ОЧЕНЬ несладко.", audio: "/assets/voices/sans/voice.mp3" },
     ],
   },
   eva01: {
@@ -960,14 +978,14 @@ const MASCOT_QUOTES: Record<MascotVariant, QuotePool> = {
   },
   pikachu: {
     idle: [
-      { en: "Pika-pi! *happy electric sparks over clean metrics*", ru: "Пика-пи! *довольные искорки над чистыми метриками*" },
+      { en: "Pika-pi! *happy electric sparks over clean metrics*", ru: "Пика-пи! *довольные искорки над чистыми метриками*", audio: "/assets/voices/pikachu/pika.mp3" },
       { en: "Pika! Low latency and super effective uptime!", ru: "Пика! Низкий пинг и суперэффективный аптайм!" },
     ],
     click: [
-      { en: "Pikachu! *Thunderbolt ready for stuck processes!*", ru: "Пикачу! *Удар молнии готов для зависших процессов!*" },
+      { en: "Pikachu! *Thunderbolt ready for stuck processes!*", ru: "Пикачу! *Удар молнии готов для зависших процессов!*", audio: "/assets/voices/pikachu/pika.mp3" },
     ],
     alert: [
-      { en: "PIKAAA-CHUUU!! High voltage thermal spike detected!", ru: "ПИКААА-ЧУУУ!! Зафиксирован высоковольтный перегрев!" },
+      { en: "PIKAAA-CHUUU!! High voltage thermal spike detected!", ru: "ПИКААА-ЧУУУ!! Зафиксирован высоковольтный перегрев!", audio: "/assets/voices/pikachu/pika.mp3" },
     ],
   },
   totoro: {
@@ -984,13 +1002,13 @@ const MASCOT_QUOTES: Record<MascotVariant, QuotePool> = {
   },
   pochita: {
     idle: [
-      { en: "*happy little chainsaw purr* Guarding your containers!", ru: "*довольное урчание бензопилы* Охраняю твои контейнеры!" },
+      { en: "*happy little chainsaw purr* Guarding your containers!", ru: "*довольное урчание бензопилы* Охраняю твои контейнеры!", audio: "/assets/voices/pochita/woof.mp3" },
     ],
     click: [
-      { en: "Vrrr-vrrr! Pull my cord (Ctrl+K) to slice through bugs!", ru: "Вррр-вррр! Дёрни за стартер (Ctrl+K), чтобы распилить баги!" },
+      { en: "Vrrr-vrrr! Pull my cord (Ctrl+K) to slice through bugs!", ru: "Вррр-вррр! Дёрни за стартер (Ctrl+K), чтобы распилить баги!", audio: "/assets/voices/pochita/woof.mp3" },
     ],
     alert: [
-      { en: "*CHAINSAW REVVING!* Critical CPU load — let's cut it down!", ru: "*БЕНЗОПИЛА РЕВЁТ!* Критическая нагрузка CPU — пора резать!" },
+      { en: "*CHAINSAW REVVING!* Critical CPU load — let's cut it down!", ru: "*БЕНЗОПИЛА РЕВЁТ!* Критическая нагрузка CPU — пора резать!", audio: "/assets/voices/pochita/woof.mp3" },
     ],
   },
   chopper: {
@@ -1039,125 +1057,125 @@ const MASCOT_QUOTES: Record<MascotVariant, QuotePool> = {
   },
   r2d2: {
     idle: [
-      { en: "*cheerful astromech beep-boop* Hyperdrive and Docker nominal.", ru: "*весёлое бип-буп астромеха* Гипердвигатель и Docker в норме." },
+      { en: "*cheerful astromech beep-boop* Hyperdrive and Docker nominal.", ru: "*весёлое бип-буп астромеха* Гипердвигатель и Docker в норме.", audio: "/assets/voices/r2d2/classic.mp3" },
     ],
     click: [
-      { en: "*excited whistle-chirp!* Ready to slice into SSH or logs!", ru: "*восторженный свист!* Готов подключиться к SSH и логам!" },
+      { en: "*excited whistle-chirp!* Ready to slice into SSH or logs!", ru: "*восторженный свист!* Готов подключиться к SSH и логам!", audio: "/assets/voices/r2d2/classic.mp3" },
     ],
     alert: [
-      { en: "*ALARMED R2 SCREAM!* Critical CPU spike on deck!", ru: "*ТРЕВОЖНЫЙ ВОПЛЬ R2!* Критический скачок CPU на палубе!" },
+      { en: "*ALARMED R2 SCREAM!* Critical CPU spike on deck!", ru: "*ТРЕВОЖНЫЙ ВОПЛЬ R2!* Критический скачок CPU на палубе!", audio: "/assets/voices/r2d2/scream.mp3" },
     ],
   },
   bmo: {
     idle: [
-      { en: "Yay! BMO is keeping your host cozy and mathematical!", ru: "Ура! БМО держит твой хост уютным и математичным!" },
+      { en: "Yay! BMO is keeping your host cozy and mathematical!", ru: "Ура! БМО держит твой хост уютным и математичным!", audio: "/assets/voices/bmo/games.mp3" },
     ],
     click: [
-      { en: "Who wants to play DevOps?! Press Ctrl+K!", ru: "Кто хочет поиграть в DevOps?! Жми Ctrl+K!" },
+      { en: "Who wants to play DevOps?! Press Ctrl+K!", ru: "Кто хочет поиграть в DevOps?! Жми Ctrl+K!", audio: "/assets/voices/bmo/games.mp3" },
     ],
     alert: [
-      { en: "Oh no! BMO's batteries are getting super hot! Check CPU!", ru: "Ой-ой! Батарейки БМО сильно греются! Проверь CPU!" },
+      { en: "Oh no! BMO's batteries are getting super hot! Check CPU!", ru: "Ой-ой! Батарейки БМО сильно греются! Проверь CPU!", audio: "/assets/voices/bmo/games.mp3" },
     ],
   },
   bender: {
     idle: [
-      { en: "I'm 40% Rust and 60% pure uptime, baby!", ru: "Я на 40% состою из Rust и на 60% из чистого аптайма, детка!" },
+      { en: "I'm 40% Rust and 60% pure uptime, baby!", ru: "Я на 40% состою из Rust и на 60% из чистого аптайма, детка!", audio: "/assets/voices/bender/classic.mp3" },
     ],
     click: [
-      { en: "Bite my shiny metal chassis! Press Ctrl+K if you want something done.", ru: "Поцелуй мой блестящий металлический зад! Жми Ctrl+K, если нужна работа." },
+      { en: "Bite my shiny metal chassis! Press Ctrl+K if you want something done.", ru: "Поцелуй мой блестящий металлический зад! Жми Ctrl+K, если нужна работа.", audio: "/assets/voices/bender/classic.mp3" },
       { en: "I'll build my own cluster, with Docker and blackjack!", ru: "Я построю свой кластер, с Docker и блэкджеком!" },
     ],
     alert: [
-      { en: "Cheese it! The CPU's overheating! Kill all runaway humans—I mean processes!", ru: "Атас! CPU перегревается! Убить всех лишних—то есть, процессов!" },
+      { en: "Cheese it! The CPU's overheating! Kill all runaway humans—I mean processes!", ru: "Атас! CPU перегревается! Убить всех лишних—то есть, процессов!", audio: "/assets/voices/bender/classic.mp3" },
     ],
   },
   dalek: {
     idle: [
-      { en: "TELEMETRY STATUS: SUPREME! ZERO ANOMALIES DETECTED!", ru: "СТАТУС ТЕЛЕМЕТРИИ: ПРЕВОСХОДНЫЙ! АНОМАЛИЙ НЕ ОБНАРУЖЕНО!" },
+      { en: "TELEMETRY STATUS: SUPREME! ZERO ANOMALIES DETECTED!", ru: "СТАТУС ТЕЛЕМЕТРИИ: ПРЕВОСХОДНЫЙ! АНОМАЛИЙ НЕ ОБНАРУЖЕНО!", audio: "/assets/voices/dalek/exterminate.mp3" },
     ],
     click: [
-      { en: "EX-TER-MI-NATE... ALL MEMORY LEAKS! PRESS CTRL+K!", ru: "У-НИЧ-ТО-ЖИТЬ... ВСЕ УТЕЧКИ ПАМЯТИ! ЖМИ CTRL+K!" },
+      { en: "EX-TER-MI-NATE... ALL MEMORY LEAKS! PRESS CTRL+K!", ru: "У-НИЧ-ТО-ЖИТЬ... ВСЕ УТЕЧКИ ПАМЯТИ! ЖМИ CTRL+K!", audio: "/assets/voices/dalek/exterminate.mp3" },
     ],
     alert: [
-      { en: "ALERT! ALERT! THERMAL OVERLOAD! EXTERMINATE RUNAWAY PROCESSES!", ru: "ТРЕВОГА! ТРЕВОГА! ПЕРЕГРЕВ! УНИЧТОЖИТЬ СБОЙНЫЕ ПРОЦЕССЫ!" },
+      { en: "ALERT! ALERT! THERMAL OVERLOAD! EXTERMINATE RUNAWAY PROCESSES!", ru: "ТРЕВОГА! ТРЕВОГА! ПЕРЕГРЕВ! УНИЧТОЖИТЬ СБОЙНЫЕ ПРОЦЕССЫ!", audio: "/assets/voices/dalek/exterminate.mp3" },
     ],
   },
   jinx: {
     idle: [
-      { en: "Rules are made to be broken... like Docker containers! Hehe!", ru: "Правила созданы, чтобы их нарушать... как Docker-контейнеры! Хе-хе!" },
+      { en: "Rules are made to be broken... like Docker containers! Hehe!", ru: "Правила созданы, чтобы их нарушать... как Docker-контейнеры! Хе-хе!", audio: "/assets/voices/jinx/en_choose.mp3", audioRu: "/assets/voices/jinx/ru_choose.mp3" },
       { en: "Fishbones says your RAM looks fine. Boring!", ru: "Скелетница говорит, что RAM в норме. Скукота!" },
     ],
     click: [
-      { en: "Wanna blow up a zombie process?! Press Ctrl+K!", ru: "Хочешь подорвать зомби-процесс?! Жми Ctrl+K!" },
+      { en: "Wanna blow up a zombie process?! Press Ctrl+K!", ru: "Хочешь подорвать зомби-процесс?! Жми Ctrl+K!", audio: "/assets/voices/jinx/en_choose.mp3", audioRu: "/assets/voices/jinx/ru_choose.mp3" },
     ],
     alert: [
-      { en: "WHOA! Super Mega Death Rocket incoming — CPU is ON FIRE!", ru: "ОГО! Супер-мега-ракета на подходе — CPU ГОРИТ!" },
+      { en: "WHOA! Super Mega Death Rocket incoming — CPU is ON FIRE!", ru: "ОГО! Супер-мега-ракета на подходе — CPU ГОРИТ!", audio: "/assets/voices/jinx/en_ban.mp3", audioRu: "/assets/voices/jinx/ru_ban.mp3" },
     ],
   },
   thresh: {
     idle: [
-      { en: "What delightful agony we shall inflict... on unhandled exceptions.", ru: "Какие восхитительные муки ждут... необработанные исключения." },
+      { en: "What delightful agony we shall inflict... on unhandled exceptions.", ru: "Какие восхитительные муки ждут... необработанные исключения.", audio: "/assets/voices/thresh/en_choose.mp3", audioRu: "/assets/voices/thresh/ru_choose.mp3" },
     ],
     click: [
-      { en: "Grab the lantern (Ctrl+K) and pull those logs out of the dark.", ru: "Хватай фонарь (Ctrl+K) и вытащи эти логи из тьмы." },
+      { en: "Grab the lantern (Ctrl+K) and pull those logs out of the dark.", ru: "Хватай фонарь (Ctrl+K) и вытащи эти логи из тьмы.", audio: "/assets/voices/thresh/en_choose.mp3", audioRu: "/assets/voices/thresh/ru_choose.mp3" },
     ],
     alert: [
-      { en: "Your host's soul is burning! Check critical CPU load!", ru: "Душа хоста в огне! Проверь критическую нагрузку CPU!" },
+      { en: "Your host's soul is burning! Check critical CPU load!", ru: "Душа хоста в огне! Проверь критическую нагрузку CPU!", audio: "/assets/voices/thresh/en_ban.mp3", audioRu: "/assets/voices/thresh/ru_ban.mp3" },
     ],
   },
   jhin: {
     idle: [
-      { en: "In carnage, I bloom, like a flower in the dawn... of 4-core perfection.", ru: "В резне я расцветаю, словно цветок на рассвете... идеальных 4 потоков." },
+      { en: "In carnage, I bloom, like a flower in the dawn... of 4-core perfection.", ru: "В резне я расцветаю, словно цветок на рассвете... идеальных 4 потоков.", audio: "/assets/voices/jhin/en_choose.mp3", audioRu: "/assets/voices/jhin/ru_choose.mp3" },
     ],
     click: [
-      { en: "One. Two. Three. FOUR! Press Ctrl+K for the grand performance.", ru: "Раз. Два. Три. ЧЕТЫРЕ! Жми Ctrl+K — представление начинается." },
+      { en: "One. Two. Three. FOUR! Press Ctrl+K for the grand performance.", ru: "Раз. Два. Три. ЧЕТЫРЕ! Жми Ctrl+K — представление начинается.", audio: "/assets/voices/jhin/en_choose.mp3", audioRu: "/assets/voices/jhin/ru_choose.mp3" },
     ],
     alert: [
-      { en: "This thermal spike is... terribly unartistic! Purge the fourth process!", ru: "Этот перегрев... ужасно безвкусен! Убери лишний процесс!" },
+      { en: "This thermal spike is... terribly unartistic! Purge the fourth process!", ru: "Этот перегрев... ужасно безвкусен! Убери лишний процесс!", audio: "/assets/voices/jhin/en_ban.mp3", audioRu: "/assets/voices/jhin/ru_ban.mp3" },
     ],
   },
   teemo: {
     idle: [
-      { en: "Captain Teemo on duty! Planting watchdog probes across the map!", ru: "Капитан Тимо на посту! Расставляю пробы Watchdog по всей карте!" },
+      { en: "Captain Teemo on duty! Planting watchdog probes across the map!", ru: "Капитан Тимо на посту! Расставляю пробы Watchdog по всей карте!", audio: "/assets/voices/teemo/en_choose.mp3", audioRu: "/assets/voices/teemo/ru_choose.mp3" },
     ],
     click: [
-      { en: "Never underestimate the power of the Scout's Code (and Ctrl+K)!", ru: "Никогда не недооценивай Кодекс Скаута (и Ctrl+K)!" },
+      { en: "Never underestimate the power of the Scout's Code (and Ctrl+K)!", ru: "Никогда не недооценивай Кодекс Скаута (и Ctrl+K)!", audio: "/assets/voices/teemo/en_choose.mp3", audioRu: "/assets/voices/teemo/ru_choose.mp3" },
     ],
     alert: [
-      { en: "Stepped on a shroom! Critical CPU load spike detected!", ru: "Наступили на гриб! Зафиксирован критический скачок CPU!" },
+      { en: "Stepped on a shroom! Critical CPU load spike detected!", ru: "Наступили на гриб! Зафиксирован критический скачок CPU!", audio: "/assets/voices/teemo/en_ban.mp3", audioRu: "/assets/voices/teemo/ru_ban.mp3" },
     ],
   },
   ahri: {
     idle: [
-      { en: "Spirit Rush ready. All network interfaces flowing smoothly.", ru: "Призрачный рывок готов. Все сетевые интерфейсы чисты." },
+      { en: "Spirit Rush ready. All network interfaces flowing smoothly.", ru: "Призрачный рывок готов. Все сетевые интерфейсы чисты.", audio: "/assets/voices/ahri/en_choose.mp3", audioRu: "/assets/voices/ahri/ru_choose.mp3" },
     ],
     click: [
-      { en: "Don't you trust me? Press Ctrl+K and let's inspect your services.", ru: "Разве ты мне не доверяешь? Жми Ctrl+K — проверим сервисы." },
+      { en: "Don't you trust me? Press Ctrl+K and let's inspect your services.", ru: "Разве ты мне не доверяешь? Жми Ctrl+K — проверим сервисы.", audio: "/assets/voices/ahri/en_choose.mp3", audioRu: "/assets/voices/ahri/ru_choose.mp3" },
     ],
     alert: [
-      { en: "Fox-Fire flaring! Host temperature is getting way too high!", ru: "Лисий огонь вспыхнул! Температура хоста слишком высокая!" },
+      { en: "Fox-Fire flaring! Host temperature is getting way too high!", ru: "Лисий огонь вспыхнул! Температура хоста слишком высокая!", audio: "/assets/voices/ahri/en_ban.mp3", audioRu: "/assets/voices/ahri/ru_ban.mp3" },
     ],
   },
   gojo: {
     idle: [
-      { en: "Throughout Heaven and Earth, my uptime alone is the honored one.", ru: "На небесах и на земле лишь мой аптайм достоин почитания." },
+      { en: "Throughout Heaven and Earth, my uptime alone is the honored one.", ru: "На небесах и на земле лишь мой аптайм достоин почитания.", audio: "/assets/voices/gojo/domain.mp3" },
     ],
     click: [
-      { en: "Nah, I'd deploy. Press Ctrl+K for Domain Expansion: Infinite Palette.", ru: "Не, я задеплою. Жми Ctrl+K — Расширение территории: Безграничная палитра." },
+      { en: "Nah, I'd deploy. Press Ctrl+K for Domain Expansion: Infinite Palette.", ru: "Не, я задеплою. Жми Ctrl+K — Расширение территории: Безграничная палитра.", audio: "/assets/voices/gojo/domain.mp3" },
     ],
     alert: [
-      { en: "Hollow Purple! Something is crushing the CPU — check Top Processes!", ru: "Пустой Пурпурный! Что-то давит CPU — проверь Топ процессов!" },
+      { en: "Hollow Purple! Something is crushing the CPU — check Top Processes!", ru: "Пустой Пурпурный! Что-то давит CPU — проверь Топ процессов!", audio: "/assets/voices/gojo/hollow_purple.mp3" },
     ],
   },
   luffy: {
     idle: [
-      { en: "I'm gonna be King of the DevOps! And all containers are sailing smooth!", ru: "Я стану Королём DevOps! Все контейнеры идут полным ходом!" },
+      { en: "I'm gonna be King of the DevOps! And all containers are sailing smooth!", ru: "Я стану Королём DevOps! Все контейнеры идут полным ходом!", audio: "/assets/voices/luffy/laugh.mp3" },
     ],
     click: [
-      { en: "Gomu Gomu no... Ctrl+K! Let's check the logs!", ru: "Гому-Гому но... Ctrl+K! Погнали смотреть логи!" },
+      { en: "Gomu Gomu no... Ctrl+K! Let's check the logs!", ru: "Гому-Гому но... Ctrl+K! Погнали смотреть логи!", audio: "/assets/voices/luffy/laugh.mp3" },
     ],
     alert: [
-      { en: "Gear Second steaming up! Host CPU is getting super hot!", ru: "Второй Гир дымится! CPU сильно нагрелся!" },
+      { en: "Gear Second steaming up! Host CPU is getting super hot!", ru: "Второй Гир дымится! CPU сильно нагрелся!", audio: "/assets/voices/luffy/laugh.mp3" },
     ],
   },
   naruto: {
