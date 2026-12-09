@@ -24,6 +24,7 @@ export type MascotVariant =
   | "excalibur"
   | "umbra"
   | "bt7274"
+  | "claptrap"
   | (string & {});
 export type ThemeId = "cyan" | "crimson" | "gold" | "emerald";
 export type StatusLevel = "nominal" | "elevated" | "critical";
@@ -50,6 +51,18 @@ export interface GpuReading {
   fan_pct: number | null;
 }
 
+export interface DiskInfo {
+  mount: string;
+  used_gb: number;
+  total_gb: number;
+  pct: number;
+}
+
+export interface BatteryInfo {
+  pct: number;
+  status: string;
+}
+
 export interface TelemetrySnapshot {
   cpu_total: number;
   cpu_cores: number[];
@@ -63,6 +76,8 @@ export interface TelemetrySnapshot {
   disk_used_gb: number;
   disk_total_gb: number;
   disk_pct: number;
+  disks?: DiskInfo[];
+  battery?: BatteryInfo | null;
   max_temp_c: number | null;
   temps: TempReading[];
   load_avg: [number, number, number];

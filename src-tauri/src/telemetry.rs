@@ -30,6 +30,20 @@ pub struct GpuReading {
 }
 
 #[derive(Debug, Clone, Serialize)]
+pub struct DiskInfo {
+    pub mount: String,
+    pub used_gb: f64,
+    pub total_gb: f64,
+    pub pct: f32,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct BatteryInfo {
+    pub pct: u8,
+    pub status: String,
+}
+
+#[derive(Debug, Clone, Serialize)]
 pub struct TelemetrySnapshot {
     pub cpu_total: f32,
     pub cpu_cores: Vec<f32>,
@@ -43,6 +57,8 @@ pub struct TelemetrySnapshot {
     pub disk_used_gb: f64,
     pub disk_total_gb: f64,
     pub disk_pct: f32,
+    pub disks: Vec<DiskInfo>,
+    pub battery: Option<BatteryInfo>,
     pub max_temp_c: Option<f32>,
     pub temps: Vec<TempReading>,
     pub load_avg: [f64; 3],
@@ -145,6 +161,29 @@ impl TelemetryCollector {
             0.0
         };
 
+        let mut all_disks: Vec<DiskInfo> = Vec::new();
+        let mut seen_mounts = std::collections::HashSet::new();
+        for disk in &self.disks {
+            let total_b = disk.total_space();
+            if total_b < 1_073_741_824 {
+                continue;
+            }
+            let mount = disk.mount_point().to_string_lossy().to_string();
+            if !seen_mounts.insert(mount.clone()) {
+                continue;
+            }
+            let used_b = total_b.saturating_sub(disk.available_space());
+            all_disks.push(DiskInfo {
+                mount,
+                used_gb: used_b as f64 / 1_073_741_824.0,
+                total_gb: total_b as f64 / 1_073_741_824.0,
+                pct: (used_b as f32 / total_b as f32) * 100.0,
+            });
+        }
+        all_disks.truncate(6);
+
+        let battery = read_battery_info();
+
         let mut temps: Vec<TempReading> = self
             .components
             .iter()
@@ -195,7 +234,7 @@ impl TelemetryCollector {
                 .partial_cmp(&a.cpu_pct)
                 .unwrap_or(std::cmp::Ordering::Equal)
         });
-        procs.truncate(6);
+        procs.truncate(12);
 
         let gpus = read_gpu_metrics();
         let max_gpu_temp = gpus.iter().filter_map(|g| g.temp_c).fold(None, |acc: Option<f32>, t| {
@@ -234,6 +273,8 @@ impl TelemetryCollector {
             disk_used_gb,
             disk_total_gb,
             disk_pct,
+            disks: all_disks,
+            battery,
             max_temp_c,
             temps,
             load_avg,
@@ -416,5 +457,68 @@ fn read_gpu_metrics() -> Vec<GpuReading> {
     #[cfg(not(target_os = "linux"))]
     {
         read_nvidia_smi()
+    }
+}
+
+fn read_battery_info() -> Option<BatteryInfo> {
+    #[cfg(target_os = "linux")]
+    {
+        let dir = std::path::Path::new("/sys/class/power_supply");
+        let entries = fs::read_dir(dir).ok()?;
+        for entry in entries.flatten() {
+            let name = entry.file_name().to_string_lossy().to_string();
+            if !name.starts_with("BAT") {
+                continue;
+            }
+            let p = entry.path();
+            let pct = fs::read_to_string(p.join("capacity"))
+                .ok()?
+                .trim()
+                .parse::<u8>()
+                .ok()?;
+            let status = fs::read_to_string(p.join("status"))
+                .ok()
+                .map(|s| s.trim().to_string())
+                .unwrap_or_else(|| "Unknown".to_string());
+            return Some(BatteryInfo { pct: pct.min(100), status });
+        }
+        None
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        None
+    }
+}
+
+pub fn kill_process_by_pid(pid: u32) -> Result<String, String> {
+    if pid <= 1 || pid == std::process::id() {
+        return Err(format!("Refusing to terminate protected PID {pid}"));
+    }
+    let mut sys = System::new();
+    let spid = sysinfo::Pid::from_u32(pid);
+    sys.refresh_processes(sysinfo::ProcessesToUpdate::Some(&[spid]), true);
+    let proc = sys
+        .process(spid)
+        .ok_or_else(|| format!("Process PID {pid} not found"))?;
+    let name = proc.name().to_string_lossy().to_string();
+    let ok = proc
+        .kill_with(sysinfo::Signal::Term)
+        .unwrap_or_else(|| proc.kill());
+    if ok {
+        Ok(format!("Terminated {name} (PID {pid})"))
+    } else {
+        Err(format!("Failed to terminate {name} (PID {pid})"))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_kill_process_blocks_protected_pids() {
+        assert!(kill_process_by_pid(0).is_err());
+        assert!(kill_process_by_pid(1).is_err());
+        assert!(kill_process_by_pid(std::process::id()).is_err());
     }
 }

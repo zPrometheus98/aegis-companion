@@ -270,6 +270,11 @@ fn probe_cli_available(bin: &str, arg: &str) -> bool {
 }
 
 #[tauri::command]
+fn kill_process(pid: u32) -> Result<String, String> {
+    telemetry::kill_process_by_pid(pid)
+}
+
+#[tauri::command]
 fn get_diagnostics(state: State<'_, AppState>) -> DiagnosticsReport {
     let schema_version = state.config.lock().map(|c| c.schema_version).unwrap_or(1);
     let custom_visuals_count = packs::list_custom_visuals().len();
@@ -664,6 +669,7 @@ pub fn run() {
             play_mascot_voice,
             stop_mascot_voice,
             get_diagnostics,
+            kill_process,
             export_config_json,
             import_config_json,
             get_custom_packs,

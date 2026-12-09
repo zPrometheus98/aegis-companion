@@ -782,7 +782,7 @@ function renderSettingsPanel(container: HTMLElement): void {
   const u = store.updateInfo;
   const lang = store.config.language ?? "en";
   const T = (k: string) => tr(lang, k);
-  const verDisplay = u?.current_version ? `v${esc(u.current_version)}` : "v0.4.0";
+  const verDisplay = u?.current_version ? `v${esc(u.current_version)}` : "v0.5.0";
   const updateStatusText = store.updateChecking
     ? T("btn.checking")
     : u
@@ -1544,6 +1544,9 @@ function renderSettingsPanel(container: HTMLElement): void {
   });
 }
 
+let procFilter = "";
+let procSort: "cpu" | "mem" = "cpu";
+
 function renderTelemetryPanel(container: HTMLElement): void {
   const T = (k: string) => tr(store.config.language, k);
   const t = store.telemetry;
@@ -1560,7 +1563,12 @@ function renderTelemetryPanel(container: HTMLElement): void {
     })
     .join("");
 
-  const procsHtml = t.top_processes
+  const q = procFilter.trim().toLowerCase();
+  const sortedProcs = [...t.top_processes]
+    .filter((p) => !q || p.name.toLowerCase().includes(q) || String(p.pid).includes(q))
+    .sort((a, b) => (procSort === "mem" ? b.mem_mb - a.mem_mb : b.cpu_pct - a.cpu_pct));
+
+  const procsHtml = sortedProcs
     .map(
       (p) => `
       <div class="list-item">
@@ -1571,10 +1579,36 @@ function renderTelemetryPanel(container: HTMLElement): void {
         <div class="item-actions">
           <span class="badge ${p.cpu_pct > 50 ? "warn" : "up"}">${p.cpu_pct.toFixed(1)}%</span>
           <span class="item-sub">${p.mem_mb.toFixed(0)} MB</span>
+          <button class="icon-btn danger" type="button" data-kill-pid="${p.pid}" data-kill-name="${esc(p.name)}" title="SIGTERM PID ${p.pid}" aria-label="Kill ${esc(p.name)}">${icons.close}</button>
         </div>
       </div>`
     )
     .join("");
+
+  const extraDisksHtml =
+    t.disks && t.disks.length > 1
+      ? `<div class="metric-box">
+          <div class="metric-head"><span>${T("tel.disks")}</span><span>${t.disks.length}</span></div>
+          <div class="list">
+            ${t.disks
+              .map(
+                (d) => `
+              <div class="list-item">
+                <span class="item-title">${esc(d.mount)}</span>
+                <span class="badge ${d.pct > 90 ? "down" : d.pct > 75 ? "warn" : "up"}">${d.used_gb.toFixed(0)}/${d.total_gb.toFixed(0)} GB (${d.pct.toFixed(0)}%)</span>
+              </div>`
+              )
+              .join("")}
+          </div>
+        </div>`
+      : "";
+
+  const batteryHtml = t.battery
+    ? `<div class="metric-box">
+        <div class="metric-head"><span>${T("tel.battery")}</span><span>${esc(t.battery.status)} · ${t.battery.pct}%</span></div>
+        <div class="progress-track"><div class="progress-fill" style="width:${t.battery.pct}%"></div></div>
+      </div>`
+    : "";
 
   container.innerHTML = `
     <div class="lead-metric">
@@ -1658,11 +1692,64 @@ function renderTelemetryPanel(container: HTMLElement): void {
         : ""
     }
 
+    ${extraDisksHtml}
+    ${batteryHtml}
+
     <div>
-      <div class="section-head"><span class="section-title">${T("tel.topProcs")}</span></div>
+      <div class="section-head">
+        <span class="section-title">${T("tel.topProcs")}</span>
+        <div class="btn-row">
+          <button id="btn-proc-sort-cpu" class="btn ${procSort === "cpu" ? "active" : ""}" type="button">CPU</button>
+          <button id="btn-proc-sort-mem" class="btn ${procSort === "mem" ? "active" : ""}" type="button">RAM</button>
+          <button id="btn-tel-export" class="btn" type="button">${T("tel.export")} JSON</button>
+        </div>
+      </div>
+      <input id="inp-proc-filter" class="input" type="text" value="${esc(procFilter)}" placeholder="${T("tel.procFilter")}" aria-label="${T("tel.procFilter")}" style="margin-bottom:6px" />
       <div class="list">${procsHtml}</div>
     </div>
   `;
+
+  document.getElementById("btn-proc-sort-cpu")?.addEventListener("click", () => {
+    procSort = "cpu";
+    renderPanel();
+  });
+  document.getElementById("btn-proc-sort-mem")?.addEventListener("click", () => {
+    procSort = "mem";
+    renderPanel();
+  });
+  document.getElementById("inp-proc-filter")?.addEventListener("input", (e) => {
+    procFilter = (e.target as HTMLInputElement).value;
+    renderPanel();
+    const el = document.getElementById("inp-proc-filter") as HTMLInputElement | null;
+    if (el) {
+      el.focus();
+      el.setSelectionRange(el.value.length, el.value.length);
+    }
+  });
+  document.getElementById("btn-tel-export")?.addEventListener("click", () => {
+    const blob = new Blob([JSON.stringify(t, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `aegis-telemetry-${Date.now()}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast("Telemetry snapshot exported");
+  });
+  container.querySelectorAll<HTMLButtonElement>("[data-kill-pid]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const pid = Number(btn.dataset.killPid);
+      const name = btn.dataset.killName ?? String(pid);
+      if (!window.confirm(`Terminate ${name} (PID ${pid})?`)) return;
+      try {
+        const res = await api.killProcess(pid);
+        showToast(res);
+        await pollTelemetry();
+      } catch (err) {
+        showToast(String(err));
+      }
+    });
+  });
 
   document.getElementById("btn-audio-mute")?.addEventListener("click", async () => {
     try {

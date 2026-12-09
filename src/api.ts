@@ -88,6 +88,7 @@ export const api = {
   openConfigDir: () => invoke<string>("open_config_dir"),
   resetConfig: () => invoke<AppConfig>("reset_config"),
   getDiagnostics: () => invoke<import("./types").DiagnosticsReport>("get_diagnostics"),
+  killProcess: (pid: number) => invoke<string>("kill_process", { pid }),
   exportConfigJson: () => invoke<string>("export_config_json"),
   importConfigJson: (raw: string) => invoke<AppConfig>("import_config_json", { raw }),
 };

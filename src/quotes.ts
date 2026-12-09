@@ -643,6 +643,46 @@ const MASCOT_QUOTES: Record<MascotVariant, QuotePool> = {
       },
     ],
   },
+  claptrap: {
+    idle: [
+      {
+        en: "Hello, Minion! All local services are totally NOT on fire!",
+        ru: "Привет, Миньон! Все локальные сервисы абсолютно НЕ горят!",
+      },
+      {
+        en: "Check me out! I'm dancing! I'm dancing! (And watching RAM usage!)",
+        ru: "Смотри на меня! Я танцую! Я танцую! (И слежу за RAM!)",
+      },
+      {
+        en: "Stairs?! NOOOOO! Good thing Docker containers don't have stairs!",
+        ru: "Лестница?! НЕЕЕЕТ! Хорошо, что в Docker нет лестниц!",
+      },
+    ],
+    click: [
+      {
+        en: "High five, Minion! Ready to crush some logs?",
+        ru: "Дай пять, Миньон! Готов разнести пару логов?",
+      },
+      {
+        en: "I am a CL4P-TP steward bot, but my friends call me Claptrap! Or they would, if any of them were still alive.",
+        ru: "Я робот-стюард CL4P-TP, но друзья зовут меня Железяка! Ну, звали бы, если б не упали в прод.",
+      },
+      {
+        en: "Press Ctrl+K, Minion! Let's do something gloriously reckless!",
+        ru: "Жми Ctrl+K, Миньон! Сделаем что-нибудь грандиозное!",
+      },
+    ],
+    alert: [
+      {
+        en: "MINION!! PROTECT ME!! The CPU is melting!!",
+        ru: "МИНЬОН!! ЗАЩИТИ МЕНЯ!! Процессор плавится!!",
+      },
+      {
+        en: "AAAAAH! Critical load spike! I'm too pretty to OOM-kill!",
+        ru: "ААААА! Критический скачок нагрузки! Я слишком красив для OOM-килла!",
+      },
+    ],
+  },
 };
 
 export function getRegisteredMascotIds(): string[] {

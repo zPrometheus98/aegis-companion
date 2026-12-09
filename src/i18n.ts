@@ -36,6 +36,10 @@ const DICT: Record<LangCode, Record<string, string>> = {
     "tel.live": "Live",
     "tel.topProcs": "Top Processes",
     "tel.fan": "Fan",
+    "tel.battery": "Battery",
+    "tel.disks": "Mounted Disks",
+    "tel.procFilter": "Filter processes...",
+    "tel.export": "Export",
 
     // DevOps
     "devops.services": "Services",
@@ -207,6 +211,10 @@ const DICT: Record<LangCode, Record<string, string>> = {
     "tel.live": "Live",
     "tel.topProcs": "Топ процессов",
     "tel.fan": "Кулер",
+    "tel.battery": "Батарея",
+    "tel.disks": "Диски",
+    "tel.procFilter": "Фильтр процессов...",
+    "tel.export": "Экспорт",
 
     // DevOps
     "devops.services": "Сервисы",
