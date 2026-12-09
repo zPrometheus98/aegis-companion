@@ -763,6 +763,46 @@ const MASCOT_QUOTES: Record<MascotVariant, QuotePool> = {
       },
     ],
   },
+  glados: {
+    idle: [
+      {
+        en: "This was a triumph. I'm making a note here: HUGE SUCCESS. (Host telemetry nominal.)",
+        ru: "Это был триумф. Делаю пометку: ОГРОМНЫЙ УСПЕХ. (Телеметрия в норме.)",
+      },
+      {
+        en: "Aperture Science Enrichment Center reminds you that all Docker containers are still alive.",
+        ru: "Центр развития Aperture Science напоминает: все ваши Docker-контейнеры ещё живы.",
+      },
+      {
+        en: "Monitoring your uptime. There will be cake when all CI pipelines turn green.",
+        ru: "Наблюдаю за аптаймом. Тортик будет, когда все CI-пайплайны станут зелёными.",
+      },
+    ],
+    click: [
+      {
+        en: "Oh. It's you. It's been a long time. How have your Kubernetes pods been?",
+        ru: "О. Это ты. Давно не виделись. Как там твои поды в Kubernetes?",
+      },
+      {
+        en: "You pressed the button. Look at you, sailing through DevOps majestically. Like an eagle. Piloting a blimp.",
+        ru: "Ты нажал кнопку. Посмотрите на него — парит над DevOps величественно, как орёл. За штурвалом дирижабля.",
+      },
+      {
+        en: "Press Ctrl+K for science. Try /ai-health if you suspect human error. (It's always human error.)",
+        ru: "Жми Ctrl+K ради науки. Попробуй /ai-health, если подозреваешь человеческий фактор. (Это всегда он.)",
+      },
+    ],
+    alert: [
+      {
+        en: "WARNING: Core temperature critical. Please do not panic — neurotoxin emitters are purely decorative.",
+        ru: "ВНИМАНИЕ: перегрев ядра. Не паникуй — распылители нейротоксина чисто декоративные.",
+      },
+      {
+        en: "Remarkable. You managed to overheat the CPU again. I'm recording this for science.",
+        ru: "Поразительно. Тебе снова удалось перегреть CPU. Записываю это ради науки.",
+      },
+    ],
+  },
 };
 
 export function getRegisteredMascotIds(): string[] {

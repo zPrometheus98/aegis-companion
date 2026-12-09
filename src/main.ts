@@ -822,7 +822,7 @@ function renderSettingsPanel(container: HTMLElement): void {
   const u = store.updateInfo;
   const lang = store.config.language ?? "en";
   const T = (k: string) => tr(lang, k);
-  const verDisplay = u?.current_version ? `v${esc(u.current_version)}` : "v0.7.0";
+  const verDisplay = u?.current_version ? `v${esc(u.current_version)}` : "v0.8.0";
   const updateStatusText = store.updateChecking
     ? T("btn.checking")
     : u
@@ -2392,6 +2392,70 @@ function renderPalettePanel(container: HTMLElement): void {
       renderPanel();
       return;
     }
+    if (trimmed === "/ai-health") {
+      const t = store.telemetry;
+      const summary = t
+        ? `Host: ${t.hostname}, CPU: ${t.cpu_total.toFixed(1)}%, RAM: ${t.mem_pct.toFixed(0)}% (${(t.mem_used_mb / 1024).toFixed(1)}/${(t.mem_total_mb / 1024).toFixed(1)} GB), Temp: ${t.max_temp_c ?? "N/A"}C, Top procs: ${t.top_processes.slice(0, 4).map((p) => `${p.name}(${p.cpu_pct.toFixed(0)}%)`).join(", ")}`
+        : "No telemetry collected yet.";
+      store.paletteBusy = true;
+      renderer?.triggerPulse(0.85);
+      const t0 = performance.now();
+      try {
+        const reply = await api.askLocalLlm(
+          `Analyze this host telemetry concisely and suggest any action if needed:\n${summary}`
+        );
+        store.paletteOut = {
+          ok: true,
+          title: `AI Health (${store.config.llm_model})`,
+          body: reply,
+          elapsed_ms: Math.round(performance.now() - t0),
+        };
+      } catch (e) {
+        store.paletteOut = { ok: false, title: "AI Health error", body: String(e), elapsed_ms: Math.round(performance.now() - t0) };
+      } finally {
+        store.paletteBusy = false;
+        renderPanel();
+      }
+      return;
+    }
+    if (trimmed.startsWith("/runbook ")) {
+      const steps = trimmed
+        .slice(9)
+        .split(";;")
+        .map((s) => s.trim())
+        .filter(Boolean)
+        .slice(0, 6);
+      if (steps.length === 0) return;
+      store.paletteBusy = true;
+      renderPanel();
+      const t0 = performance.now();
+      const report: string[] = [];
+      let allOk = true;
+      for (let i = 0; i < steps.length; i++) {
+        const stepCmd = steps[i];
+        try {
+          const out = await api.runPaletteCommand(stepCmd);
+          report.push(`[${i + 1}/${steps.length}] ${out.ok ? "OK" : "FAIL"} (${out.elapsed_ms}ms) ${stepCmd}\n${out.body}`);
+          if (!out.ok) {
+            allOk = false;
+            break;
+          }
+        } catch (err) {
+          report.push(`[${i + 1}/${steps.length}] ERR ${stepCmd}\n${String(err)}`);
+          allOk = false;
+          break;
+        }
+      }
+      store.paletteBusy = false;
+      store.paletteOut = {
+        ok: allOk,
+        title: `Runbook (${steps.length} steps)`,
+        body: report.join("\n---\n"),
+        elapsed_ms: Math.round(performance.now() - t0),
+      };
+      renderPanel();
+      return;
+    }
     if (trimmed.startsWith("/ai ")) {
       const prompt = trimmed.slice(4).trim();
       store.paletteBusy = true;
@@ -2568,6 +2632,7 @@ function renderOverlayParts(): void {
           <span class="modal-title">${esc(store.logModal.title)}</span>
           <div class="btn-row">
             ${store.logModal.refresher ? `<button id="btn-live-logs" class="btn ${store.logModal.live ? "active" : ""}" type="button">${liveLabel}</button>` : ""}
+            ${store.config.llm_enabled ? `<button id="btn-ai-logs" class="btn" type="button">Ask /ai</button>` : ""}
             <button id="btn-copy-logs" class="btn" type="button">${T("log.copy")}</button>
             <button id="btn-save-logs" class="btn" type="button">${T("log.save")}</button>
             <button id="btn-close-modal" class="icon-btn" type="button" aria-label="Close logs">${icons.close}</button>
@@ -2593,6 +2658,28 @@ function renderOverlayParts(): void {
     const out = document.getElementById("modal-term-out");
     if (out && store.logModal) {
       out.innerHTML = formatLogLines(store.logModal.content, logFilterText);
+    }
+  });
+
+  document.getElementById("btn-ai-logs")?.addEventListener("click", async () => {
+    if (!store.logModal) return;
+    const tail = store.logModal.content.split(/\r?\n/).slice(-50).join("\n");
+    const title = store.logModal.title;
+    stopLiveLogs();
+    store.logModal = null;
+    store.activeTab = "palette";
+    store.paletteBusy = true;
+    renderOverlayParts();
+    renderPanel();
+    const t0 = performance.now();
+    try {
+      const reply = await api.askLocalLlm(`Explain errors or anomalies in these logs (${title}) concisely:\n\n${tail}`);
+      store.paletteOut = { ok: true, title: `AI Log Analysis (${title})`, body: reply, elapsed_ms: Math.round(performance.now() - t0) };
+    } catch (err) {
+      store.paletteOut = { ok: false, title: "AI Log Analysis error", body: String(err), elapsed_ms: Math.round(performance.now() - t0) };
+    } finally {
+      store.paletteBusy = false;
+      renderPanel();
     }
   });
 

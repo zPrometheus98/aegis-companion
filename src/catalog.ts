@@ -36,6 +36,7 @@ export const MASCOT_VARIANTS: { id: MascotVariant; label: string }[] = [
   { id: "claptrap", label: "BL Claptrap" },
   { id: "v1", label: "UK V1" },
   { id: "hk47", label: "SW HK-47" },
+  { id: "glados", label: "Portal GLaDOS" },
 ];
 
 export const HD_MASCOT_ASSETS: Record<MascotVariant, string> = {
@@ -56,4 +57,5 @@ export const HD_MASCOT_ASSETS: Record<MascotVariant, string> = {
   claptrap: "/assets/mascots/claptrap.png",
   v1: "/assets/mascots/v1.png",
   hk47: "/assets/mascots/hk47.png",
+  glados: "/assets/mascots/glados.png",
 };
