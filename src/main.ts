@@ -822,7 +822,7 @@ function renderSettingsPanel(container: HTMLElement): void {
   const u = store.updateInfo;
   const lang = store.config.language ?? "en";
   const T = (k: string) => tr(lang, k);
-  const verDisplay = u?.current_version ? `v${esc(u.current_version)}` : "v0.8.0";
+  const verDisplay = u?.current_version ? `v${esc(u.current_version)}` : "v0.9.0";
   const updateStatusText = store.updateChecking
     ? T("btn.checking")
     : u
@@ -1086,6 +1086,13 @@ function renderSettingsPanel(container: HTMLElement): void {
 
     <div class="settings-card">
       <div class="section-title">${T("sec.maintenance")}</div>
+      <div class="settings-row">
+        <div>
+          <div class="item-title">${T("lbl.readOnly")}</div>
+          <div class="item-sub">${T("sub.readOnly")}</div>
+        </div>
+        <button id="btn-read-only" class="btn ${store.config.read_only_mode ? "active" : ""}" type="button">${store.config.read_only_mode ? T("btn.on") : T("btn.off")}</button>
+      </div>
       <div class="item-sub">${T("sub.maintenance")}</div>
       <div class="btn-row">
         <button id="btn-diagnostics" class="btn" type="button">${T("btn.diagnostics")}</button>
@@ -1498,6 +1505,13 @@ function renderSettingsPanel(container: HTMLElement): void {
     store.config.llm_api_key = (document.getElementById("llm-key") as HTMLInputElement).value.trim();
     await persistConfig();
     showToast("LLM settings saved locally");
+  });
+
+  document.getElementById("btn-read-only")?.addEventListener("click", async () => {
+    store.config.read_only_mode = !store.config.read_only_mode;
+    await persistConfig();
+    showToast(store.config.read_only_mode ? "Read-Only safety mode ON" : "Read-Only safety mode OFF");
+    renderPanel();
   });
 
   document.getElementById("btn-diagnostics")?.addEventListener("click", async () => {
@@ -2737,7 +2751,7 @@ function renderOverlayParts(): void {
 }
 
 async function pollTelemetry(): Promise<void> {
-  if (!isTauriRuntime()) return;
+  if (!isTauriRuntime() || document.hidden) return;
   try {
     store.telemetry = await api.getTelemetry();
     cpuHistory.push(store.telemetry.cpu_total);
@@ -2758,7 +2772,7 @@ async function pollTelemetry(): Promise<void> {
 let lastCiFetchAt = 0;
 
 async function refreshDevOps(forceCi = false): Promise<void> {
-  if (!isTauriRuntime()) return;
+  if (!isTauriRuntime() || (document.hidden && !forceCi)) return;
   try {
     const now = Date.now();
     const shouldFetchCi = forceCi || now - lastCiFetchAt > 180_000;

@@ -92,6 +92,7 @@ export const DEFAULT_CONFIG: AppConfig = {
   voice_enabled: true,
   voice_volume: 0.75,
   voice_on_idle: false,
+  read_only_mode: false,
 };
 
 export const store: AppStore = {

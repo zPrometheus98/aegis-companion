@@ -1,134 +1,68 @@
 # Aegis Companion
 
-Lightweight, native Linux desktop HUD & DevOps companion built with **Tauri v2 (Rust)**, **WebGL2 / GLSL**, and **TypeScript**.
+Lightweight, native cross-platform (**Linux & Windows**) desktop HUD & DevOps companion built with **Tauri v2 (Rust)**, **WebGL2 / GLSL**, and **TypeScript**.
 
-Designed for daily Linux / KDE Plasma (Wayland & X11) workflows: real-time system telemetry, Docker & `systemd` control, TCP/HTTP watchdog probes, and an offline local command palette — paired with a 60 FPS GPU-accelerated holographic core and 12 articulated desktop mascots that react live to system load and alerts.
+Designed for daily DevOps & engineering workflows: live system & GPU telemetry, Docker / `systemd` / Kubernetes / SSH / GitHub CI / Prometheus & Zabbix control, an offline local command palette (`Ctrl+K`), AI Copilot (`/ai`, `/ai-health`), and **19 articulated HD 3D desktop mascots** (with native Rust voice playback) + **8 WebGL2 holographic cores**.
 
 ---
 
 ## Highlights
 
-- **Tiny footprint**: Rust backend + native WebKitGTK window (~29 KB gzipped JS, zero Electron overhead). Automatic FPS throttling when unfocused and full pause when hidden.
-- **No stubs or fake data**: every metric, container action, `systemd` query, watchdog probe, and palette command runs directly against your local Linux host.
-- **Hybrid visual engine**: switch on the fly between **8 WebGL2 GLSL holographic cores** and **12 articulated 60 FPS mascots** (including canon characters from League of Legends, Warhammer 40k, Minecraft, and Warframe).
-- **Frameless transparent HUD + compact widget**: pin always-on-top, collapse into a `240x256` floating widget, or minimize to the KDE system tray.
+- **Tiny footprint & zero idle waste**: Rust backend + native WebView (~61 KB gzipped JS, zero Electron overhead). Automatic WebGL2 FPS throttling when unfocused and full pause of rendering + polling when hidden to tray (`~0% CPU/GPU`).
+- **No stubs or fake data**: every metric, container action, `systemd`/Windows Service query, Kubernetes pod, Watchdog probe, and command runs directly against your host.
+- **Hybrid visual engine**: switch on the fly between **8 WebGL2 GLSL holographic cores** and **19 HD 3D mascots** (with Canvas2D fallback + manual custom Mascot/Core image upload with alpha/magic-byte validation).
+- **Native Rust Voice Engine (`rodio` + `symphonia-mp3`)**: 51 original character voice clips synced 1:1 with EN/RU speech bubbles (ALSA/PipeWire on Linux, WASAPI on Windows — zero WebView GStreamer/autoplay issues).
+- **Security-first**: tokens & API keys stored in OS Keyring (`secret-tool`) / Windows DPAPI (never in `config.json`), CLI flag-injection guards, `SHA256SUMS.txt` update verification, and a backend-enforced **Read-Only Safety Mode**.
+- **Full EN / RU localization**: complete interface and mascot quote localization.
 
 ---
 
 ## Visual Modes
 
 ### Holographic Core (8 WebGL2 GLSL Shaders)
+`aegis` · `singularity` · `prism` · `pulse` · `hextech` (LoL) · `mechanicus` (WH40k) · `ender` (Minecraft) · `void` (Warframe)
 
-| ID | Style | Description |
-| --- | --- | --- |
-| `aegis` | Aegis Sphere | Dual-layer micro-circuit holographic sphere with Fresnel rim and 3 tilted orbital rings |
-| `singularity` | Black Hole | Event horizon with photon ring, gravitational lensing arcs, and swirling accretion disk |
-| `prism` | Hex Crystal | Faceted rotating hexagonal crystal with internal honeycomb lattice and radar arcs |
-| `pulse` | Astra Plasma | 5 intertwined harmonic plasma ribbons reacting to CPU and network throughput |
-| `hextech` | League of Legends | Brass runic rings orbiting a volatile blue Hextech arcane crystal with lightning arcs |
-| `mechanicus` | Warhammer 40k | Rotating 12-tooth steel Mechanicus cogwheel, binary ring, and crimson ocular cogitator |
-| `ender` | Minecraft | Voxelized End Portal frame with an emerald Eye of Ender tracking the pointer |
-| `void` | Warframe | Sculpted Orokin ivory-and-gold Ayatan petals with swirling Void energy tendrils |
-
-### Mascot Mode (12 Companions)
-
-| ID | Universe | Description |
-| --- | --- | --- |
-| `owl` | Original | Studio-rendered obsidian-titanium cyber-owl sentinel with 3D cursor tilt and status glow |
-| `fox` | Original | Segmented carbon-titanium cyber-fox with articulated servo ears and plasma thrusters |
-| `cat` | Original | Ceramic cyber-cat drone with 6-segment articulated tail, OLED scanlines, and tracking eyes |
-| `ghost` | Original | 8 dual-faceted titanium petals orbiting a multi-element optical aperture lens |
-| `poro` | League of Legends | Canon Freljord Poro with ribbed ram horns, fluffy fur, glossy eyes, and wagging tongue |
-| `blitz` | League of Legends | Blitzcrank steam golem with venting shoulder pipes, glowing chest grate, and Static Field arcs |
-| `servoskull` | Warhammer 40k | Jawless Servo-Skull with anti-grav turbine, Cog Mechanicus badge, Purity Seal, and augmetic reticle |
-| `spacemarine` | Warhammer 40k | Primaris Mk X Ultramarine ceramite helmet with vox-grille respirator and crimson lenses |
-| `allay` | Minecraft | Pixel-exact 8x8 isometric voxel Allay with flapping translucent wings and floating notes |
-| `creeper` | Minecraft | Pixel-exact 8x8 isometric Creeper that swells, flashes, and charges into Charged Creeper on high load |
-| `ordis` | Warframe | Faceted blue Cephalon crystal with diagonal fracture, voice equalizer, and crimson glitch bursts |
-| `excalibur` | Warframe | Eyeless Excalibur Umbra biomechanical helmet with central gold horn-crest and Void channels |
+### Mascot Mode (19 Companions)
+- **Original Aegis**: `owl`, `fox`, `cat`, `ghost`
+- **League of Legends**: `poro`, `blitz` (EN + official RU voice)
+- **Warhammer 40,000**: `servoskull`, `spacemarine`
+- **Minecraft**: `allay`, `creeper`
+- **Warframe**: `ordis`, `excalibur`, `umbra`
+- **Titanfall 2**: `bt7274`
+- **Borderlands**: `claptrap`
+- **ULTRAKILL**: `v1`
+- **Star Wars KOTOR**: `hk47`
+- **Portal**: `glados`
+- **Ghost in the Shell**: `tachikoma`
 
 ---
 
 ## Functional Modules
 
-### 1. Live System Telemetry (`src-tauri/src/telemetry.rs`)
-- CPU total utilization + per-thread live bar graph.
-- RAM / Swap usage, root disk `/` usage, live network RX/TX speed, load average, and uptime.
-- Thermal sensors (`sysinfo` + `/sys/class/thermal` fallback) and top 6 processes by CPU.
-- Visual state automatically shifts across `nominal` (cyan), `elevated` (amber), and `critical` (crimson).
-
-### 2. DevOps Deck (`src-tauri/src/devops.rs`)
-- **Docker**: live `docker ps -a`, one-click `start` / `stop` / `restart`, and live `docker logs` modal viewer.
-- **systemd**: auto-detects system and `--user` units, add/remove watched units in UI, `start` / `restart` (via `pkexec` for system units), and `journalctl` log viewer.
-- **Watchdog**: concurrent TCP/HTTP probes with latency in `ms` and native desktop alerts (`notify-send`) on UP/DOWN transitions.
-
-### 3. Local Command Palette (`Ctrl+K`, `src-tauri/src/palette.rs`)
-Offline-first quick runner with zero external API keys required:
-- `/ports` — listening TCP/UDP sockets (`ss -tulnp`)
-- `/ip` — network interfaces and addresses (`ip -br a`)
-- `/docker` — running containers summary
-- `/ping <host>` — 3-packet ICMP ping
-- `/http <url>` — HTTP status, headers, and latency probe
-- `/b64e <text>` / `/b64d <text>` — Base64 encode & decode
-- `/jwt <token>` — decode JWT header and payload
-- `/json <raw>` — validate and pretty-print JSON
-- `/calc <expr>` — safe pure-Rust math evaluator
-- `/clip` — read Wayland clipboard (`wl-paste`)
-- `/mode core|mascot`, `/core <id>`, `/mascot <id>` — switch visuals
-- `/run <cmd>` — execute a local shell command (10s timeout)
+1. **Live Telemetry 2.0** (`src-tauri/src/telemetry.rs`): CPU total + per-thread bars + 3m sparklines, RAM/Swap, multi-disk usage, live network RX/TX, battery status, thermal sensors, **live GPU telemetry** (Linux AMD `sysfs` + NVIDIA `nvidia-smi`), JSON snapshot export, and an **interactive Process Manager** (filter, CPU/RAM sort, protected `SIGTERM`).
+2. **DevOps Deck 4.0** (`src-tauri/src/devops.rs`, `infra.rs`): Docker (`start/stop/restart/exec/logs`), `systemd` / Windows Services, Watchdog TCP/HTTP probes, SSH quick-connect, Kubernetes context switcher & pod logs (`Live: On/Off`), GitHub Actions CI tracker, Prometheus/Zabbix alerts, **log grep + ERROR/WARN highlight + Copy/Save .log**, and **Incident Reactions**.
+3. **Command Palette & AI Copilot** (`Ctrl+K`, `src-tauri/src/palette.rs`): `/ports`, `/ip`, `/docker`, `/ping`, `/http`, `/b64e`, `/b64d`, `/jwt`, `/json`, `/calc`, `/clip`, `/timer`, `/runbook <cmd1> ;; <cmd2>`, `/ai <prompt>`, `/ai-health`, **Ask /ai** directly from log modals, Quick Snippets, and **Drag & Drop** file SHA-256 / JSON inspector onto the companion stage.
+4. **Config, Diagnostics & Auto-Updater** (`src-tauri/src/config.rs`, `system.rs`): schema-versioned config, secret-free JSON export/import, built-in Diagnostics report, Read-Only safety mode, and rate-limit-proof 1-click updates verified against `SHA256SUMS.txt`.
 
 ---
 
-## Tech Stack & Architecture
-
-```text
-desktop_companion_v2/
-├── src/
-│   ├── main.ts                  # HUD layout, state, DevOps deck, palette UI
-│   ├── api.ts                   # Typed Tauri invoke & window controls
-│   ├── renderer/
-│   │   ├── coreRenderer.ts      # WebGL2 / GLSL ES 3.00 8-variant core engine
-│   │   ├── mascotRenderer.ts    # 60 FPS Canvas2D mascot engine + carbon textures
-│   │   └── gameMascots.ts       # 8 canon game mascots (LoL, WH40k, MC, WF)
-│   └── styles/
-│       ├── tokens.css           # 3-tier design tokens
-│       └── main.css             # Obsidian HUD layout & reduced-motion rules
-├── public/assets/               # Custom mascot PNG & WebGL2 micro-circuit texture
-└── src-tauri/src/
-    ├── lib.rs                   # Tauri v2 commands & KDE system tray
-    ├── telemetry.rs             # sysinfo + thermal collector
-    ├── devops.rs                # Docker, systemd, Watchdog, notify-send
-    ├── palette.rs               # Offline command runner + unit tests
-    └── config.rs                # ~/.config/aegis-companion/config.json persistence
-```
-
----
-
-## Requirements (Linux & Windows)
-
-- **Linux**: Rust 1.80+, Node.js 20+, `webkit2gtk-4.1`, `gtk+-3.0`, `libappindicator`. Optional CLIs: `docker`, `systemctl`, `kubectl`, `ss`, `ip`, `wl-paste`, `notify-send`, `pactl`.
-- **Windows 10 / 11**: Rust 1.80+ (MSVC toolchain), Node.js 20+, Microsoft Edge WebView2 (preinstalled on Windows 11, auto-bootstrapped by installer). Native support for Windows Services (`Get-Service`), Event Log, CoreAudio volume/mute, Windows Terminal SSH, `Get-Clipboard`, `netstat`/`ipconfig`, and `HKCU\...\Run` autostart.
-
-## Build & Run
+## Build, Test & Run
 
 ```bash
 # Install frontend dependencies
 npm install
 
-# Run in development mode (hot reload)
-npm run tauri dev
+# Run frontend unit tests (Vitest)
+npm test
 
 # Run Rust unit tests
 cargo test --manifest-path src-tauri/Cargo.toml
 
-# Build optimized release binary & installers (Linux AppImage/deb/rpm or Windows .exe/.msi)
+# Run in development mode
+npm run tauri dev
+
+# Build release installers (AppImage/deb/rpm on Linux, NSIS/MSI on Windows)
 npm run tauri build
 ```
 
-- **Windows CI builds**: every push to `main` automatically builds `aegis-companion.exe`, NSIS `.exe` setup, and `.msi` installer via GitHub Actions (`.github/workflows/build-windows.yml`).
-- **Config location**: `~/.config/aegis-companion/config.json` on Linux, `%APPDATA%\aegis-companion\config.json` on Windows.
-
-## Configuration & Wayland Notes
-
-- User settings (active visual mode/variant, watched `systemd` units, watchdog targets, snippets, alert thresholds) are stored in `~/.config/aegis-companion/config.json`.
-- **KDE Plasma / Wayland**: if KWin restricts client-side `always-on-top`, set a Window Rule (`Alt+F3` -> More Actions -> Keep Above Others) for `Aegis Companion`.
+See [ROADMAP.md](ROADMAP.md) for the full release history and v1.0.0 plan.

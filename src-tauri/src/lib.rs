@@ -81,7 +81,12 @@ async fn get_docker_containers() -> DockerListResult {
 }
 
 #[tauri::command]
-async fn run_docker_action(container_id: String, action: String) -> Result<String, String> {
+async fn run_docker_action(
+    state: State<'_, AppState>,
+    container_id: String,
+    action: String,
+) -> Result<String, String> {
+    ensure_writable(&state)?;
     devops::docker_action(&container_id, &action).await
 }
 
@@ -101,7 +106,13 @@ async fn get_systemd_units(units: Vec<String>) -> Vec<SystemdUnitStatus> {
 }
 
 #[tauri::command]
-async fn run_systemd_action(unit: String, action: String, is_user: bool) -> Result<String, String> {
+async fn run_systemd_action(
+    state: State<'_, AppState>,
+    unit: String,
+    action: String,
+    is_user: bool,
+) -> Result<String, String> {
+    ensure_writable(&state)?;
     devops::systemd_action(&unit, &action, is_user).await
 }
 
@@ -274,8 +285,16 @@ fn save_custom_quote_pack(pack: packs::CustomQuotePack) -> Result<packs::CustomQ
     packs::save_custom_quote_pack(pack)
 }
 
+fn ensure_writable(state: &State<'_, AppState>) -> Result<(), String> {
+    if state.config.lock().map(|c| c.read_only_mode).unwrap_or(false) {
+        return Err("Read-Only mode is enabled: mutating action blocked".to_string());
+    }
+    Ok(())
+}
+
 #[tauri::command]
-fn kill_process(pid: u32) -> Result<String, String> {
+fn kill_process(state: State<'_, AppState>, pid: u32) -> Result<String, String> {
+    ensure_writable(&state)?;
     telemetry::kill_process_by_pid(pid)
 }
 
@@ -417,7 +436,11 @@ async fn get_k8s_contexts() -> K8sContextsResult {
 }
 
 #[tauri::command]
-async fn switch_k8s_context(context: String) -> Result<String, String> {
+async fn switch_k8s_context(
+    state: State<'_, AppState>,
+    context: String,
+) -> Result<String, String> {
+    ensure_writable(&state)?;
     infra::switch_k8s_context(&context).await
 }
 

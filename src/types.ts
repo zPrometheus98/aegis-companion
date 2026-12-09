@@ -28,6 +28,7 @@ export type MascotVariant =
   | "v1"
   | "hk47"
   | "glados"
+  | "tachikoma"
   | (string & {});
 export type ThemeId = "cyan" | "crimson" | "gold" | "emerald";
 export type StatusLevel = "nominal" | "elevated" | "critical";
@@ -143,6 +144,7 @@ export interface AppConfig {
   voice_enabled: boolean;
   voice_volume: number;
   voice_on_idle: boolean;
+  read_only_mode: boolean;
 }
 
 export interface DockerContainer {

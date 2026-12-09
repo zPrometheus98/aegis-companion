@@ -803,6 +803,46 @@ const MASCOT_QUOTES: Record<MascotVariant, QuotePool> = {
       },
     ],
   },
+  tachikoma: {
+    idle: [
+      {
+        en: "Major! Synchronizing Section 9 telemetry — all local daemons are super clean!",
+        ru: "Майор! Синхронизирую телеметрию 9-го отдела — все демоны в полном порядке!",
+      },
+      {
+        en: "Ooh, natural oil! I mean, low CPU latency and steady RAM!",
+        ru: "Ух ты, натуральное масло! То есть, низкий пинг и стабильный RAM!",
+      },
+      {
+        en: "Checking my ghost in the shell... zero packet drops across all interfaces!",
+        ru: "Проверяю свой призрак в доспехах... ноль потерь пакетов по всем интерфейсам!",
+      },
+    ],
+    click: [
+      {
+        en: "Yay! Section 9 Tachikoma online! Want to run a /runbook or inspect logs?",
+        ru: "Ура! Татикома 9-го отдела на связи! Запустим /runbook или глянем логи?",
+      },
+      {
+        en: "All three optical sensors focused! Press Ctrl+K for tactical DevOps tools!",
+        ru: "Все три оптических глаза в фокусе! Жми Ctrl+K для DevOps-инструментов!",
+      },
+      {
+        en: "Syncing memories with the other Tachikomas... your containers look healthy!",
+        ru: "Синхронизирую память с другими Татикомами... твои контейнеры здоровы!",
+      },
+    ],
+    alert: [
+      {
+        en: "Major! Critical thermal spike detected! Engaging Section 9 emergency protocol!",
+        ru: "Майор! Критический перегрев! Активирую аварийный протокол 9-го отдела!",
+      },
+      {
+        en: "Whoa! Something is hacking our CPU budget — check Top Processes right now!",
+        ru: "Ого! Что-то жрёт весь CPU — срочно проверь Топ процессов!",
+      },
+    ],
+  },
 };
 
 export function getRegisteredMascotIds(): string[] {
