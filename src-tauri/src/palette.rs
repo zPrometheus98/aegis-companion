@@ -49,7 +49,7 @@ async fn run_cmd(program: &str, args: &[&str], timeout_secs: u64) -> Result<Stri
     }
 }
 
-pub async fn execute_palette_command(raw_input: &str) -> PaletteOutput {
+pub async fn execute_palette_command(raw_input: &str, read_only: bool) -> PaletteOutput {
     let start = Instant::now();
     let trimmed = raw_input.trim();
     if trimmed.is_empty() {
@@ -88,9 +88,11 @@ pub async fn execute_palette_command(raw_input: &str) -> PaletteOutput {
                 "/timer <dur>     Focus timer (e.g. /timer 25m Deploy, /timer stop)",
                 "/sfx on|off      Toggle subtle WebAudio SFX",
                 "/ai <prompt>     Ask optional local LLM (enable in Settings)",
-                "/core <v>        Core: aegis|singularity|prism|pulse|hextech|mechanicus|ender|void",
-                "/mascot <v>      Mascot: owl|fox|cat|ghost|poro|blitz|servoskull|spacemarine|allay|creeper|ordis|excalibur",
-                "/run <shell>     Execute local shell command (10s limit)",
+                "/ai-health       Analyze live telemetry via local LLM",
+                "/runbook a ;; b  Run sequential commands (stops on failure)",
+                "/core <v>        Switch WebGL2 core (18 built-in + custom)",
+                "/mascot <v>      Switch HD mascot (64 built-in + custom)",
+                "/run <shell>     Execute local shell command (10s limit, disabled in Read-Only)",
             ]
             .join("\n"),
         )),
@@ -236,7 +238,9 @@ pub async fn execute_palette_command(raw_input: &str) -> PaletteOutput {
             }
         }
         "/run" => {
-            if arg.is_empty() {
+            if read_only {
+                Err("Read-Only mode is enabled: shell execution (/run) is blocked".to_string())
+            } else if arg.is_empty() {
                 Err("Usage: /run <shell command>".to_string())
             } else if cfg!(target_os = "windows") {
                 run_cmd("powershell", &["-NoProfile", "-NonInteractive", "-Command", arg], 10)
@@ -250,7 +254,9 @@ pub async fn execute_palette_command(raw_input: &str) -> PaletteOutput {
         }
         _ => {
             if !trimmed.starts_with('/') {
-                if cfg!(target_os = "windows") {
+                if read_only {
+                    Err("Read-Only mode is enabled: arbitrary shell commands are blocked".to_string())
+                } else if cfg!(target_os = "windows") {
                     run_cmd("powershell", &["-NoProfile", "-NonInteractive", "-Command", trimmed], 10)
                         .await
                         .map(|b| (format!("PowerShell: {trimmed}"), b))
@@ -429,5 +435,20 @@ mod tests {
         let out = decode_jwt(tok).unwrap();
         assert!(out.contains("Aegis"));
         assert!(out.contains("HS256"));
+    }
+
+    #[tokio::test]
+    async fn test_read_only_blocks_shell_execution() {
+        let res_run = execute_palette_command("/run echo hi", true).await;
+        assert!(!res_run.ok);
+        assert!(res_run.body.contains("Read-Only"));
+
+        let res_raw = execute_palette_command("echo hi", true).await;
+        assert!(!res_raw.ok);
+        assert!(res_raw.body.contains("Read-Only"));
+
+        let res_calc = execute_palette_command("/calc 6*7", true).await;
+        assert!(res_calc.ok);
+        assert_eq!(res_calc.body, "42");
     }
 }

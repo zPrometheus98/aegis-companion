@@ -624,6 +624,11 @@ function mountShell(): void {
       void toggleFloating();
       return;
     }
+    if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "m") {
+      e.preventDefault();
+      void setVisualMode(store.config.visual_mode === "core" ? "mascot" : "core");
+      return;
+    }
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
       e.preventDefault();
       if (store.config.floating_mode) void toggleFloating();
@@ -713,6 +718,7 @@ function renderPanel(): void {
     return;
   }
 
+  const prevScroll = body.scrollTop;
   if (store.activeTab === "telemetry") {
     renderTelemetryPanel(body);
   } else if (store.activeTab === "devops") {
@@ -722,6 +728,7 @@ function renderPanel(): void {
   } else {
     renderSettingsPanel(body);
   }
+  body.scrollTop = prevScroll;
 }
 
 function renderUpdateBanner(): void {
@@ -804,6 +811,8 @@ async function runUpdateInstall(): Promise<void> {
   }
 }
 
+let variantFilter = "";
+
 function renderSettingsPanel(container: HTMLElement): void {
   const themeBtns = THEMES.map(
     (t) =>
@@ -811,11 +820,14 @@ function renderSettingsPanel(container: HTMLElement): void {
   ).join("");
 
   const isCore = store.config.visual_mode === "core";
-  const variantOpts = (isCore ? allCoreVariants() : allMascotVariants())
-    .map((v) => {
-      const activeId = isCore ? store.config.core_variant : store.config.mascot_variant;
-      return `<option value="${v.id}" ${activeId === v.id ? "selected" : ""}>${esc(v.label)}</option>`;
-    })
+  const vListAll = isCore ? allCoreVariants() : allMascotVariants();
+  const vQuery = variantFilter.trim().toLowerCase();
+  const vListFiltered = vQuery
+    ? vListAll.filter((v) => v.label.toLowerCase().includes(vQuery) || v.id.toLowerCase().includes(vQuery))
+    : vListAll;
+  const activeId = isCore ? store.config.core_variant : store.config.mascot_variant;
+  const variantOpts = (vListFiltered.length > 0 ? vListFiltered : vListAll)
+    .map((v) => `<option value="${v.id}" ${activeId === v.id ? "selected" : ""}>${esc(v.label)}</option>`)
     .join("");
 
   const opacityPct = Math.round(Math.max(0.55, Math.min(1, store.config.window_opacity ?? 1)) * 100);
@@ -867,11 +879,12 @@ function renderSettingsPanel(container: HTMLElement): void {
       </div>
       <div class="settings-row">
         <div>
-          <div class="item-title">${isCore ? T("lbl.coreVariant") : T("lbl.mascotVariant")}</div>
+          <div class="item-title">${isCore ? T("lbl.coreVariant") : T("lbl.mascotVariant")} (${vListFiltered.length}/${vListAll.length})</div>
           <div class="item-sub">${T("sub.variant")}</div>
         </div>
         <select id="sel-variant" class="settings-select" aria-label="Companion variant">${variantOpts}</select>
       </div>
+      <input id="inp-variant-filter" class="input" type="text" value="${esc(variantFilter)}" placeholder="${T("ph.searchVariant")}" aria-label="${T("ph.searchVariant")}" />
       <div class="settings-row">
         <div>
           <div class="item-title">${T("lbl.alwaysOnTop")}</div>
@@ -1332,6 +1345,16 @@ function renderSettingsPanel(container: HTMLElement): void {
   document.getElementById("btn-set-mascot")?.addEventListener("click", async () => {
     await setVisualMode("mascot");
     renderPanel();
+  });
+
+  document.getElementById("inp-variant-filter")?.addEventListener("input", (e) => {
+    variantFilter = (e.target as HTMLInputElement).value;
+    renderPanel();
+    const el = document.getElementById("inp-variant-filter") as HTMLInputElement | null;
+    if (el) {
+      el.focus();
+      el.setSelectionRange(el.value.length, el.value.length);
+    }
   });
 
   document.getElementById("sel-variant")?.addEventListener("change", async (e) => {
@@ -2761,7 +2784,15 @@ async function pollTelemetry(): Promise<void> {
     if (memHistory.length > 90) memHistory.shift();
     if (netHistory.length > 90) netHistory.shift();
     updateStageHud();
-    if (store.activeTab === "telemetry" && !store.config.compact_mode && !store.config.floating_mode) {
+    const activeEl = document.activeElement as HTMLElement | null;
+    const isTypingInFilter = activeEl?.id === "inp-proc-filter";
+    if (
+      store.activeTab === "telemetry" &&
+      !store.config.compact_mode &&
+      !store.config.floating_mode &&
+      !store.logModal &&
+      !isTypingInFilter
+    ) {
       renderPanel();
     }
   } catch (err) {

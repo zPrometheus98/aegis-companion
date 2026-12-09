@@ -76,6 +76,9 @@ pub struct TelemetryCollector {
     components: Components,
     initialized: bool,
     last_sample: Instant,
+    tick_count: u64,
+    cached_gpus: Vec<GpuReading>,
+    last_gpu_sample: Instant,
 }
 
 impl TelemetryCollector {
@@ -89,6 +92,9 @@ impl TelemetryCollector {
             components: Components::new(),
             initialized: false,
             last_sample: Instant::now(),
+            tick_count: 0,
+            cached_gpus: Vec::new(),
+            last_gpu_sample: Instant::now() - std::time::Duration::from_secs(30),
         }
     }
 
@@ -102,13 +108,14 @@ impl TelemetryCollector {
         }
         let elapsed = self.last_sample.elapsed().as_secs_f64().max(0.1);
         self.last_sample = Instant::now();
+        self.tick_count = self.tick_count.wrapping_add(1);
 
         self.sys.refresh_cpu_usage();
         self.sys.refresh_memory();
         self.sys.refresh_processes(sysinfo::ProcessesToUpdate::All, true);
-        self.networks.refresh(true);
-        self.disks.refresh(true);
-        self.components.refresh(true);
+        self.networks.refresh(false);
+        self.disks.refresh(self.tick_count.is_multiple_of(10));
+        self.components.refresh(self.tick_count.is_multiple_of(10));
 
         let cpu_total = self.sys.global_cpu_usage();
         let cpu_cores: Vec<f32> = self.sys.cpus().iter().map(|c| c.cpu_usage()).collect();
@@ -236,7 +243,11 @@ impl TelemetryCollector {
         });
         procs.truncate(12);
 
-        let gpus = read_gpu_metrics();
+        if self.last_gpu_sample.elapsed().as_secs() >= 4 {
+            self.cached_gpus = read_gpu_metrics();
+            self.last_gpu_sample = Instant::now();
+        }
+        let gpus = self.cached_gpus.clone();
         let max_gpu_temp = gpus.iter().filter_map(|g| g.temp_c).fold(None, |acc: Option<f32>, t| {
             Some(acc.map_or(t, |cur| cur.max(t)))
         });

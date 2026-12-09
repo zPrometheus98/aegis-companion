@@ -640,13 +640,21 @@ pub async fn install_github_update(
 }
 
 pub fn open_external_url(url: &str) -> Result<(), String> {
-    if !(url.starts_with("https://") || url.starts_with("http://")) {
+    let trimmed = url.trim();
+    if !(trimmed.starts_with("https://") || trimmed.starts_with("http://")) {
         return Err("Only http/https URLs are allowed".to_string());
+    }
+    if trimmed.len() > 2048
+        || trimmed.chars().any(|c| {
+            c.is_control() || matches!(c, '"' | '\'' | '`' | '$' | '|' | ';' | '<' | '>' | '\\')
+        })
+    {
+        return Err("URL contains unsafe characters".to_string());
     }
     #[cfg(target_os = "windows")]
     {
-        crate::cmd_util::hidden_std_command("cmd")
-            .args(["/C", "start", "", url])
+        crate::cmd_util::hidden_std_command("rundll32.exe")
+            .args(["url.dll,FileProtocolHandler", trimmed])
             .spawn()
             .map_err(|e| format!("Failed opening URL: {e}"))?;
         Ok(())
@@ -654,7 +662,7 @@ pub fn open_external_url(url: &str) -> Result<(), String> {
     #[cfg(not(target_os = "windows"))]
     {
         std::process::Command::new("xdg-open")
-            .arg(url)
+            .arg(trimmed)
             .stdin(std::process::Stdio::null())
             .stdout(std::process::Stdio::null())
             .stderr(std::process::Stdio::null())
@@ -787,5 +795,13 @@ mod tests {
         assert!(verify_sha256_manifest(payload, "Aegis.AppImage", &ok_manifest).is_ok());
         let bad_manifest = "0000000000000000000000000000000000000000000000000000000000000000  Aegis.AppImage\n";
         assert!(verify_sha256_manifest(payload, "Aegis.AppImage", bad_manifest).is_err());
+    }
+
+    #[test]
+    fn test_open_external_url_rejects_unsafe_schemes_and_chars() {
+        assert!(open_external_url("file:///etc/passwd").is_err());
+        assert!(open_external_url("javascript:alert(1)").is_err());
+        assert!(open_external_url("https://example.com/?a=1&calc.exe|whoami").is_err());
+        assert!(open_external_url("https://example.com/\nrm").is_err());
     }
 }

@@ -137,6 +137,7 @@ const DICT: Record<LangCode, Record<string, string>> = {
     "ph.snipName": "Name",
     "ph.snipCmd": "Command",
     "ph.llmKey": "Optional API key (stored in OS Keyring / DPAPI)",
+    "ph.searchVariant": "Filter 64 mascots / 18 cores...",
 
     // Buttons & states
     "btn.on": "On",
@@ -319,6 +320,7 @@ const DICT: Record<LangCode, Record<string, string>> = {
     "ph.snipName": "Название",
     "ph.snipCmd": "Команда",
     "ph.llmKey": "API-ключ (опционально, хранится в Keyring / DPAPI)",
+    "ph.searchVariant": "Поиск среди 64 маскотов / 18 ядер...",
 
     // Buttons & states
     "btn.on": "Вкл",

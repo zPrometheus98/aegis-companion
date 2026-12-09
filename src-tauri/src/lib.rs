@@ -127,8 +127,9 @@ async fn check_watchdog(targets: Vec<WatchdogTarget>) -> Vec<WatchdogResult> {
 }
 
 #[tauri::command]
-async fn run_palette_command(input: String) -> PaletteOutput {
-    palette::execute_palette_command(&input).await
+async fn run_palette_command(state: State<'_, AppState>, input: String) -> Result<PaletteOutput, String> {
+    let read_only = state.config.lock().map(|c| c.read_only_mode).unwrap_or(false);
+    Ok(palette::execute_palette_command(&input, read_only).await)
 }
 
 #[tauri::command]
