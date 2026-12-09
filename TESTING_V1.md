@@ -27,10 +27,12 @@
 
 ## 3. Визуальный движок, 19 маскотов и нативная озвучка (`rodio`)
 - [ ] **18 WebGL2 GLSL ядер** (`aegis`, `singularity`, `prism`, `pulse`, `hextech`, `mechanicus`, `ender`, `void`, `arc_reactor`, `portal_ring`, `tardis`, `triforce`, `sharingan`, `at_field`, `pokeball`, `stargate`, `cyberpunk`, `matrix`): плавный рендер, реакция на курсор и клик, 0 ошибок WebGL.
-- [ ] **Все 39 HD 3D маскотов**:
+- [ ] **Все 64 HD 3D маскота**:
   - Базовые (4): `owl`, `fox`, `cat`, `ghost`
-  - Игры (22): `poro`, `blitz`, `servoskull`, `spacemarine`, `allay`, `creeper`, `ordis`, `excalibur`, `umbra`, `bt7274`, `claptrap`, `v1`, `hk47`, `glados`, `wheatley`, `companioncube`, `doomslayer`, `masterchief`, `samus`, `pipboy`, `hollowknight`, `sans`
-  - Аниме (8): `tachikoma`, `eva01`, `pikachu`, `totoro`, `pochita`, `chopper`, `gundam`, `alphonse`
+  - League of Legends (7): `poro`, `blitz`, `jinx`, `thresh`, `jhin`, `teemo`, `ahri`
+  - Warframe + все 10 Protoframes (18): `ordis`, `excalibur`, `umbra`, `volt`, `mag`, `mesa`, `wisp`, `gauss`, `arthur`, `aoi`, `amir`, `eleanor`, `lettie`, `quincy`, `flare`, `kaya`, `velimir`, `minerva`
+  - Игры (17): `servoskull`, `spacemarine`, `allay`, `creeper`, `bt7274`, `claptrap`, `v1`, `hk47`, `glados`, `wheatley`, `companioncube`, `doomslayer`, `masterchief`, `samus`, `pipboy`, `hollowknight`, `sans`
+  - Аниме (13): `tachikoma`, `eva01`, `pikachu`, `totoro`, `pochita`, `chopper`, `gundam`, `alphonse`, `gojo`, `luffy`, `naruto`, `zero_two`, `levi`
   - Сериалы / Sci-Fi (5): `grogu`, `r2d2`, `bmo`, `bender`, `dalek`
   - Проверка: прозрачный фон без белых квадратов, параллакс по курсору, пульс при клике, переключение HD ↔ Canvas2D.
 - [ ] **Нативная озвучка маскотов (`rodio` + `symphonia-mp3`)**:

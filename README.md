@@ -2,7 +2,7 @@
 
 Lightweight, native cross-platform (**Linux & Windows**) desktop HUD & DevOps companion built with **Tauri v2 (Rust)**, **WebGL2 / GLSL**, and **TypeScript**.
 
-Designed for daily DevOps & engineering workflows: live system & GPU telemetry, Docker / `systemd` / Kubernetes / SSH / GitHub CI / Prometheus & Zabbix control, an offline local command palette (`Ctrl+K`), AI Copilot (`/ai`, `/ai-health`), and **39 articulated HD 3D desktop mascots** (with native Rust voice playback) + **18 WebGL2 holographic cores**.
+Designed for daily DevOps & engineering workflows: live system & GPU telemetry, Docker / `systemd` / Kubernetes / SSH / GitHub CI / Prometheus & Zabbix control, an offline local command palette (`Ctrl+K`), AI Copilot (`/ai`, `/ai-health`), and **64 articulated HD 3D desktop mascots** (with native Rust voice playback) + **18 WebGL2 holographic cores**.
 
 ---
 
@@ -22,11 +22,13 @@ Designed for daily DevOps & engineering workflows: live system & GPU telemetry, 
 ### Holographic Core (18 WebGL2 GLSL Shaders)
 `aegis` · `singularity` · `prism` · `pulse` · `hextech` (LoL) · `mechanicus` (WH40k) · `ender` (Minecraft) · `void` (Warframe) · `arc_reactor` (Iron Man) · `portal_ring` (Portal) · `tardis` (Doctor Who) · `triforce` (Zelda) · `sharingan` (Naruto) · `at_field` (Evangelion) · `pokeball` (Pokémon) · `stargate` (Stargate) · `cyberpunk` (CP2077) · `matrix` (The Matrix)
 
-### Mascot Mode (39 Companions)
-- **Original Aegis**: `owl`, `fox`, `cat`, `ghost`
-- **Games**: `poro`, `blitz` (EN + RU voice), `servoskull`, `spacemarine`, `allay`, `creeper`, `ordis`, `excalibur`, `umbra`, `bt7274`, `claptrap`, `v1`, `hk47`, `glados`, `wheatley`, `companioncube`, `doomslayer`, `masterchief`, `samus`, `pipboy`, `hollowknight`, `sans`
-- **Anime**: `tachikoma`, `eva01`, `pikachu`, `totoro`, `pochita`, `chopper`, `gundam`, `alphonse`
-- **Series & Sci-Fi**: `grogu`, `r2d2`, `bmo`, `bender`, `dalek`
+### Mascot Mode (64 Companions)
+- **Original Aegis (4)**: `owl`, `fox`, `cat`, `ghost`
+- **League of Legends (7)**: `poro`, `blitz` (EN + RU voice), `jinx`, `thresh`, `jhin`, `teemo`, `ahri`
+- **Warframe & Warframe: 1999 Protoframes (18)**: `ordis`, `excalibur`, `umbra`, `volt`, `mag`, `mesa`, `wisp`, `gauss` + all 10 Protoframes (`arthur`, `aoi`, `amir`, `eleanor`, `lettie`, `quincy`, `flare`, `kaya`, `velimir`, `minerva`)
+- **Games (17)**: `servoskull`, `spacemarine`, `allay`, `creeper`, `bt7274`, `claptrap`, `v1`, `hk47`, `glados`, `wheatley`, `companioncube`, `doomslayer`, `masterchief`, `samus`, `pipboy`, `hollowknight`, `sans`
+- **Anime (13)**: `tachikoma`, `eva01`, `pikachu`, `totoro`, `pochita`, `chopper`, `gundam`, `alphonse`, `gojo`, `luffy`, `naruto`, `zero_two`, `levi`
+- **Series & Sci-Fi (5)**: `grogu`, `r2d2`, `bmo`, `bender`, `dalek`
 
 ---
 

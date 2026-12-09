@@ -1082,6 +1082,282 @@ const MASCOT_QUOTES: Record<MascotVariant, QuotePool> = {
       { en: "ALERT! ALERT! THERMAL OVERLOAD! EXTERMINATE RUNAWAY PROCESSES!", ru: "ТРЕВОГА! ТРЕВОГА! ПЕРЕГРЕВ! УНИЧТОЖИТЬ СБОЙНЫЕ ПРОЦЕССЫ!" },
     ],
   },
+  jinx: {
+    idle: [
+      { en: "Rules are made to be broken... like Docker containers! Hehe!", ru: "Правила созданы, чтобы их нарушать... как Docker-контейнеры! Хе-хе!" },
+      { en: "Fishbones says your RAM looks fine. Boring!", ru: "Скелетница говорит, что RAM в норме. Скукота!" },
+    ],
+    click: [
+      { en: "Wanna blow up a zombie process?! Press Ctrl+K!", ru: "Хочешь подорвать зомби-процесс?! Жми Ctrl+K!" },
+    ],
+    alert: [
+      { en: "WHOA! Super Mega Death Rocket incoming — CPU is ON FIRE!", ru: "ОГО! Супер-мега-ракета на подходе — CPU ГОРИТ!" },
+    ],
+  },
+  thresh: {
+    idle: [
+      { en: "What delightful agony we shall inflict... on unhandled exceptions.", ru: "Какие восхитительные муки ждут... необработанные исключения." },
+    ],
+    click: [
+      { en: "Grab the lantern (Ctrl+K) and pull those logs out of the dark.", ru: "Хватай фонарь (Ctrl+K) и вытащи эти логи из тьмы." },
+    ],
+    alert: [
+      { en: "Your host's soul is burning! Check critical CPU load!", ru: "Душа хоста в огне! Проверь критическую нагрузку CPU!" },
+    ],
+  },
+  jhin: {
+    idle: [
+      { en: "In carnage, I bloom, like a flower in the dawn... of 4-core perfection.", ru: "В резне я расцветаю, словно цветок на рассвете... идеальных 4 потоков." },
+    ],
+    click: [
+      { en: "One. Two. Three. FOUR! Press Ctrl+K for the grand performance.", ru: "Раз. Два. Три. ЧЕТЫРЕ! Жми Ctrl+K — представление начинается." },
+    ],
+    alert: [
+      { en: "This thermal spike is... terribly unartistic! Purge the fourth process!", ru: "Этот перегрев... ужасно безвкусен! Убери лишний процесс!" },
+    ],
+  },
+  teemo: {
+    idle: [
+      { en: "Captain Teemo on duty! Planting watchdog probes across the map!", ru: "Капитан Тимо на посту! Расставляю пробы Watchdog по всей карте!" },
+    ],
+    click: [
+      { en: "Never underestimate the power of the Scout's Code (and Ctrl+K)!", ru: "Никогда не недооценивай Кодекс Скаута (и Ctrl+K)!" },
+    ],
+    alert: [
+      { en: "Stepped on a shroom! Critical CPU load spike detected!", ru: "Наступили на гриб! Зафиксирован критический скачок CPU!" },
+    ],
+  },
+  ahri: {
+    idle: [
+      { en: "Spirit Rush ready. All network interfaces flowing smoothly.", ru: "Призрачный рывок готов. Все сетевые интерфейсы чисты." },
+    ],
+    click: [
+      { en: "Don't you trust me? Press Ctrl+K and let's inspect your services.", ru: "Разве ты мне не доверяешь? Жми Ctrl+K — проверим сервисы." },
+    ],
+    alert: [
+      { en: "Fox-Fire flaring! Host temperature is getting way too high!", ru: "Лисий огонь вспыхнул! Температура хоста слишком высокая!" },
+    ],
+  },
+  gojo: {
+    idle: [
+      { en: "Throughout Heaven and Earth, my uptime alone is the honored one.", ru: "На небесах и на земле лишь мой аптайм достоин почитания." },
+    ],
+    click: [
+      { en: "Nah, I'd deploy. Press Ctrl+K for Domain Expansion: Infinite Palette.", ru: "Не, я задеплою. Жми Ctrl+K — Расширение территории: Безграничная палитра." },
+    ],
+    alert: [
+      { en: "Hollow Purple! Something is crushing the CPU — check Top Processes!", ru: "Пустой Пурпурный! Что-то давит CPU — проверь Топ процессов!" },
+    ],
+  },
+  luffy: {
+    idle: [
+      { en: "I'm gonna be King of the DevOps! And all containers are sailing smooth!", ru: "Я стану Королём DevOps! Все контейнеры идут полным ходом!" },
+    ],
+    click: [
+      { en: "Gomu Gomu no... Ctrl+K! Let's check the logs!", ru: "Гому-Гому но... Ctrl+K! Погнали смотреть логи!" },
+    ],
+    alert: [
+      { en: "Gear Second steaming up! Host CPU is getting super hot!", ru: "Второй Гир дымится! CPU сильно нагрелся!" },
+    ],
+  },
+  naruto: {
+    idle: [
+      { en: "Shadow Clones are watching every single Docker container, believe it!", ru: "Теневые клоны следят за каждым Docker-контейнером, даттебайо!" },
+    ],
+    click: [
+      { en: "Rasengan! Ready to smash any failing pod, dattebayo!", ru: "Расенган! Готов разнести любой сбойный под, даттебайо!" },
+    ],
+    alert: [
+      { en: "Nine-Tails chakra surging! Critical CPU load detected!", ru: "Чакра Девятихвостого зашкаливает! Критическая нагрузка CPU!" },
+    ],
+  },
+  zero_two: {
+    idle: [
+      { en: "Darling, all host metrics look sweet as honey today.", ru: "Милый, сегодня все метрики хоста сладкие, как мёд." },
+    ],
+    click: [
+      { en: "Want to ride the terminal with me, Darling? Press Ctrl+K.", ru: "Прокатишься со мной в терминале, Милый? Жми Ctrl+K." },
+    ],
+    alert: [
+      { en: "Darling! Strelizia's core is overheating — check CPU now!", ru: "Милый! Ядро Стрелиции перегревается — проверь CPU!" },
+    ],
+  },
+  levi: {
+    idle: [
+      { en: "Tch. Keep your containers clean and your memory leaks swept up.", ru: "Тц. Держи контейнеры в чистоте, а утечки памяти — выметенными." },
+    ],
+    click: [
+      { en: "Make a choice you won't regret. Press Ctrl+K and inspect the logs.", ru: "Сделай выбор, о котором не пожалеешь. Жми Ctrl+K и проверь логи." },
+    ],
+    alert: [
+      { en: "Filthy runaway process spiking CPU. Slice it down immediately.", ru: "Грязный сбойный процесс жрёт CPU. Срежь его немедленно." },
+    ],
+  },
+  volt: {
+    idle: [
+      { en: "Speed buff active. Network latency near zero, Tenno.", ru: "Ускорение активно. Сетевой пинг почти нулевой, Тэнно." },
+    ],
+    click: [
+      { en: "Discharge ready! Press Ctrl+K for high-voltage DevOps tools.", ru: "Разряд готов! Жми Ctrl+K для высоковольтных инструментов." },
+    ],
+    alert: [
+      { en: "OVERLOAD! Electrical thermal spike on host CPU!", ru: "ПЕРЕГРУЗКА! Электрический скачок нагрузки на CPU!" },
+    ],
+  },
+  mag: {
+    idle: [
+      { en: "Polarize steady. Magnetic fields holding all services together.", ru: "Поляризация стабильна. Магнитное поле удерживает все сервисы." },
+    ],
+    click: [
+      { en: "Pulling all container logs straight to your HUD, Tenno.", ru: "Притягиваю логи всех контейнеров прямо в HUD, Тэнно." },
+    ],
+    alert: [
+      { en: "CRUSH! Host resources are under heavy magnetic pressure!", ru: "СОКРУШЕНИЕ! Ресурсы хоста под критической нагрузкой!" },
+    ],
+  },
+  mesa: {
+    idle: [
+      { en: "Shatter Shield up. Zero rogue packets getting past me.", ru: "Осколочный щит поднят. Ни один лишний пакет не пройдёт." },
+    ],
+    click: [
+      { en: "Peacemaker locked on. Point me at the broken container.", ru: "Миротворец наведён. Покажи сломанный контейнер." },
+    ],
+    alert: [
+      { en: "High noon on the thermal sensors! Check Top Processes!", ru: "Полдень на датчиках температуры! Проверь Топ процессов!" },
+    ],
+  },
+  wisp: {
+    idle: [
+      { en: "Haste and Vitality motes deployed across your host.", ru: "Частицы Ускорения и Живучести развёрнуты на хосте." },
+    ],
+    click: [
+      { en: "Breach Surge ready. Drifting quietly through your logs.", ru: "Всплеск Прорыва готов. Тихо парю сквозь твои логи." },
+    ],
+    alert: [
+      { en: "SOL GATE! Thermal core approaching solar temperatures!", ru: "ВРАТА СОЛНЦА! Температура ядра стремится к солнечной!" },
+    ],
+  },
+  gauss: {
+    idle: [
+      { en: "Redline steady at 100%. Kinetic Plating absorbing all jitter.", ru: "Красная черта 100%. Кинетическая броня гасит все скачки." },
+    ],
+    click: [
+      { en: "Mach Rush! Opening command deck faster than you can blink!", ru: "Рывок Маха! Открываю панель быстрее, чем ты моргнёшь!" },
+    ],
+    alert: [
+      { en: "THERMAL SUNDER! Switch to Cold mode — CPU is overheating!", ru: "ТЕРМАЛЬНЫЙ РАСКОЛ! Включай холод — CPU перегревается!" },
+    ],
+  },
+  arthur: {
+    idle: [
+      { en: "1999 Höllvania watch: perimeter clear, all local units holding.", ru: "Хёльвания 1999: периметр чист, все локальные юниты держат строй." },
+    ],
+    click: [
+      { en: "Arthur Nightingale on comms. Need a blade on those logs? Ctrl+K.", ru: "Артур Найтингейл на связи. Нужен клинок для этих логов? Ctrl+K." },
+    ],
+    alert: [
+      { en: "Hex alert! Heavy load inbound — check Top Processes now!", ru: "Тревога Гекса! Тяжёлая нагрузка — немедленно проверь процессы!" },
+    ],
+  },
+  aoi: {
+    idle: [
+      { en: "Magnetism and good vibes keeping your containers in sync!", ru: "Магнетизм и позитив держат твои контейнеры в синхронизации!" },
+    ],
+    click: [
+      { en: "Heya! Aoi here — let's pull those metrics together! Ctrl+K!", ru: "Привет! Аои на связи — давай соберём все метрики вместе! Ctrl+K!" },
+    ],
+    alert: [
+      { en: "Whoa, hold on! Something's pulling way too much CPU!", ru: "Ой, погоди! Что-то тянет слишком много CPU!" },
+    ],
+  },
+  amir: {
+    idle: [
+      { en: "PING IS 1MS! FRAMES ARE SMOOTH! TECHROT FREE! LET'S GOOO!", ru: "ПИНГ 1 МС! КАДРЫ ПЛАВНЫЕ! БЕЗ ТЕХРОТА! ПОГНАЛИИИ!" },
+    ],
+    click: [
+      { en: "Amir Beckett, fastest sysadmin in 1999! Hit Ctrl+K, let's hack!", ru: "Амир Беккет, самый быстрый сисадмин 1999-го! Жми Ctrl+K, хакаем!" },
+    ],
+    alert: [
+      { en: "WHOA-WHOA-WHOA! CPU SPIKE! MY GLASSES ARE FOGGING UP!", ru: "ВОУ-ВОУ-ВОУ! СКАЧОК CPU! У МЕНЯ ОЧКИ ЗАПОТЕЛИ!" },
+    ],
+  },
+  eleanor: {
+    idle: [
+      { en: "I can hear the quiet hum of every process in your memory...", ru: "Я слышу тихий шёпот каждого процесса в твоей памяти..." },
+    ],
+    click: [
+      { en: "No need to type — well, actually press Ctrl+K, it's cleaner.", ru: "Не нужно думать вслух — хотя жми Ctrl+K, так аккуратнее." },
+    ],
+    alert: [
+      { en: "A chaotic mind is spiking the host! Silence that runaway process.", ru: "Хаотичный процесс перегружает хост! Успокой его немедленно." },
+    ],
+  },
+  lettie: {
+    idle: [
+      { en: "Vitals checked. Host pulse and memory pressure look healthy.", ru: "Пульс проверен. Давление памяти и состояние хоста в норме." },
+    ],
+    click: [
+      { en: "Lettie on triage. Don't break prod and expect me to stitch it up.", ru: "Летти на связи. Не ломай прод в надежде, что я его зашью." },
+    ],
+    alert: [
+      { en: "Code Red! Host thermals critical — triage Top Processes immediately!", ru: "Код красный! Критический перегрев — срочно в Топ процессов!" },
+    ],
+  },
+  quincy: {
+    idle: [
+      { en: "Got eyes on all ports from the rooftop. Clean sightlines.", ru: "Держу все порты на прицеле с крыши. Чистый обзор." },
+    ],
+    click: [
+      { en: "Quincy locked in. Give me a PID and I'll drop it in one shot.", ru: "Куинси на позиции. Дай мне PID — сниму с одного выстрела." },
+    ],
+    alert: [
+      { en: "Contact! Hostile CPU spike spotted on scope!", ru: "Контакт! В прицеле враждебный скачок CPU!" },
+    ],
+  },
+  flare: {
+    idle: [
+      { en: "Amped up and tuned! Your host's got a killer rhythm tonight!", ru: "Усилок разогрет! У твоего хоста сегодня убойный ритм!" },
+    ],
+    click: [
+      { en: "Flare Varleon on stage! Hit Ctrl+K and turn up the DevOps!", ru: "Флэр Варлеон на сцене! Жми Ctrl+K и врубай DevOps на полную!" },
+    ],
+    alert: [
+      { en: "PYROTECHNICS OVERLOAD! CPU is blazing hotter than an encore!", ru: "ПЕРЕГРУЗКА ПИРОТЕХНИКИ! CPU пылает жарче, чем выход на бис!" },
+    ],
+  },
+  kaya: {
+    idle: [
+      { en: "Antimatter containment stable. RAM allocation is mathematically elegant.", ru: "Сдерживание антиматерии стабильно. Распределение RAM идеально." },
+    ],
+    click: [
+      { en: "Kaya here! Want to open a wormhole straight to your logs? Ctrl+K!", ru: "Кая на связи! Открыть червоточину прямо к логам? Жми Ctrl+K!" },
+    ],
+    alert: [
+      { en: "Molecular Prime alert! Thermal chain reaction on CPU!", ru: "Тревога Молекулярного Заряда! Цепная реакция нагрева CPU!" },
+    ],
+  },
+  velimir: {
+    idle: [
+      { en: "Snow Globe's up. Keeps the fans quiet and the cores frosty.", ru: "Снежная Сфера стоит. Кулеры тихие, ядра прохладные." },
+    ],
+    click: [
+      { en: "Velimir here. Pour a drink, hit Ctrl+K, we'll sort this out.", ru: "Велимир на связи. Наливай, жми Ctrl+K — во всём разберёмся." },
+    ],
+    alert: [
+      { en: "Too hot in here! Dropping Avalanche on that CPU spike!", ru: "Слишком жарко! Сбрасываю Лавину на этот скачок CPU!" },
+    ],
+  },
+  minerva: {
+    idle: [
+      { en: "Spores contained. Zero toxic leaks across your local stack.", ru: "Споры под контролем. Ноль токсичных утечек в локальном стеке." },
+    ],
+    click: [
+      { en: "Minerva Hendricks. Press Ctrl+K — let's purge whatever's rotting.", ru: "Минерва Хендрикс. Жми Ctrl+K — вычистим всё лишнее." },
+    ],
+    alert: [
+      { en: "Miasma warning! Something toxic is choking the CPU!", ru: "Тревога Миазмы! Что-то токсичное душит CPU!" },
+    ],
+  },
 };
 
 export function getRegisteredMascotIds(): string[] {
