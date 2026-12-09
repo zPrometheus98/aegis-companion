@@ -25,6 +25,7 @@ export type MascotVariant =
   | "umbra"
   | "bt7274"
   | "claptrap"
+  | "v1"
   | (string & {});
 export type ThemeId = "cyan" | "crimson" | "gold" | "emerald";
 export type StatusLevel = "nominal" | "elevated" | "critical";

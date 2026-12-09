@@ -34,6 +34,7 @@ export const MASCOT_VARIANTS: { id: MascotVariant; label: string }[] = [
   { id: "umbra", label: "WF Umbra" },
   { id: "bt7274", label: "TF2 BT-7274" },
   { id: "claptrap", label: "BL Claptrap" },
+  { id: "v1", label: "UK V1" },
 ];
 
 export const HD_MASCOT_ASSETS: Record<MascotVariant, string> = {
@@ -52,4 +53,5 @@ export const HD_MASCOT_ASSETS: Record<MascotVariant, string> = {
   umbra: "/assets/mascots/umbra.png",
   bt7274: "/assets/mascots/bt7274.png",
   claptrap: "/assets/mascots/claptrap.png",
+  v1: "/assets/mascots/v1.png",
 };

@@ -782,7 +782,7 @@ function renderSettingsPanel(container: HTMLElement): void {
   const u = store.updateInfo;
   const lang = store.config.language ?? "en";
   const T = (k: string) => tr(lang, k);
-  const verDisplay = u?.current_version ? `v${esc(u.current_version)}` : "v0.5.0";
+  const verDisplay = u?.current_version ? `v${esc(u.current_version)}` : "v0.6.0";
   const updateStatusText = store.updateChecking
     ? T("btn.checking")
     : u
@@ -2487,6 +2487,25 @@ function renderPalettePanel(container: HTMLElement): void {
 }
 
 let liveLogTimer = 0;
+let logFilterText = "";
+
+function formatLogLines(raw: string, filter: string): string {
+  const q = filter.trim().toLowerCase();
+  const lines = raw.split(/\r?\n/);
+  const matched = q ? lines.filter((l) => l.toLowerCase().includes(q)) : lines;
+  return matched
+    .map((line) => {
+      const safe = esc(line);
+      if (/\b(ERROR|FATAL|CRIT|CRITICAL|PANIC|EXCEPTION)\b/i.test(line)) {
+        return `<span style="color:var(--status-critical)">${safe}</span>`;
+      }
+      if (/\b(WARN|WARNING)\b/i.test(line)) {
+        return `<span style="color:var(--status-elevated)">${safe}</span>`;
+      }
+      return safe;
+    })
+    .join("\n");
+}
 
 function stopLiveLogs(): void {
   if (liveLogTimer) {
@@ -2501,17 +2520,21 @@ function renderOverlayParts(): void {
 
   let html = "";
   if (store.logModal) {
-    const liveLabel = tr(store.config.language, store.logModal.live ? "btn.liveOn" : "btn.liveOff");
+    const T = (k: string) => tr(store.config.language, k);
+    const liveLabel = T(store.logModal.live ? "btn.liveOn" : "btn.liveOff");
     html += `
       <div class="modal-backdrop" role="dialog" aria-modal="true" aria-label="${esc(store.logModal.title)}">
         <div class="modal-head">
           <span class="modal-title">${esc(store.logModal.title)}</span>
           <div class="btn-row">
             ${store.logModal.refresher ? `<button id="btn-live-logs" class="btn ${store.logModal.live ? "active" : ""}" type="button">${liveLabel}</button>` : ""}
+            <button id="btn-copy-logs" class="btn" type="button">${T("log.copy")}</button>
+            <button id="btn-save-logs" class="btn" type="button">${T("log.save")}</button>
             <button id="btn-close-modal" class="icon-btn" type="button" aria-label="Close logs">${icons.close}</button>
           </div>
         </div>
-        <div id="modal-term-out" class="terminal-out">${esc(store.logModal.content)}</div>
+        <input id="inp-log-filter" class="input" type="text" value="${esc(logFilterText)}" placeholder="${T("log.filter")}" aria-label="${T("log.filter")}" style="margin-bottom:6px" />
+        <div id="modal-term-out" class="terminal-out">${formatLogLines(store.logModal.content, logFilterText)}</div>
       </div>
     `;
   }
@@ -2524,6 +2547,35 @@ function renderOverlayParts(): void {
   if (term && store.logModal?.live) {
     term.scrollTop = term.scrollHeight;
   }
+
+  document.getElementById("inp-log-filter")?.addEventListener("input", (e) => {
+    logFilterText = (e.target as HTMLInputElement).value;
+    const out = document.getElementById("modal-term-out");
+    if (out && store.logModal) {
+      out.innerHTML = formatLogLines(store.logModal.content, logFilterText);
+    }
+  });
+
+  document.getElementById("btn-copy-logs")?.addEventListener("click", async () => {
+    if (!store.logModal) return;
+    try {
+      await navigator.clipboard.writeText(store.logModal.content);
+      showToast("Logs copied to clipboard");
+    } catch {
+      showToast("Clipboard copy unavailable");
+    }
+  });
+
+  document.getElementById("btn-save-logs")?.addEventListener("click", () => {
+    if (!store.logModal) return;
+    const blob = new Blob([store.logModal.content], { type: "text/plain" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${store.logModal.title.replace(/[^a-zA-Z0-9._-]+/g, "_")}.log`;
+    a.click();
+    URL.revokeObjectURL(url);
+  });
 
   document.getElementById("btn-live-logs")?.addEventListener("click", () => {
     if (!store.logModal || !store.logModal.refresher) return;
@@ -2539,7 +2591,7 @@ function renderOverlayParts(): void {
           store.logModal.content = await store.logModal.refresher();
           const el = document.getElementById("modal-term-out");
           if (el) {
-            el.textContent = store.logModal.content;
+            el.innerHTML = formatLogLines(store.logModal.content, logFilterText);
             el.scrollTop = el.scrollHeight;
           }
         } catch {
@@ -2606,6 +2658,10 @@ async function refreshDevOps(forceCi = false): Promise<void> {
       const key = `${run.repo}:${run.workflow}`;
       const prev = store.lastCiState.get(key);
       if (prev && prev !== run.conclusion && run.conclusion === "failure") {
+        renderer?.triggerPulse(1.0);
+        triggerHdMascotPulse();
+        playSfx("alert", store.config.sfx_enabled);
+        if (store.config.visual_mode === "mascot") triggerMascotQuote("click", true);
         void api.notifyDesktop(`CI Failed: ${run.repo}`, `${run.workflow} (${run.branch} ${run.sha})`, "critical");
       }
       if (run.conclusion) store.lastCiState.set(key, run.conclusion);
@@ -2621,6 +2677,11 @@ async function refreshDevOps(forceCi = false): Promise<void> {
       const prev = store.lastWatchdogState.get(w.id);
       if (prev !== undefined && prev !== w.up) {
         renderer?.triggerPulse(1.0);
+        triggerHdMascotPulse();
+        if (!w.up) {
+          playSfx("alert", store.config.sfx_enabled);
+          if (store.config.visual_mode === "mascot") triggerMascotQuote("click", true);
+        }
         void api.notifyDesktop(
           w.up ? `Watchdog recovered: ${w.name}` : `Watchdog ALERT: ${w.name} DOWN`,
           `${w.target} (${w.detail})`,

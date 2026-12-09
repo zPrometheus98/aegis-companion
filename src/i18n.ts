@@ -68,6 +68,11 @@ const DICT: Record<LangCode, Record<string, string>> = {
     "devops.defaultUser": "default user",
     "devops.ready": "ready",
     "devops.restarts": "restarts",
+    "devops.namespace": "Namespace",
+    "devops.allNs": "All",
+    "log.filter": "Filter logs (grep)...",
+    "log.copy": "Copy",
+    "log.save": "Save .log",
 
     // Palette
     "pal.placeholder": "/ports, /ping 1.1.1.1, /calc 42*8...",
@@ -243,6 +248,11 @@ const DICT: Record<LangCode, Record<string, string>> = {
     "devops.defaultUser": "пользователь по умолчанию",
     "devops.ready": "готов",
     "devops.restarts": "перезапусков",
+    "devops.namespace": "Namespace",
+    "devops.allNs": "Все",
+    "log.filter": "Фильтр логов (grep)...",
+    "log.copy": "Копировать",
+    "log.save": "Сохранить .log",
 
     // Palette
     "pal.placeholder": "/ports, /ping 1.1.1.1, /calc 42*8...",

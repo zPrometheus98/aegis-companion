@@ -40,6 +40,7 @@ struct RawDockerLine {
 
 fn is_safe_identifier(s: &str) -> bool {
     !s.is_empty()
+        && !s.starts_with('-')
         && s.len() <= 128
         && s.chars()
             .all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '-' | '.' | '@'))
@@ -601,4 +602,21 @@ pub async fn send_desktop_notification(title: &str, body: &str, _urgency: &str) 
         .spawn()
         .map_err(|e| format!("Windows notification failed: {e}"))?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_is_safe_identifier_blocks_flags_and_injection() {
+        assert!(is_safe_identifier("nginx.service"));
+        assert!(is_safe_identifier("user@1000.service"));
+        assert!(is_safe_identifier("abc123_def-456"));
+        assert!(!is_safe_identifier(""));
+        assert!(!is_safe_identifier("-rf"));
+        assert!(!is_safe_identifier("--force"));
+        assert!(!is_safe_identifier("nginx; rm -rf /"));
+        assert!(!is_safe_identifier("foo$(whoami)"));
+    }
 }

@@ -683,6 +683,46 @@ const MASCOT_QUOTES: Record<MascotVariant, QuotePool> = {
       },
     ],
   },
+  v1: {
+    idle: [
+      {
+        en: "MANKIND IS DEAD. BLOOD IS FUEL. DOCKER IS FULL.",
+        ru: "ЧЕЛОВЕЧЕСТВО МЕРТВО. КРОВЬ — ТОПЛИВО. DOCKER ЗАПОЛНЕН.",
+      },
+      {
+        en: "ULTRAKILL TELEMETRY: STYLE RANK — ULTRA-NOMINAL.",
+        ru: "ТЕЛЕМЕТРИЯ ULTRAKILL: РАНГ СТИЛЯ — УЛЬТРА-НОРМА.",
+      },
+      {
+        en: "Optical servo locked. Zero dropped frames, zero escaped daemons.",
+        ru: "Оптический сенсор в цели. Ноль просадок FPS, ноль упавших демонов.",
+      },
+    ],
+    click: [
+      {
+        en: "+PARRY! Packet deflected. Press Ctrl+K to deploy arsenal.",
+        ru: "+PARRY! Пакет отбит. Жми Ctrl+K, чтобы открыть арсенал команд.",
+      },
+      {
+        en: "+RICOSHOT! Ready to snipe runaway processes.",
+        ru: "+RICOSHOT! Готов снять зависшие процессы одним выстрелом.",
+      },
+      {
+        en: "Coins ready. Point me at the failing container.",
+        ru: "Монеты заряжены. Покажи сбойный контейнер.",
+      },
+    ],
+    alert: [
+      {
+        en: "CRITICAL HEAT! +OVERPUMP DETECTED — COOL DOWN HOST IMMEDIATELY!",
+        ru: "КРИТИЧЕСКИЙ ПЕРЕГРЕВ! +OVERPUMP — НЕМЕДЛЕННО ОХЛАДИ ХОСТ!",
+      },
+      {
+        en: "STYLE RANK: CHAOTIC! Runaway CPU load detected!",
+        ru: "РАНГ СТИЛЯ: ХАОС! Зафиксирован критический скачок CPU!",
+      },
+    ],
+  },
 };
 
 export function getRegisteredMascotIds(): string[] {
