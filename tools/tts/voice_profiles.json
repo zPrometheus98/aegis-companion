@@ -1,17 +1,337 @@
 {
-  "glados": {
+  "owl": {
+    "mode": "design",
+    "instruct": "A calm, articulate, slightly synthetic female AI sentinel voice with crisp diction, composed and watchful tone.",
+    "design_text": "All telemetry streams nominal. Optical array calibrated and standing watch over the system perimeter."
+  },
+  "fox": {
+    "mode": "design",
+    "instruct": "An energetic, witty, upbeat young male cyber-scout voice, quick-witted and playful.",
+    "design_text": "Ears up and sensors locked. Scanning all network interfaces for any runaway containers."
+  },
+  "cat": {
+    "mode": "design",
+    "instruct": "A cool, slightly aloof, purring young female voice with dry charm and relaxed cadence.",
+    "design_text": "Everything on the dashboard looks cozy. Wake me up if a server actually catches fire."
+  },
+  "ghost": {
+    "mode": "design",
+    "instruct": "An ethereal, calm, resonant whispered-baritone spectral voice with subtle echo-like poise.",
+    "design_text": "The system aura is steady. I watch the silent threads drifting through your memory."
+  },
+  "poro": {
+    "mode": "design",
+    "instruct": "A tiny, cheerful, high-pitched cute mascot voice, bubbly and enthusiastic.",
+    "design_text": "Yay! Happy fluff! Everything is running smoothly and Poro is ready for snacks!"
+  },
+  "blitz": {
     "mode": "clone",
-    "ref_audio": "public/assets/voices/glados/entry.mp3",
+    "ref_audio": "public/assets/voices/blitz/en_choose.mp3",
     "ref_text": ""
+  },
+  "servoskull": {
+    "mode": "clone",
+    "ref_audio": "public/assets/voices/servoskull/weakness_of_flesh.mp3",
+    "ref_text": ""
+  },
+  "spacemarine": {
+    "mode": "clone",
+    "ref_audio": "public/assets/voices/spacemarine/for_the_emperor.mp3",
+    "ref_text": ""
+  },
+  "allay": {
+    "mode": "design",
+    "instruct": "A light, airy, melodic fairy-like young female voice, gentle and chime-bright.",
+    "design_text": "Tra-la-la! All your services are humming in harmony right now!"
+  },
+  "creeper": {
+    "mode": "design",
+    "instruct": "A tense, raspy, sneaky low-whispering creature voice with sharp hissing sibilants.",
+    "design_text": "Ssssss... walking quietly around your containers. Everything looks intact... for now."
   },
   "ordis": {
     "mode": "clone",
     "ref_audio": "public/assets/voices/ordis/systems_nominal.mp3",
     "ref_text": ""
   },
-  "owl": {
+  "excalibur": {
     "mode": "design",
-    "instruct": "A calm, articulate, slightly synthetic female AI sentinel voice with crisp diction, composed and watchful tone.",
-    "design_text": "All telemetry streams nominal. Optical array calibrated and standing watch over the system perimeter."
+    "instruct": "A disciplined, stoic, noble male warrior voice, calm and focused.",
+    "design_text": "Blade honed and systems aligned. Standing ready for your next command, Tenno."
+  },
+  "umbra": {
+    "mode": "design",
+    "instruct": "A deep, gravelly, brooding male warrior voice, intense and weathered.",
+    "design_text": "Out of the shadow I keep watch. No anomaly escapes my sight."
+  },
+  "bt7274": {
+    "mode": "design",
+    "instruct": "A deep, steady, polite military AI titan voice, measured, protective, and robotic-warm.",
+    "design_text": "Protocol one: link to Pilot. All host telemetry and reactor systems are nominal."
+  },
+  "claptrap": {
+    "mode": "clone",
+    "ref_audio": "public/assets/voices/claptrap/booyah.mp3",
+    "ref_text": ""
+  },
+  "v1": {
+    "mode": "design",
+    "instruct": "A cold, clipped, monotonic synthetic combat-machine voice, rapid and emotionless.",
+    "design_text": "System check complete. Telemetry nominal. Awaiting next combat directive."
+  },
+  "hk47": {
+    "mode": "clone",
+    "ref_audio": "public/assets/voices/hk47/expletive.mp3",
+    "ref_text": ""
+  },
+  "glados": {
+    "mode": "clone",
+    "ref_audio": "public/assets/voices/glados/entry.mp3",
+    "ref_text": ""
+  },
+  "tachikoma": {
+    "mode": "design",
+    "instruct": "A bright, curious, childlike high-pitched robotic AI voice, enthusiastic and bubbly.",
+    "design_text": "Hey Batou-san! All our sensors are super clean and synced up today!"
+  },
+  "doomslayer": {
+    "mode": "design",
+    "instruct": "An ultra-deep, gravelly, intimidating low bass male voice, terse and relentless.",
+    "design_text": "Systems locked. Core steady. Ready to rip and tear runaway processes."
+  },
+  "masterchief": {
+    "mode": "clone",
+    "ref_audio": "public/assets/voices/masterchief/weapon.mp3",
+    "ref_text": ""
+  },
+  "samus": {
+    "mode": "design",
+    "instruct": "A composed, confident, serious adult female bounty-hunter voice, clear and steady.",
+    "design_text": "Scan visor complete. All suit and host parameters are within normal range."
+  },
+  "pipboy": {
+    "mode": "design",
+    "instruct": "A cheerful, retro 1950s radio-announcer male voice, upbeat and slightly tinny.",
+    "design_text": "Good morning, Vault Dweller! Your S.P.E.C.I.A.L. system stats are looking great!"
+  },
+  "wheatley": {
+    "mode": "clone",
+    "ref_audio": "public/assets/voices/wheatley/hello.mp3",
+    "ref_text": ""
+  },
+  "companioncube": {
+    "mode": "design",
+    "instruct": "A soft, warm, gentle, reassuring gender-neutral voice, tender and polite.",
+    "design_text": "Everything is peaceful and steady. Thank you for keeping me on your desk."
+  },
+  "hollowknight": {
+    "mode": "design",
+    "instruct": "A quiet, solemn, hollow-toned soft male voice, calm and minimal.",
+    "design_text": "The lantern burns steady. The vessel holds strong against the load."
+  },
+  "sans": {
+    "mode": "design",
+    "instruct": "A laid-back, lazy, deadpan low-mid male voice with casual comedic timing.",
+    "design_text": "hey pal. looks like your cpu is chillin. guess i can keep nappin."
+  },
+  "eva01": {
+    "mode": "design",
+    "instruct": "A serious, resonant, commanding female tactical-bridge announcer voice.",
+    "design_text": "Synchronization ratio stable. All internal telemetry systems nominal."
+  },
+  "pikachu": {
+    "mode": "design",
+    "instruct": "A cute, energetic, bright high-pitched mascot voice, cheerful and electric.",
+    "design_text": "Pika-pika! Full charge and ready! All systems sparking cleanly!"
+  },
+  "totoro": {
+    "mode": "design",
+    "instruct": "A warm, deep, gentle booming-soft grandfatherly creature voice, cozy and soothing.",
+    "design_text": "Mrrrow... a gentle breeze blows through the forest. Everything is calm."
+  },
+  "pochita": {
+    "mode": "design",
+    "instruct": "A cute, gruff-yet-adorable small puppy-like energetic voice, loyal and eager.",
+    "design_text": "Woof! Pochita is watching your processes! Everything is safe!"
+  },
+  "chopper": {
+    "mode": "design",
+    "instruct": "An expressive, earnest, high-pitched young anime doctor voice, caring and excitable.",
+    "design_text": "Vitals look completely healthy! I checked every single metric myself!"
+  },
+  "gundam": {
+    "mode": "design",
+    "instruct": "A resolute, earnest young male mecha-pilot voice, crisp and heroic.",
+    "design_text": "All thrusters and telemetry green. Mobile suit standing by for launch."
+  },
+  "alphonse": {
+    "mode": "design",
+    "instruct": "A kind, earnest, slightly metallic-resonant young male voice, polite and warm.",
+    "design_text": "Everything is balanced nicely. Let me know if you need a hand with the logs!"
+  },
+  "grogu": {
+    "mode": "design",
+    "instruct": "A tiny, gentle, sweet baby-like soft voice, curious and innocent.",
+    "design_text": "Coo! Everything looks shiny and quiet on the ship today."
+  },
+  "r2d2": {
+    "mode": "design",
+    "instruct": "A brisk, chirpy, expressive small droid voice with upbeat rhythmic cadence.",
+    "design_text": "Beep-boop! Telemetry diagnostics complete and all systems are green!"
+  },
+  "bmo": {
+    "mode": "clone",
+    "ref_audio": "public/assets/voices/bmo/games.mp3",
+    "ref_text": ""
+  },
+  "bender": {
+    "mode": "clone",
+    "ref_audio": "public/assets/voices/bender/classic.mp3",
+    "ref_text": ""
+  },
+  "dalek": {
+    "mode": "clone",
+    "ref_audio": "public/assets/voices/dalek/exterminate.mp3",
+    "ref_text": ""
+  },
+  "jinx": {
+    "mode": "clone",
+    "ref_audio": "public/assets/voices/jinx/en_choose.mp3",
+    "ref_text": ""
+  },
+  "thresh": {
+    "mode": "clone",
+    "ref_audio": "public/assets/voices/thresh/en_choose.mp3",
+    "ref_text": ""
+  },
+  "jhin": {
+    "mode": "clone",
+    "ref_audio": "public/assets/voices/jhin/en_choose.mp3",
+    "ref_text": ""
+  },
+  "teemo": {
+    "mode": "clone",
+    "ref_audio": "public/assets/voices/teemo/en_choose.mp3",
+    "ref_text": ""
+  },
+  "ahri": {
+    "mode": "clone",
+    "ref_audio": "public/assets/voices/ahri/en_choose.mp3",
+    "ref_text": ""
+  },
+  "gojo": {
+    "mode": "clone",
+    "ref_audio": "public/assets/voices/gojo/domain.mp3",
+    "ref_text": ""
+  },
+  "luffy": {
+    "mode": "clone",
+    "ref_audio": "public/assets/voices/luffy/laugh.mp3",
+    "ref_text": ""
+  },
+  "naruto": {
+    "mode": "design",
+    "instruct": "A loud, passionate, determined young male anime-hero voice, energetic and upbeat.",
+    "design_text": "Believe it! All systems are running at full power, dattebayo!"
+  },
+  "zero_two": {
+    "mode": "design",
+    "instruct": "A playful, teasing, confident young female voice with smooth melodic charm.",
+    "design_text": "Everything is running smoothly, darling. Ready when you are."
+  },
+  "levi": {
+    "mode": "design",
+    "instruct": "A cold, clipped, flat-toned mature male voice, calm, strict, and unbothered.",
+    "design_text": "Tch. The system is clean and quiet. Keep it that way."
+  },
+  "volt": {
+    "mode": "design",
+    "instruct": "A brisk, electric, confident young male voice, fast-paced and sharp.",
+    "design_text": "Current flowing clean! All host circuits running at peak velocity."
+  },
+  "mag": {
+    "mode": "design",
+    "instruct": "A clear, focused, poised young female tactical voice, steady and precise.",
+    "design_text": "Magnetic fields aligned. All system metrics are stable."
+  },
+  "mesa": {
+    "mode": "design",
+    "instruct": "A cool, dry-witted, confident female gunslinger voice with slight southern drawl.",
+    "design_text": "Everything's quiet on the range. Keep your fingers ready on the trigger."
+  },
+  "wisp": {
+    "mode": "design",
+    "instruct": "A serene, airy, graceful female voice, soft yet radiant and calm.",
+    "design_text": "Reservoirs shimmering steadily. All systems floating in balance."
+  },
+  "gauss": {
+    "mode": "design",
+    "instruct": "A hyper-energetic, fast-talking, excited young male racer voice.",
+    "design_text": "Redline ready! Zero lag, full speed, let's keep those frames flying!"
+  },
+  "arthur": {
+    "mode": "design",
+    "instruct": "A gritty, grounded, weary-yet-determined British male soldier voice, mid-30s.",
+    "design_text": "Hex team standing by. All local systems are green across the board."
+  },
+  "aoi": {
+    "mode": "design",
+    "instruct": "A lively, warm, upbeat young female voice, friendly and expressive.",
+    "design_text": "All mag-locks look super clean! Ready to jump into the logs whenever you are!"
+  },
+  "amir": {
+    "mode": "design",
+    "instruct": "A fast-talking, nerdy, super-enthusiastic young male hacker voice.",
+    "design_text": "Zero packet loss, low ping, total netrunner perfection right here!"
+  },
+  "eleanor": {
+    "mode": "design",
+    "instruct": "A poised, intellectual, slightly mysterious mature female voice with rich tone.",
+    "design_text": "The signal is clear and undisturbed. All threads remain in harmony."
+  },
+  "lettie": {
+    "mode": "design",
+    "instruct": "A sharp, no-nonsense, pragmatic female field-medic voice, brisk and caring.",
+    "design_text": "Vitals are steady for now. Don't push the hardware too hard."
+  },
+  "quincy": {
+    "mode": "design",
+    "instruct": "A cocky, sharp-tongued British male sniper voice, laid-back and confident.",
+    "design_text": "Got eyes on the whole perimeter. Everything's clean from up here, mate."
+  },
+  "flare": {
+    "mode": "design",
+    "instruct": "A charismatic, flamboyant, theatrical rockstar male voice, bold and expressive.",
+    "design_text": "Soundcheck complete! Your rig's humming like a sold-out arena tonight!"
+  },
+  "kaya": {
+    "mode": "design",
+    "instruct": "A bright, curious, clever young female scientist voice, crisp and enthusiastic.",
+    "design_text": "Quantum containment stable! All system equations are balancing nicely."
+  },
+  "velimir": {
+    "mode": "design",
+    "instruct": "A deep, gruff, warm-hearted Slavic-accented mature male voice, steady and relaxed.",
+    "design_text": "Snow Globe's holding steady. Fans are quiet and cores are nice and frosty."
+  },
+  "minerva": {
+    "mode": "design",
+    "instruct": "A sharp, commanding, slightly sarcastic mature female voice, crisp and authoritative.",
+    "design_text": "Containment nominal. Zero toxic leaks across your local stack."
+  },
+  "marie": {
+    "mode": "design",
+    "instruct": "A composed, elegant, focused young female voice, clear and poised.",
+    "design_text": "Telemetry is balanced and quiet. Standing ready for your next command."
+  },
+  "lyon": {
+    "mode": "design",
+    "instruct": "A steady, earnest, calm male voice, clear and reliable.",
+    "design_text": "All services are running smoothly. Ready whenever you need a check."
+  },
+  "roathe": {
+    "mode": "design",
+    "instruct": "A deep, resolute, serious male voice, firm and measured.",
+    "design_text": "Perimeter secure. Reactor heat and system load are within safe limits."
   }
 }

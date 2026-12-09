@@ -1662,5 +1662,83 @@
       "en": "Toxic spike! Critical alert reported by monitoring!",
       "ru": "Токсичный всплеск! Мониторинг сообщает о критическом алерте!"
     }
+  },
+  "marie": {
+    "cpu_critical": {
+      "en": "Thermal warning! CPU load has crossed the critical limit!",
+      "ru": "Тепловое предупреждение! Нагрузка CPU превысила критический предел!"
+    },
+    "watchdog_down": {
+      "en": "Signal lost! A watchdog endpoint is no longer responding.",
+      "ru": "Сигнал потерян! Сервис Watchdog больше не отвечает."
+    },
+    "watchdog_up": {
+      "en": "Link restored! The endpoint is back online.",
+      "ru": "Связь восстановлена! Сервис снова в сети."
+    },
+    "ci_failed": {
+      "en": "The CI pipeline failed. Check the build logs.",
+      "ru": "Пайплайн CI завершился ошибкой. Проверьте логи сборки."
+    },
+    "timer_done": {
+      "en": "Focus timer complete. Ready for the next step.",
+      "ru": "Таймер фокуса завершён. Готова к следующему шагу."
+    },
+    "monitoring_alert": {
+      "en": "Critical alert detected in monitoring!",
+      "ru": "В мониторинге зафиксирован критический алерт!"
+    }
+  },
+  "lyon": {
+    "cpu_critical": {
+      "en": "Careful! CPU temperature and load are critical!",
+      "ru": "Осторожно! Температура и нагрузка CPU критические!"
+    },
+    "watchdog_down": {
+      "en": "Watchdog alert: a monitored service went down.",
+      "ru": "Тревога Watchdog: отслеживаемый сервис упал."
+    },
+    "watchdog_up": {
+      "en": "The service has recovered and is back online.",
+      "ru": "Сервис восстановился и снова в сети."
+    },
+    "ci_failed": {
+      "en": "CI build failed. Time to inspect what broke.",
+      "ru": "Сборка CI упала. Пора проверить, что сломалось."
+    },
+    "timer_done": {
+      "en": "Focus timer finished. Take a quick look.",
+      "ru": "Таймер фокуса окончен. Время подвести итог."
+    },
+    "monitoring_alert": {
+      "en": "Monitoring raised a critical alert!",
+      "ru": "Мониторинг поднял критический алерт!"
+    }
+  },
+  "roathe": {
+    "cpu_critical": {
+      "en": "Reactor heat critical! Trim those runaway processes!",
+      "ru": "Критический нагрев! Притормози лишние процессы!"
+    },
+    "watchdog_down": {
+      "en": "Endpoint down! Watchdog lost the connection!",
+      "ru": "Сервис упал! Watchdog потерял соединение!"
+    },
+    "watchdog_up": {
+      "en": "Connection re-established. Endpoint is back.",
+      "ru": "Соединение восстановлено. Сервис снова в строю."
+    },
+    "ci_failed": {
+      "en": "The CI run failed. Check the error logs.",
+      "ru": "Запуск CI провалился. Проверь логи ошибок."
+    },
+    "timer_done": {
+      "en": "Focus timer complete.",
+      "ru": "Таймер фокуса завершён."
+    },
+    "monitoring_alert": {
+      "en": "Critical alert in monitoring! Immediate check needed.",
+      "ru": "Критический алерт в мониторинге! Нужна проверка."
+    }
   }
 }

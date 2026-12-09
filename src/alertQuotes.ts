@@ -15,7 +15,75 @@ export interface BilingualAlertLine {
 }
 
 export const GENERATED_ALERT_AUDIO_MASCOTS = new Set<string>(
-  []
+  [
+  "ahri",
+  "allay",
+  "alphonse",
+  "amir",
+  "aoi",
+  "arthur",
+  "bender",
+  "blitz",
+  "bmo",
+  "bt7274",
+  "cat",
+  "chopper",
+  "claptrap",
+  "companioncube",
+  "creeper",
+  "dalek",
+  "doomslayer",
+  "eleanor",
+  "eva01",
+  "excalibur",
+  "flare",
+  "fox",
+  "gauss",
+  "ghost",
+  "glados",
+  "gojo",
+  "grogu",
+  "gundam",
+  "hk47",
+  "hollowknight",
+  "jhin",
+  "jinx",
+  "kaya",
+  "lettie",
+  "levi",
+  "luffy",
+  "lyon",
+  "mag",
+  "marie",
+  "masterchief",
+  "mesa",
+  "minerva",
+  "naruto",
+  "ordis",
+  "owl",
+  "pikachu",
+  "pipboy",
+  "pochita",
+  "poro",
+  "quincy",
+  "r2d2",
+  "roathe",
+  "samus",
+  "sans",
+  "servoskull",
+  "spacemarine",
+  "tachikoma",
+  "teemo",
+  "thresh",
+  "totoro",
+  "umbra",
+  "v1",
+  "velimir",
+  "volt",
+  "wheatley",
+  "wisp",
+  "zero_two"
+]
 );
 
 export const ALERT_QUOTES: Record<MascotVariant, Record<AlertQuoteKind, BilingualAlertLine>> = {
@@ -1685,80 +1753,80 @@ export const ALERT_QUOTES: Record<MascotVariant, Record<AlertQuoteKind, Bilingua
   },
   "marie": {
     "cpu_critical": {
-      "en": "Sol preserve us! A fierce thermal tempest rises in the CPU!",
-      "ru": "Храни нас Сол! В CPU поднимается яростная тепловая буря!"
+      "en": "Thermal warning! CPU load has crossed the critical limit!",
+      "ru": "Тепловое предупреждение! Нагрузка CPU превысила критический предел!"
     },
     "watchdog_down": {
-      "en": "A candle in La Cathédrale went out — a watchdog service is down!",
-      "ru": "В La Cathédrale погасла свеча — сервис Watchdog недоступен!"
+      "en": "Signal lost! A watchdog endpoint is no longer responding.",
+      "ru": "Сигнал потерян! Сервис Watchdog больше не отвечает."
     },
     "watchdog_up": {
-      "en": "Sol be praised — the fallen service has returned to the light.",
-      "ru": "Хвала Солу — упавший сервис вернулся к свету."
+      "en": "Link restored! The endpoint is back online.",
+      "ru": "Связь восстановлена! Сервис снова в сети."
     },
     "ci_failed": {
-      "en": "The CI rite faltered. Tend gently to the broken build.",
-      "ru": "Обряд CI оступился. Осторожно исправь сломанную сборку."
+      "en": "The CI pipeline failed. Check the build logs.",
+      "ru": "Пайплайн CI завершился ошибкой. Проверьте логи сборки."
     },
     "timer_done": {
-      "en": "The cathedral bell tolls softly — your timer has completed.",
-      "ru": "Колокол собора мягко прозвенел — ваш таймер завершён."
+      "en": "Focus timer complete. Ready for the next step.",
+      "ru": "Таймер фокуса завершён. Готова к следующему шагу."
     },
     "monitoring_alert": {
-      "en": "Mercy! Monitoring rings a critical warning across the parish!",
-      "ru": "Милосердие! Мониторинг бьёт критическую тревогу по всему приходу!"
+      "en": "Critical alert detected in monitoring!",
+      "ru": "В мониторинге зафиксирован критический алерт!"
     }
   },
   "lyon": {
     "cpu_critical": {
-      "en": "Condemnation! A runaway thread breaks the covenant — check the CPU!",
-      "ru": "Осуждение! Сорвавшийся поток нарушает завет — проверь CPU!"
+      "en": "Careful! CPU temperature and load are critical!",
+      "ru": "Осторожно! Температура и нагрузка CPU критические!"
     },
     "watchdog_down": {
-      "en": "A watchdog service has fallen into silence. Investigate at once.",
-      "ru": "Сервис Watchdog погрузился в тишину. Проверь немедленно."
+      "en": "Watchdog alert: a monitored service went down.",
+      "ru": "Тревога Watchdog: отслеживаемый сервис упал."
     },
     "watchdog_up": {
-      "en": "Absolution granted. The watchdog endpoint is restored.",
-      "ru": "Отпущение даровано. Сервис Watchdog восстановлен."
+      "en": "The service has recovered and is back online.",
+      "ru": "Сервис восстановился и снова в сети."
     },
     "ci_failed": {
-      "en": "The CI pipeline failed its trial. Examine the logs in penance.",
-      "ru": "Пайплайн CI не прошёл испытание. Изучи логи."
+      "en": "CI build failed. Time to inspect what broke.",
+      "ru": "Сборка CI упала. Пора проверить, что сломалось."
     },
     "timer_done": {
-      "en": "The vigil ends. Your timer has reached zero.",
-      "ru": "Бдение окончено. Твой таймер дошёл до нуля."
+      "en": "Focus timer finished. Take a quick look.",
+      "ru": "Таймер фокуса окончен. Время подвести итог."
     },
     "monitoring_alert": {
-      "en": "Critical omen! Monitoring reports a severe anomaly!",
-      "ru": "Критическое знамение! Мониторинг сообщает о серьёзной аномалии!"
+      "en": "Monitoring raised a critical alert!",
+      "ru": "Мониторинг поднял критический алерт!"
     }
   },
   "roathe": {
     "cpu_critical": {
-      "en": "Heresy in the silicon! CPU thermal ceiling breached — purge it now!",
-      "ru": "Ересь в кремнии! Пробит тепловой потолок CPU — выжги это немедленно!"
+      "en": "Reactor heat critical! Trim those runaway processes!",
+      "ru": "Критический нагрев! Притормози лишние процессы!"
     },
     "watchdog_down": {
-      "en": "Insubordination! A watchdog service has collapsed!",
-      "ru": "Неповиновение! Сервис Watchdog рухнул!"
+      "en": "Endpoint down! Watchdog lost the connection!",
+      "ru": "Сервис упал! Watchdog потерял соединение!"
     },
     "watchdog_up": {
-      "en": "Order restored. The errant service is back in line.",
-      "ru": "Порядок восстановлен. Сбойный сервис снова в строю."
+      "en": "Connection re-established. Endpoint is back.",
+      "ru": "Соединение восстановлено. Сервис снова в строю."
     },
     "ci_failed": {
-      "en": "Unacceptable! The CI build failed — execute a fix immediately.",
-      "ru": "Недопустимо! Сборка CI провалилась — немедленно исправь."
+      "en": "The CI run failed. Check the error logs.",
+      "ru": "Запуск CI провалился. Проверь логи ошибок."
     },
     "timer_done": {
-      "en": "Your allotted time has expired. Report for duty.",
-      "ru": "Отведённое время истекло. К исполнению."
+      "en": "Focus timer complete.",
+      "ru": "Таймер фокуса завершён."
     },
     "monitoring_alert": {
-      "en": "Sound the inferno! Monitoring fired a critical alert!",
-      "ru": "Поднять тревогу! Мониторинг выдал критический алерт!"
+      "en": "Critical alert in monitoring! Immediate check needed.",
+      "ru": "Критический алерт в мониторинге! Нужна проверка."
     }
   }
 };

@@ -4,6 +4,7 @@ dist/
 src-tauri/target/
 tools/tts/.venv/
 tools/tts/.cache_ref/
+tools/tts/__pycache__/
 
 # Logs & local environment
 *.log
