@@ -87,6 +87,9 @@ export const api = {
   openExternalUrl: (url: string) => invoke<void>("open_external_url", { url }),
   openConfigDir: () => invoke<string>("open_config_dir"),
   resetConfig: () => invoke<AppConfig>("reset_config"),
+  getDiagnostics: () => invoke<import("./types").DiagnosticsReport>("get_diagnostics"),
+  exportConfigJson: () => invoke<string>("export_config_json"),
+  importConfigJson: (raw: string) => invoke<AppConfig>("import_config_json", { raw }),
 };
 
 export const winApi = {

@@ -20,3 +20,8 @@ pub fn hidden_std_command(program: &str) -> std::process::Command {
     cmd.creation_flags(CREATE_NO_WINDOW);
     cmd
 }
+
+#[cfg(not(target_os = "windows"))]
+pub fn hidden_std_command(program: &str) -> std::process::Command {
+    std::process::Command::new(program)
+}

@@ -149,6 +149,9 @@ const DICT: Record<LangCode, Record<string, string>> = {
     "btn.autoOff": "Auto: Off",
     "btn.openConfig": "Open Config Folder",
     "btn.resetDefaults": "Reset Defaults",
+    "btn.diagnostics": "Diagnostics",
+    "btn.exportCfg": "Export JSON",
+    "btn.importCfg": "Import JSON",
     "btn.liveOn": "Live: On",
     "btn.liveOff": "Live: Off",
     "btn.snapTL": "Snap Top-Left",
@@ -317,6 +320,9 @@ const DICT: Record<LangCode, Record<string, string>> = {
     "btn.autoOff": "Авто: Выкл",
     "btn.openConfig": "Папка конфига",
     "btn.resetDefaults": "Сбросить",
+    "btn.diagnostics": "Диагностика",
+    "btn.exportCfg": "Экспорт JSON",
+    "btn.importCfg": "Импорт JSON",
     "btn.liveOn": "Live: Вкл",
     "btn.liveOff": "Live: Выкл",
     "btn.snapTL": "Верх-лево",
@@ -338,6 +344,10 @@ const DICT: Record<LangCode, Record<string, string>> = {
     "chk.alphaErr": "Прозрачность: прозрачные пиксели не найдены",
   },
 };
+
+export function getDictKeys(lang: LangCode): string[] {
+  return Object.keys(DICT[lang]).sort();
+}
 
 export function tr(lang: string | undefined, key: string): string {
   const code: LangCode = lang === "ru" ? "ru" : "en";

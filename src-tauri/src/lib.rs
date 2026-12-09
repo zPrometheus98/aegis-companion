@@ -244,6 +244,70 @@ fn play_mascot_voice(app: tauri::AppHandle, path: String, volume: f32) -> Result
     audio::play_voice_bytes(bytes, volume)
 }
 
+#[derive(serde::Serialize)]
+struct ToolProbe {
+    name: String,
+    available: bool,
+}
+
+#[derive(serde::Serialize)]
+struct DiagnosticsReport {
+    app_version: String,
+    schema_version: u32,
+    os: String,
+    arch: String,
+    config_path: String,
+    custom_visuals_count: usize,
+    tools: Vec<ToolProbe>,
+}
+
+fn probe_cli_available(bin: &str, arg: &str) -> bool {
+    crate::cmd_util::hidden_std_command(bin)
+        .arg(arg)
+        .output()
+        .map(|o| o.status.success())
+        .unwrap_or(false)
+}
+
+#[tauri::command]
+fn get_diagnostics(state: State<'_, AppState>) -> DiagnosticsReport {
+    let schema_version = state.config.lock().map(|c| c.schema_version).unwrap_or(1);
+    let custom_visuals_count = packs::list_custom_visuals().len();
+    let tools = vec![
+        ToolProbe { name: "docker".to_string(), available: probe_cli_available("docker", "--version") },
+        ToolProbe { name: "kubectl".to_string(), available: probe_cli_available("kubectl", "version") },
+        ToolProbe { name: "ssh".to_string(), available: probe_cli_available("ssh", "-V") },
+        #[cfg(not(target_os = "windows"))]
+        ToolProbe { name: "systemctl".to_string(), available: probe_cli_available("systemctl", "--version") },
+        #[cfg(target_os = "windows")]
+        ToolProbe { name: "powershell".to_string(), available: probe_cli_available("powershell", "-Version") },
+    ];
+    DiagnosticsReport {
+        app_version: env!("CARGO_PKG_VERSION").to_string(),
+        schema_version,
+        os: std::env::consts::OS.to_string(),
+        arch: std::env::consts::ARCH.to_string(),
+        config_path: config::config_path().to_string_lossy().to_string(),
+        custom_visuals_count,
+        tools,
+    }
+}
+
+#[tauri::command]
+fn export_config_json(state: State<'_, AppState>) -> Result<String, String> {
+    let guard = state.config.lock().map_err(|_| "Config lock poisoned".to_string())?;
+    config::export_config_json(&guard)
+}
+
+#[tauri::command]
+fn import_config_json(state: State<'_, AppState>, raw: String) -> Result<AppConfig, String> {
+    let mut guard = state.config.lock().map_err(|_| "Config lock poisoned".to_string())?;
+    let next = config::parse_import_config(&raw, &guard)?;
+    config::save_config(&next)?;
+    *guard = next.clone();
+    Ok(next)
+}
+
 #[tauri::command]
 fn stop_mascot_voice() {
     audio::stop_voice();
@@ -599,6 +663,9 @@ pub fn run() {
             toggle_audio_mute,
             play_mascot_voice,
             stop_mascot_voice,
+            get_diagnostics,
+            export_config_json,
+            import_config_json,
             get_custom_packs,
             list_custom_visuals,
             add_custom_visual,

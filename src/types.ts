@@ -23,6 +23,7 @@ export type MascotVariant =
   | "ordis"
   | "excalibur"
   | "umbra"
+  | "bt7274"
   | (string & {});
 export type ThemeId = "cyan" | "crimson" | "gold" | "emerald";
 export type StatusLevel = "nominal" | "elevated" | "critical";
@@ -87,6 +88,7 @@ export interface QuickSnippet {
 }
 
 export interface AppConfig {
+  schema_version: number;
   visual_mode: VisualMode;
   core_variant: CoreVariant;
   mascot_variant: MascotVariant;
@@ -178,6 +180,16 @@ export interface CustomQuotePack {
   idle: string[];
   click: string[];
   alert: string[];
+}
+
+export interface DiagnosticsReport {
+  app_version: string;
+  schema_version: number;
+  os: string;
+  arch: string;
+  config_path: string;
+  custom_visuals_count: number;
+  tools: { name: string; available: boolean }[];
 }
 
 export interface CustomVisual {

@@ -1,189 +1,24 @@
 import "./styles/main.css";
 import { api, isTauriRuntime, winApi } from "./api";
+import { CORE_VARIANTS, HD_MASCOT_ASSETS, MASCOT_VARIANTS, THEMES } from "./catalog";
 import { icons } from "./icons";
 import { tr } from "./i18n";
 import { pickMascotQuote, registerCustomPacks } from "./quotes";
 import { CompanionRenderer } from "./renderer/coreRenderer";
 import { MascotCanvasRenderer } from "./renderer/mascotRenderer";
 import { LiveAudioReactor, playSfx } from "./sfx";
+import { DEFAULT_CONFIG, store, type ActiveTab, type DevOpsSubTab } from "./store";
+import {
+  esc,
+  fmtBytesMb,
+  fmtCountdown,
+  fmtSpeed,
+  fmtUptime,
+  parseDurationSecs,
+  renderSparkline,
+} from "./utils";
 import { playMascotSynthVoice, playMascotVoice, stopMascotVoice } from "./voice";
-import type {
-  AppConfig,
-  AudioStatus,
-  CoreVariant,
-  CustomVisual,
-  DockerListResult,
-  GitHubCiResult,
-  K8sContextsResult,
-  K8sPodListResult,
-  MascotVariant,
-  MonitoringResult,
-  PaletteOutput,
-  SshHostEntry,
-  SystemdUnitStatus,
-  TelemetrySnapshot,
-  ThemeId,
-  UpdateCheckResult,
-  VisualMode,
-  WatchdogResult,
-} from "./types";
-
-const THEMES: { id: ThemeId; label: string }[] = [
-  { id: "cyan", label: "Obsidian Cyan" },
-  { id: "crimson", label: "Mechanicus Crimson" },
-  { id: "gold", label: "Orokin Gold" },
-  { id: "emerald", label: "Emerald Matrix" },
-];
-
-const CORE_VARIANTS: { id: CoreVariant; label: string }[] = [
-  { id: "aegis", label: "Aegis" },
-  { id: "singularity", label: "Singularity" },
-  { id: "prism", label: "Prism" },
-  { id: "pulse", label: "Pulse" },
-  { id: "hextech", label: "LoL Hextech" },
-  { id: "mechanicus", label: "WH40k Cog" },
-  { id: "ender", label: "MC Ender" },
-  { id: "void", label: "WF Void" },
-];
-
-const MASCOT_VARIANTS: { id: MascotVariant; label: string }[] = [
-  { id: "owl", label: "Owl" },
-  { id: "fox", label: "Fox" },
-  { id: "cat", label: "Cat" },
-  { id: "ghost", label: "Ghost" },
-  { id: "poro", label: "LoL Poro" },
-  { id: "blitz", label: "LoL Blitz" },
-  { id: "servoskull", label: "WH40k Skull" },
-  { id: "spacemarine", label: "WH40k Marine" },
-  { id: "allay", label: "MC Allay" },
-  { id: "creeper", label: "MC Creeper" },
-  { id: "ordis", label: "WF Ordis" },
-  { id: "excalibur", label: "WF Excalibur" },
-  { id: "umbra", label: "WF Umbra" },
-];
-
-const HD_MASCOT_ASSETS: Record<MascotVariant, string> = {
-  owl: "/assets/aegis-mascot.png",
-  fox: "/assets/mascots/fox.png",
-  cat: "/assets/mascots/cat.png",
-  ghost: "/assets/mascots/ghost.png",
-  poro: "/assets/mascots/poro.png",
-  blitz: "/assets/mascots/blitz.png",
-  servoskull: "/assets/mascots/servoskull.png",
-  spacemarine: "/assets/mascots/spacemarine.png",
-  allay: "/assets/mascots/allay.png",
-  creeper: "/assets/mascots/creeper.png",
-  ordis: "/assets/mascots/ordis.png",
-  excalibur: "/assets/mascots/excalibur.png",
-  umbra: "/assets/mascots/umbra.png",
-};
-
-type ActiveTab = "telemetry" | "devops" | "palette" | "settings";
-type DevOpsSubTab = "docker" | "systemd" | "watchdog" | "ssh" | "k8s" | "ci" | "alerts";
-
-interface AppStore {
-  config: AppConfig;
-  autostart: boolean;
-  telemetry: TelemetrySnapshot | null;
-  audio: AudioStatus | null;
-  docker: DockerListResult | null;
-  systemd: SystemdUnitStatus[];
-  watchdog: WatchdogResult[];
-  sshHosts: SshHostEntry[];
-  k8s: K8sPodListResult | null;
-  k8sContexts: K8sContextsResult | null;
-  githubCi: GitHubCiResult | null;
-  monitoring: MonitoringResult | null;
-  clipboardHistory: string[];
-  customVisuals: CustomVisual[];
-  activeTab: ActiveTab;
-  devopsSub: DevOpsSubTab;
-  paletteOut: PaletteOutput | null;
-  paletteBusy: boolean;
-  logModal: { title: string; content: string; live?: boolean; refresher?: () => Promise<string> } | null;
-  toast: string | null;
-  lastWatchdogState: Map<string, boolean>;
-  lastCiState: Map<string, string>;
-  updateInfo: UpdateCheckResult | null;
-  updateDismissed: boolean;
-  updateChecking: boolean;
-  updateInstalling: boolean;
-}
-
-const DEFAULT_CONFIG: AppConfig = {
-  visual_mode: "core",
-  core_variant: "aegis",
-  mascot_variant: "owl",
-  theme: "cyan",
-  compact_mode: false,
-  floating_mode: false,
-  quotes_enabled: true,
-  always_on_top: true,
-  watched_units: ["docker.service", "NetworkManager.service", "sshd.service", "pipewire.service"],
-  watchdog_targets: [
-    { id: "cf-dns", name: "Cloudflare 1.1.1.1", kind: "tcp", target: "1.1.1.1:443", enabled: true },
-    { id: "gh-api", name: "GitHub API", kind: "http", target: "https://api.github.com", enabled: true },
-  ],
-  quick_snippets: [
-    { id: "disk", name: "Disk usage", command: "df -hT -x tmpfs -x devtmpfs" },
-    { id: "ports", name: "Listening ports", command: "ss -tulnp" },
-    { id: "mem", name: "Memory summary", command: "free -h" },
-  ],
-  alert_cpu_temp_c: 85,
-  alert_cpu_pct: 90,
-  monitoring_kind: "prometheus",
-  monitoring_url: "",
-  monitoring_token: "",
-  monitoring_min_severity: "warning",
-  sfx_enabled: true,
-  night_mode: false,
-  llm_enabled: false,
-  llm_endpoint: "http://127.0.0.1:11434/v1/chat/completions",
-  llm_model: "llama3.2",
-  llm_api_key: "",
-  auto_check_updates: true,
-  window_opacity: 1.0,
-  mascot_hd_skins: true,
-  language: "en",
-  global_hotkey: "Alt+Shift+A",
-  window_x: null,
-  window_y: null,
-  window_w: null,
-  window_h: null,
-  github_repos: ["zPrometheus98/aegis-companion"],
-  voice_enabled: true,
-  voice_volume: 0.75,
-  voice_on_idle: false,
-};
-
-const store: AppStore = {
-  config: structuredClone(DEFAULT_CONFIG),
-  autostart: false,
-  telemetry: null,
-  audio: null,
-  docker: null,
-  systemd: [],
-  watchdog: [],
-  sshHosts: [],
-  k8s: null,
-  k8sContexts: null,
-  githubCi: null,
-  monitoring: null,
-  clipboardHistory: [],
-  customVisuals: [],
-  activeTab: "telemetry",
-  devopsSub: "docker",
-  paletteOut: null,
-  paletteBusy: false,
-  logModal: null,
-  toast: null,
-  lastWatchdogState: new Map(),
-  lastCiState: new Map(),
-  updateInfo: null,
-  updateDismissed: false,
-  updateChecking: false,
-  updateInstalling: false,
-};
+import type { CoreVariant, MascotVariant, ThemeId, VisualMode } from "./types";
 
 let renderer: CompanionRenderer | null = null;
 let mascotRenderer: MascotCanvasRenderer | null = null;
@@ -207,24 +42,6 @@ interface FocusTimerState {
 }
 let focusTimer: FocusTimerState | null = null;
 let focusTickInterval = 0;
-
-function parseDurationSecs(raw: string): number | null {
-  const m = raw.trim().toLowerCase().match(/^(\d+)(s|m|h)?$/);
-  if (!m) return null;
-  const n = Number(m[1]);
-  if (!Number.isFinite(n) || n <= 0) return null;
-  const unit = m[2] ?? "m";
-  return unit === "h" ? n * 3600 : unit === "s" ? n : n * 60;
-}
-
-function fmtCountdown(secs: number): string {
-  const s = Math.max(0, Math.ceil(secs));
-  const h = Math.floor(s / 3600);
-  const m = Math.floor((s % 3600) / 60);
-  const r = s % 60;
-  if (h > 0) return `${h}:${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
-  return `${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
-}
 
 function updateTimerVisual(): void {
   const ring = document.getElementById("timer-ring") as HTMLElement | null;
@@ -277,42 +94,6 @@ function stopFocusTimer(): void {
   focusTimer = null;
   window.clearInterval(focusTickInterval);
   updateTimerVisual();
-}
-
-function renderSparkline(data: number[], maxVal: number, strokeVar = "var(--action-primary)"): string {
-  if (data.length < 2) return "";
-  const w = 180;
-  const h = 28;
-  const hi = Math.max(maxVal, ...data, 1);
-  const pts = data
-    .map((v, i) => {
-      const x = (i / (data.length - 1)) * w;
-      const y = h - 2 - (Math.max(0, v) / hi) * (h - 4);
-      return `${x.toFixed(1)},${y.toFixed(1)}`;
-    })
-    .join(" ");
-  return `<svg class="sparkline-svg" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><polyline fill="none" stroke="${strokeVar}" stroke-width="1.6" stroke-linejoin="round" points="${pts}"/></svg>`;
-}
-
-function esc(s: string | null | undefined): string {
-  return String(s ?? "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
-}
-
-function fmtSpeed(kbps: number): string {
-  if (kbps >= 1024) return `${(kbps / 1024).toFixed(1)} MB/s`;
-  return `${kbps.toFixed(0)} KB/s`;
-}
-
-function fmtUptime(secs: number): string {
-  const d = Math.floor(secs / 86400);
-  const h = Math.floor((secs % 86400) / 3600);
-  const m = Math.floor((secs % 3600) / 60);
-  if (d > 0) return `${d}d ${h}h`;
-  return `${h}h ${m}m`;
 }
 
 function showToast(msg: string): void {
@@ -903,11 +684,6 @@ function renderPanel(): void {
   }
 }
 
-function fmtBytesMb(bytes: number | null): string {
-  if (!bytes) return "";
-  return ` (${(bytes / (1024 * 1024)).toFixed(1)} MB)`;
-}
-
 function renderUpdateBanner(): void {
   const slot = document.getElementById("update-banner-slot");
   if (!slot) return;
@@ -1006,7 +782,7 @@ function renderSettingsPanel(container: HTMLElement): void {
   const u = store.updateInfo;
   const lang = store.config.language ?? "en";
   const T = (k: string) => tr(lang, k);
-  const verDisplay = u?.current_version ? `v${esc(u.current_version)}` : "v0.3.7";
+  const verDisplay = u?.current_version ? `v${esc(u.current_version)}` : "v0.4.0";
   const updateStatusText = store.updateChecking
     ? T("btn.checking")
     : u
@@ -1272,9 +1048,13 @@ function renderSettingsPanel(container: HTMLElement): void {
       <div class="section-title">${T("sec.maintenance")}</div>
       <div class="item-sub">${T("sub.maintenance")}</div>
       <div class="btn-row">
+        <button id="btn-diagnostics" class="btn" type="button">${T("btn.diagnostics")}</button>
+        <button id="btn-export-cfg" class="btn" type="button">${T("btn.exportCfg")}</button>
+        <button id="btn-import-cfg" class="btn" type="button">${T("btn.importCfg")}</button>
         <button id="btn-open-cfg-dir" class="btn" type="button">${T("btn.openConfig")}</button>
         <button id="btn-reset-cfg" class="btn" type="button">${T("btn.resetDefaults")}</button>
       </div>
+      <input id="inp-import-cfg" type="file" accept=".json,application/json" style="display:none" />
     </div>
   `;
 
@@ -1678,6 +1458,64 @@ function renderSettingsPanel(container: HTMLElement): void {
     store.config.llm_api_key = (document.getElementById("llm-key") as HTMLInputElement).value.trim();
     await persistConfig();
     showToast("LLM settings saved locally");
+  });
+
+  document.getElementById("btn-diagnostics")?.addEventListener("click", async () => {
+    try {
+      const diag = await api.getDiagnostics();
+      const lines = [
+        `Aegis Companion v${diag.app_version} (schema v${diag.schema_version})`,
+        `OS: ${diag.os} (${diag.arch})`,
+        `Config: ${diag.config_path}`,
+        `Custom visuals: ${diag.custom_visuals_count}`,
+        `WebGL2: ${renderer ? "active" : "unavailable"}`,
+        `CLI tools:`,
+        ...diag.tools.map((t) => `  - ${t.name}: ${t.available ? "OK" : "not found"}`),
+      ].join("\n");
+      store.logModal = { title: T("btn.diagnostics"), content: lines };
+      renderOverlayParts();
+    } catch (e) {
+      showToast(String(e));
+    }
+  });
+
+  document.getElementById("btn-export-cfg")?.addEventListener("click", async () => {
+    try {
+      const json = isTauriRuntime()
+        ? await api.exportConfigJson()
+        : JSON.stringify(store.config, null, 2);
+      const blob = new Blob([json], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "aegis-companion-config.json";
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("Config exported (secrets excluded)");
+    } catch (e) {
+      showToast(String(e));
+    }
+  });
+
+  const inpImport = document.getElementById("inp-import-cfg") as HTMLInputElement | null;
+  document.getElementById("btn-import-cfg")?.addEventListener("click", () => inpImport?.click());
+  inpImport?.addEventListener("change", async () => {
+    const file = inpImport.files?.[0];
+    if (!file) return;
+    try {
+      const raw = await file.text();
+      const imported = await api.importConfigJson(raw);
+      store.config = { ...DEFAULT_CONFIG, ...imported };
+      applyTheme(store.config.theme);
+      syncVisualUI();
+      applyWindowClasses();
+      renderPanel();
+      showToast("Config imported successfully");
+    } catch (e) {
+      showToast(String(e));
+    } finally {
+      inpImport.value = "";
+    }
   });
 
   document.getElementById("btn-open-cfg-dir")?.addEventListener("click", async () => {

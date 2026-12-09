@@ -18,6 +18,10 @@ pub struct QuickSnippet {
     pub command: String,
 }
 
+fn default_schema_version() -> u32 {
+    1
+}
+
 fn default_core_variant() -> String {
     "aegis".to_string()
 }
@@ -84,6 +88,8 @@ fn default_github_repos() -> Vec<String> {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AppConfig {
+    #[serde(default = "default_schema_version")]
+    pub schema_version: u32,
     pub visual_mode: String, // "core" | "mascot"
     #[serde(default = "default_core_variant")]
     pub core_variant: String,
@@ -153,6 +159,7 @@ pub struct AppConfig {
 impl Default for AppConfig {
     fn default() -> Self {
         Self {
+            schema_version: default_schema_version(),
             visual_mode: "core".to_string(),
             core_variant: default_core_variant(),
             mascot_variant: default_mascot_variant(),
@@ -308,6 +315,25 @@ pub fn save_config(cfg: &AppConfig) -> Result<(), String> {
     fs::write(&path, json).map_err(|e| format!("Failed to write config: {e}"))
 }
 
+pub fn export_config_json(cfg: &AppConfig) -> Result<String, String> {
+    serde_json::to_string_pretty(cfg).map_err(|e| format!("Failed to export config: {e}"))
+}
+
+pub fn parse_import_config(raw: &str, existing: &AppConfig) -> Result<AppConfig, String> {
+    if raw.len() > 256 * 1024 {
+        return Err("Config JSON exceeds 256 KB limit".to_string());
+    }
+    let mut next: AppConfig =
+        serde_json::from_str(raw).map_err(|e| format!("Invalid config JSON: {e}"))?;
+    if next.schema_version == 0 {
+        next.schema_version = 1;
+    }
+    // Never overwrite OS-stored secrets from imported JSON
+    next.monitoring_token = existing.monitoring_token.clone();
+    next.llm_api_key = existing.llm_api_key.clone();
+    Ok(next)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -325,8 +351,10 @@ mod tests {
             "alert_cpu_pct": 90.0
         }"#;
         let cfg: AppConfig = serde_json::from_str(legacy).expect("legacy config should parse");
+        assert_eq!(cfg.schema_version, 1);
         assert!(cfg.auto_check_updates);
         assert!(cfg.mascot_hd_skins);
+        assert!(cfg.voice_enabled);
         assert!((cfg.window_opacity - 1.0).abs() < f32::EPSILON);
     }
 
@@ -340,5 +368,23 @@ mod tests {
         let json = serde_json::to_string(&cfg).expect("serialize");
         assert!(!json.contains("sk-super-secret"));
         assert!(!json.contains("tok-super-secret"));
+    }
+
+    #[test]
+    fn test_config_export_import_preserves_secrets() {
+        let existing = AppConfig {
+            llm_api_key: "sk-keep-me".to_string(),
+            monitoring_token: "tok-keep-me".to_string(),
+            theme: "cyan".to_string(),
+            ..Default::default()
+        };
+        let mut exported_cfg = existing.clone();
+        exported_cfg.theme = "gold".to_string();
+        let raw = export_config_json(&exported_cfg).expect("export");
+        assert!(!raw.contains("sk-keep-me"));
+        let imported = parse_import_config(&raw, &existing).expect("import");
+        assert_eq!(imported.theme, "gold");
+        assert_eq!(imported.llm_api_key, "sk-keep-me");
+        assert_eq!(imported.monitoring_token, "tok-keep-me");
     }
 }

@@ -603,7 +603,51 @@ const MASCOT_QUOTES: Record<MascotVariant, QuotePool> = {
       },
     ],
   },
+  bt7274: {
+    idle: [
+      {
+        en: "Protocol 2: Uphold the Mission. All host telemetry nominal, Pilot.",
+        ru: "Протокол 2: Выполнить миссию. Телеметрия хоста в норме, Пилот.",
+      },
+      {
+        en: "Vanguard-class optical array steady. Monitoring local containers.",
+        ru: "Оптика класса «Авангард» стабильна. Наблюдаю за контейнерами.",
+      },
+      {
+        en: "Conclusion: 98.4% probability of clean uptime today, Pilot.",
+        ru: "Вывод: вероятность стабильного аптайма сегодня 98.4%, Пилот.",
+      },
+    ],
+    click: [
+      {
+        en: "Protocol 3: Protect the Pilot. And the production database.",
+        ru: "Протокол 3: Защитить Пилота. И продакшен-базу данных.",
+      },
+      {
+        en: "Trust me, Pilot. Press Ctrl+K for tactical command palette.",
+        ru: "Доверься мне, Пилот. Ctrl+K откроет тактическую палитру команд.",
+      },
+      {
+        en: "BT-7274 standing by. Awaiting DevOps directives.",
+        ru: "BT-7274 на связи. Жду указаний, Пилот.",
+      },
+    ],
+    alert: [
+      {
+        en: "Warning, Pilot! Thermal core critical — recommend immediate process review!",
+        ru: "Внимание, Пилот! Критический нагрев ядра — проверь процессы немедленно!",
+      },
+      {
+        en: "Protocol 3 engaged! Host CPU load has exceeded safe combat parameters!",
+        ru: "Протокол 3 активен! Нагрузка CPU превысила безопасные параметры!",
+      },
+    ],
+  },
 };
+
+export function getRegisteredMascotIds(): string[] {
+  return Object.keys(MASCOT_QUOTES);
+}
 
 const customQuotePools = new Map<string, { idle: string[]; click: string[]; alert: string[] }>();
 

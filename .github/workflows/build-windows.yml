@@ -23,6 +23,7 @@ jobs:
         with:
           workspaces: "./src-tauri -> target"
       - run: npm ci
+      - run: npm test
       - run: npm run build
       - run: cargo test --manifest-path src-tauri/Cargo.toml
       - run: npm run tauri build
@@ -52,6 +53,7 @@ jobs:
         with:
           workspaces: "./src-tauri -> target"
       - run: npm ci
+      - run: npm test
       - run: npm run build
       - run: cargo test --manifest-path src-tauri/Cargo.toml
       - run: npm run tauri build -- --bundles deb,appimage
